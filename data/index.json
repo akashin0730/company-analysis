@@ -1,5 +1,5 @@
 {
- "updated": "2026-11-29 04:20 UTC",
+ "updated": "2026-11-29 07:13 UTC",
  "sectors": {
   "gc": "ゼネコン・建設",
   "home": "ハウスメーカー",
@@ -10,6 +10,7 @@
   {
    "id": "JP_1812",
    "name": "鹿島建設",
+   "name_en": "KAJIMA CORPORATION",
    "market": "jp",
    "code": "1812",
    "sector": "gc",
@@ -33,6 +34,7 @@
   {
    "id": "JP_1802",
    "name": "大林組",
+   "name_en": "OBAYASHI CORPORATION",
    "market": "jp",
    "code": "1802",
    "sector": "gc",
@@ -56,6 +58,7 @@
   {
    "id": "JP_1801",
    "name": "大成建設",
+   "name_en": "TAISEI CORPORATION",
    "market": "jp",
    "code": "1801",
    "sector": "gc",
@@ -79,6 +82,7 @@
   {
    "id": "JP_1803",
    "name": "清水建設",
+   "name_en": "SHIMIZU CORPORATION",
    "market": "jp",
    "code": "1803",
    "sector": "gc",
@@ -102,6 +106,7 @@
   {
    "id": "JP_1808",
    "name": "長谷工コーポレーション",
+   "name_en": "HASEKO Corporation",
    "market": "jp",
    "code": "1808",
    "sector": "gc",
@@ -125,6 +130,7 @@
   {
    "id": "JP_1893",
    "name": "五洋建設",
+   "name_en": "PENTA-OCEAN CONSTRUCTION CO.,LTD.",
    "market": "jp",
    "code": "1893",
    "sector": "gc",
@@ -148,6 +154,7 @@
   {
    "id": "JP_5076",
    "name": "インフロニア・ホールディングス",
+   "name_en": "INFRONEER Holdings Inc.",
    "market": "jp",
    "code": "5076",
    "sector": "gc",
@@ -171,6 +178,7 @@
   {
    "id": "JP_1928",
    "name": "積水ハウス",
+   "name_en": "Sekisui House, Ltd.",
    "market": "jp",
    "code": "1928",
    "sector": "home",
@@ -194,6 +202,7 @@
   {
    "id": "JP_1925",
    "name": "大和ハウス工業",
+   "name_en": "DAIWA HOUSE INDUSTRY CO., LTD.",
    "market": "jp",
    "code": "1925",
    "sector": "home",
@@ -217,6 +226,7 @@
   {
    "id": "JP_1911",
    "name": "住友林業",
+   "name_en": "Sumitomo Forestry Co., Ltd.",
    "market": "jp",
    "code": "1911",
    "sector": "home",
@@ -240,6 +250,7 @@
   {
    "id": "JP_3291",
    "name": "飯田グループホールディングス",
+   "name_en": "Iida Group Holdings Co.,Ltd.",
    "market": "jp",
    "code": "3291",
    "sector": "home",
@@ -263,6 +274,7 @@
   {
    "id": "JP_3288",
    "name": "オープンハウスグループ",
+   "name_en": "Open House Group Co., Ltd.",
    "market": "jp",
    "code": "3288",
    "sector": "home",
@@ -286,6 +298,7 @@
   {
    "id": "JP_1419",
    "name": "タマホーム",
+   "name_en": "Tama Home Co., Ltd.",
    "market": "jp",
    "code": "1419",
    "sector": "home",
@@ -309,6 +322,7 @@
   {
    "id": "JP_1963",
    "name": "日揮ホールディングス",
+   "name_en": "JGC HOLDINGS CORPORATION",
    "market": "jp",
    "code": "1963",
    "sector": "plant",
@@ -332,6 +346,7 @@
   {
    "id": "JP_6366",
    "name": "千代田化工建設",
+   "name_en": "Chiyoda Corporation",
    "market": "jp",
    "code": "6366",
    "sector": "plant",
@@ -355,6 +370,7 @@
   {
    "id": "JP_6330",
    "name": "東洋エンジニアリング",
+   "name_en": "TOYO ENGINEERING CORPORATION",
    "market": "jp",
    "code": "6330",
    "sector": "plant",
@@ -378,6 +394,7 @@
   {
    "id": "US_PWR",
    "name": "Quanta Services",
+   "name_en": "Quanta Services, Inc.",
    "market": "us",
    "code": "PWR",
    "sector": "gc",
@@ -401,6 +418,7 @@
   {
    "id": "US_EME",
    "name": "EMCOR Group",
+   "name_en": "EMCOR Group, Inc.",
    "market": "us",
    "code": "EME",
    "sector": "gc",
@@ -424,6 +442,7 @@
   {
    "id": "US_MTZ",
    "name": "MasTec",
+   "name_en": "MasTec, Inc.",
    "market": "us",
    "code": "MTZ",
    "sector": "gc",
@@ -447,6 +466,7 @@
   {
    "id": "US_FIX",
    "name": "Comfort Systems USA",
+   "name_en": "COMFORT SYSTEMS USA, INC.",
    "market": "us",
    "code": "FIX",
    "sector": "gc",
@@ -470,6 +490,7 @@
   {
    "id": "US_ACM",
    "name": "AECOM",
+   "name_en": "AECOM",
    "market": "us",
    "code": "ACM",
    "sector": "gc",
@@ -493,6 +514,7 @@
   {
    "id": "US_J",
    "name": "Jacobs Solutions",
+   "name_en": "Jacobs Solutions Inc.",
    "market": "us",
    "code": "J",
    "sector": "gc",
@@ -516,6 +538,7 @@
   {
    "id": "US_PRIM",
    "name": "Primoris Services",
+   "name_en": "Primoris Services Corporation",
    "market": "us",
    "code": "PRIM",
    "sector": "gc",
@@ -539,6 +562,7 @@
   {
    "id": "US_DY",
    "name": "Dycom Industries",
+   "name_en": "DYCOM INDUSTRIES, INC.",
    "market": "us",
    "code": "DY",
    "sector": "gc",
@@ -562,6 +586,7 @@
   {
    "id": "US_TPC",
    "name": "Tutor Perini",
+   "name_en": "Tutor Perini Corporation",
    "market": "us",
    "code": "TPC",
    "sector": "gc",
@@ -585,6 +610,7 @@
   {
    "id": "US_GVA",
    "name": "Granite Construction",
+   "name_en": "GRANITE CONSTRUCTION INC",
    "market": "us",
    "code": "GVA",
    "sector": "gc",
@@ -608,6 +634,7 @@
   {
    "id": "US_DHI",
    "name": "D.R. Horton",
+   "name_en": "D.R. Horton, Inc.",
    "market": "us",
    "code": "DHI",
    "sector": "home",
@@ -631,6 +658,7 @@
   {
    "id": "US_LEN",
    "name": "Lennar",
+   "name_en": "LENNAR CORP /NEW/",
    "market": "us",
    "code": "LEN",
    "sector": "home",
@@ -654,6 +682,7 @@
   {
    "id": "US_PHM",
    "name": "PulteGroup",
+   "name_en": "PULTEGROUP, INC.",
    "market": "us",
    "code": "PHM",
    "sector": "home",
@@ -677,6 +706,7 @@
   {
    "id": "US_NVR",
    "name": "NVR",
+   "name_en": "NVR, Inc.",
    "market": "us",
    "code": "NVR",
    "sector": "home",
@@ -700,6 +730,7 @@
   {
    "id": "US_TOL",
    "name": "Toll Brothers",
+   "name_en": "Toll Brothers, Inc.",
    "market": "us",
    "code": "TOL",
    "sector": "home",
@@ -723,6 +754,7 @@
   {
    "id": "US_DFH",
    "name": "Dream Finders Homes",
+   "name_en": "DREAM FINDERS HOMES, INC.",
    "market": "us",
    "code": "DFH",
    "sector": "home",
@@ -746,6 +778,7 @@
   {
    "id": "US_MTH",
    "name": "Meritage Homes",
+   "name_en": "Meritage Homes Corporation",
    "market": "us",
    "code": "MTH",
    "sector": "home",
@@ -769,6 +802,7 @@
   {
    "id": "US_KBH",
    "name": "KB Home",
+   "name_en": "KB HOME",
    "market": "us",
    "code": "KBH",
    "sector": "home",
@@ -792,6 +826,7 @@
   {
    "id": "US_CCS",
    "name": "Century Communities",
+   "name_en": "Century Communities, Inc.",
    "market": "us",
    "code": "CCS",
    "sector": "home",
@@ -815,6 +850,7 @@
   {
    "id": "US_MHO",
    "name": "M/I Homes",
+   "name_en": "M/I HOMES, INC.",
    "market": "us",
    "code": "MHO",
    "sector": "home",
@@ -838,6 +874,7 @@
   {
    "id": "US_FLR",
    "name": "Fluor",
+   "name_en": "FLUOR CORPORATION",
    "market": "us",
    "code": "FLR",
    "sector": "plant",
@@ -861,6 +898,7 @@
   {
    "id": "US_KBR",
    "name": "KBR",
+   "name_en": "KBR, Inc.",
    "market": "us",
    "code": "KBR",
    "sector": "plant",
