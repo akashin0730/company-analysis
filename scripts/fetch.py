@@ -503,6 +503,9 @@ def run_us(watch: list[dict], state: dict):
     tickers = json.loads(http_get("https://www.sec.gov/files/company_tickers.json", sec_headers()))
     cik_of = {r["ticker"].upper(): int(r["cik_str"]) for r in tickers.values()}
     seen = state.setdefault("sec_latest", {})
+    if state.get("us_parser_version") != PARSER_VERSION:
+        seen.clear()  # 解析ロジック更新時は全社取り直す
+        state["us_parser_version"] = PARSER_VERSION
     for c in us:
         cik = cik_of.get(c["ticker"].upper())
         if not cik:
