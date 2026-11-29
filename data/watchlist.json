@@ -38,7 +38,7 @@
     {"id": "US_PHM", "market": "us", "ticker": "PHM", "name": "PulteGroup", "sector": "home"},
     {"id": "US_NVR", "market": "us", "ticker": "NVR", "name": "NVR", "sector": "home"},
     {"id": "US_TOL", "market": "us", "ticker": "TOL", "name": "Toll Brothers", "sector": "home"},
-    {"id": "US_TMHC", "market": "us", "ticker": "TMHC", "name": "Taylor Morrison Home", "sector": "home"},
+    {"id": "US_DFH", "market": "us", "ticker": "DFH", "name": "Dream Finders Homes", "sector": "home"},
     {"id": "US_MTH", "market": "us", "ticker": "MTH", "name": "Meritage Homes", "sector": "home"},
     {"id": "US_KBH", "market": "us", "ticker": "KBH", "name": "KB Home", "sector": "home"},
     {"id": "US_CCS", "market": "us", "ticker": "CCS", "name": "Century Communities", "sector": "home"},

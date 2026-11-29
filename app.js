@@ -27,6 +27,7 @@ const state = { market: store.get("market", "all"), sector: store.get("sector", 
 
 const METRICS = {
   op_margin: { label: "営業利益率", fmt: pct },
+  pretax_margin: { label: "税引前利益率", fmt: pct },
   net_margin: { label: "純利益率", fmt: pct },
   roe: { label: "ROE", fmt: pct },
   equity_ratio: { label: "自己資本比率", fmt: pct },
@@ -130,7 +131,7 @@ function renderBar() {
 const COLS = [
   ["name", "会社", "l"], ["sector", "業種", "l"], ["fy_end", "決算期", ""], ["revenue", "売上高", ""],
   ["rev_growth", "前年比", ""], ["rev_cagr3", "3年平均", ""], ["op_margin", "営業利益率", ""],
-  ["net_margin", "純利益率", ""], ["roe", "ROE", ""], ["equity_ratio", "自己資本比率", ""],
+  ["pretax_margin", "税引前利益率", ""], ["net_margin", "純利益率", ""], ["roe", "ROE", ""], ["equity_ratio", "自己資本比率", ""],
   ["latest_interim_yoy", "直近期中の売上前年比", ""],
 ];
 
@@ -153,7 +154,7 @@ function renderTable() {
       <td>${moneyU(r.revenue, r.currency)}</td>
       <td class="${cls(r.rev_growth)}">${signPct(r.rev_growth)}</td>
       <td class="${cls(r.rev_cagr3)}">${signPct(r.rev_cagr3)}</td>
-      <td>${pct(r.op_margin)}</td><td>${pct(r.net_margin)}</td><td>${pct(r.roe)}</td><td>${pct(r.equity_ratio)}</td>
+      <td>${pct(r.op_margin)}</td><td>${pct(r.pretax_margin)}</td><td>${pct(r.net_margin)}</td><td>${pct(r.roe)}</td><td>${pct(r.equity_ratio)}</td>
       <td class="${cls(r.latest_interim_yoy)}">${signPct(r.latest_interim_yoy)}${r.latest_interim_end ?
         `<span class="muted small"> (${ym(r.latest_interim_end)}, ${r.latest_interim_months}か月)</span>` : ""}</td>
     </tr>`).join("")}</tbody>`;
@@ -183,7 +184,7 @@ async function renderCompany(id) {
   const annualRows = [
     ["売上高", "revenue", "m"], ["営業利益", "operating_income", "m"], ["経常利益", "ordinary_income", "m"],
     ["税引前利益", "pretax_income", "m"], ["純利益（親会社株主帰属）", "net_income", "m"],
-    ["営業利益率", "op_margin", "p"], ["純利益率", "net_margin", "p"], ["ROE", "roe", "p"],
+    ["営業利益率", "op_margin", "p"], ["税引前利益率", "pretax_margin", "p"], ["純利益率", "net_margin", "p"], ["ROE", "roe", "p"],
     ["自己資本比率", "equity_ratio", "p"], ["自己資本（純資産）", "equity", "m"], ["総資産", "total_assets", "m"],
     ["営業CF", "ocf", "m"], ["投資CF", "icf", "m"], ["財務CF", "fcf_ffcf", "m"], ["FCF（営業CF＋投資CF）", "fcf", "m"],
     ["設備投資", "capex", "m"], ["現金同等物", "cash", "m"], ["EPS（基本）", "eps", "n"], ["1株配当", "dps", "n"],
@@ -192,7 +193,7 @@ async function renderCompany(id) {
   const cell = (r, k, t) => t === "m" ? money(r[k], cur) : t === "p" ? pct(r[k]) : t === "i" ? num(r[k], 0) : num(r[k]);
   const I = v.interim;
   const interimRows = [["売上高", "revenue", "m"], ["営業利益", "operating_income", "m"], ["純利益", "net_income", "m"],
-                       ["営業利益率", "op_margin", "p"], ["営業CF（期首から累計）", "ocf", "m"]]
+                       ["営業利益率", "op_margin", "p"], ["税引前利益率", "pretax_margin", "p"], ["営業CF（期首から累計）", "ocf", "m"]]
     .filter(([, k]) => I.some(r => r[k] != null));
 
   $("#app").innerHTML = `

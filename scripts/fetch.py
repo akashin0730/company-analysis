@@ -121,7 +121,7 @@ def years_before(d: dt.date, n: int) -> dt.date:
 # 新しい提出書類の値で上書きする（訂正・組替を反映）。
 # period_key: "FY:2026-03-31" (通期) / "P6:2025-09-30" (期首から6か月) / "Q:2026-06-30" (米国の3か月)
 
-METRICS = ["revenue", "operating_income", "ordinary_income", "net_income", "equity", "total_assets",
+METRICS = ["revenue", "operating_income", "ordinary_income", "pretax_income", "net_income", "equity", "total_assets",
            "equity_ratio", "roe", "eps", "dps", "ocf", "icf", "fcf_ffcf", "capex", "cash", "employees"]
 
 
@@ -208,6 +208,9 @@ JP_PATTERNS = {
     "operating_income": [r"^OperatingIncome(Loss)?" + S, r"^OperatingProfit(Loss)?" + S,
                          r"^(OperatingIncome|OperatingProfitLossIFRS|OperatingIncomeLossIFRS)$"],
     "ordinary_income": [r"^OrdinaryIncome(Loss)?" + S, r"^OrdinaryIncome$"],
+    "pretax_income": [r"^(ProfitLossBeforeTax|IncomeLossBeforeIncomeTaxes|ProfitLossBeforeIncomeTaxes)" + S,
+                      r"^(IncomeBeforeIncomeTaxes|ProfitLossBeforeIncomeTaxes|IncomeLossBeforeIncomeTaxes|"
+                      r"ProfitLossBeforeTaxIFRS|ProfitLossBeforeTaxFromContinuingOperationsIFRS)$"],
     "net_income": [r"^(ProfitLossAttributableToOwnersOfParent|NetIncomeLossAttributableToOwnersOfParent)" + S,
                    r"^NetIncomeLoss" + S,
                    r"^(ProfitLossAttributableToOwnersOfParent|ProfitLossAttributableToOwnersOfParentIFRS)$"],
@@ -236,7 +239,8 @@ JP_TEXT = {
     "risks": "jpcrp_cor:BusinessRisksTextBlock",
     "mdna": "jpcrp_cor:ManagementAnalysisOfFinancialPositionOperatingResultsAndCashFlowsTextBlock",
 }
-CTX_RE = re.compile(r"^(Current|Prior(\d+))(Year|YTD|Quarter|Interim|AccumulatedQ\d)?(Duration|Instant)$")
+CTX_RE = re.compile(r"^(Current|Prior(\d+))?(Year|YTD|Quarter|Interim|AccumulatedQ\d)?(Duration|Instant)$")
+PARSER_VERSION = 2  # 解析ロジックを変えたら上げる → 次回実行で既存書類を読み直す
 
 
 def _num(s):
@@ -264,8 +268,8 @@ def jp_parse_doc(rows: list[dict], doc_type: str):
     def period_key(ctx: str):
         parts = ctx.split("_")
         m = CTX_RE.match(parts[0])
-        if not m:
-            return None, None
+        if not m or (m.group(1) is None and m.group(3) != "Interim"):
+            return None, None  # 接頭辞なしは半期報告書の "InterimDuration" 等だけ許す
         members = parts[1:]
         if any(x != "NonConsolidatedMember" for x in members):
             return None, None
@@ -337,6 +341,11 @@ def run_jp(watch: list[dict], state: dict, backfill_days: int):
     scan_edinet(state, codes, backfill_days)
     by_code = {c["code"]: c for c in jp}
     docs = state["edinet_docs"]
+    if state.get("jp_parser_version") != PARSER_VERSION:
+        log(f"[EDINET] 解析ロジック更新 (v{PARSER_VERSION}) のため既存書類を読み直します")
+        for d in docs.values():
+            d["done"] = False
+        state["jp_parser_version"] = PARSER_VERSION
     todo = sorted((k for k, d in docs.items() if not d.get("done")), key=lambda k: docs[k]["submitted"] or "")
     log(f"[EDINET] 未処理の書類 {len(todo)} 件")
     for doc_id in todo:
@@ -422,8 +431,14 @@ def us_facts(cf: dict) -> tuple[dict, dict]:
     gaap = cf.get("facts", {}).get("us-gaap", {})
     facts: dict = {}
     fy_ends: set[str] = set()
+    def last_end(tag):
+        units = gaap.get(tag, {}).get("units", {})
+        return max((x["end"] for arr in units.values() for x in arr
+                    if str(x.get("form", "")).startswith("10-K")), default="")
     for metric, (tags, kind) in US_CONCEPTS.items():
-        for tag in tags:
+        # 途中でタグを乗り換える企業があるので、最近まで使われているタグを優先
+        order = sorted(tags, key=lambda t: (last_end(t)[:4], -tags.index(t)), reverse=True)
+        for tag in order:
             units = gaap.get(tag, {}).get("units", {})
             arr = units.get("USD") or units.get("USD/shares") or next(iter(units.values()), [])
             for x in arr:
@@ -438,6 +453,8 @@ def us_facts(cf: dict) -> tuple[dict, dict]:
                         continue
                     d = _days(x)
                     if 330 <= d <= 400:
+                        if not form.startswith("10-K"):
+                            continue  # 10-Q に紛れ込む通期値（誤タグが多い）は使わない
                         key = f"FY:{end}"
                         fy_ends.add(end)
                     elif 80 <= d <= 100:
@@ -590,6 +607,8 @@ def _derive(rows: list[dict]):
         if rev:
             if r.get("operating_income") is not None:
                 r["op_margin"] = r["operating_income"] / rev
+            if r.get("pretax_income") is not None:
+                r["pretax_margin"] = r["pretax_income"] / rev
             if r.get("net_income") is not None:
                 r["net_margin"] = r["net_income"] / rev
         if r.get("equity_ratio") is None and r.get("equity") and r.get("total_assets"):
@@ -626,7 +645,7 @@ def _summary(v: dict) -> dict:
             "currency": v["currency"], "fy_end": last.get("end"), "revenue": last.get("revenue"),
             "operating_income": last.get("operating_income"), "net_income": last.get("net_income"),
             "rev_growth": growth(last.get("revenue"), prev.get("revenue")), "rev_cagr3": cagr,
-            "op_margin": last.get("op_margin"), "net_margin": last.get("net_margin"), "roe": last.get("roe"),
+            "op_margin": last.get("op_margin"), "pretax_margin": last.get("pretax_margin"), "net_margin": last.get("net_margin"), "roe": last.get("roe"),
             "equity_ratio": last.get("equity_ratio"), "fcf": last.get("fcf"),
             "latest_interim_end": li["end"] if li else None, "latest_interim_months": li["months"] if li else None,
             "latest_interim_yoy": yoy_i}
