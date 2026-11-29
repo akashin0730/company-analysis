@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>建設・住宅 企業分析</title>
+<meta name="description" content="日米の建設・ハウスメーカー・プラント企業の財務を、有価証券報告書（EDINET）と SEC 開示から比較">
+<link rel="stylesheet" href="style.css">
+<script src="vendor/chart.umd.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1><a href="#">建設・住宅 企業分析</a></h1>
+    <p class="sub">日米の建設・ハウスメーカー・プラント企業の決算を、EDINET（有価証券報告書・半期報告書）と SEC（10-K・10-Q）から自動で集めています。<span id="updated"></span></p>
+  </div>
+</header>
+<main class="wrap" id="app" aria-live="polite">
+  <p class="muted">読み込み中…</p>
+</main>
+<footer class="wrap foot">
+  <p>出典: 金融庁 EDINET、米国証券取引委員会 EDGAR。数値は各社の開示XBRLから機械的に取り出したもので、誤りを含む可能性があります。投資判断は原文でご確認ください。</p>
+</footer>
+</body>
+</html>

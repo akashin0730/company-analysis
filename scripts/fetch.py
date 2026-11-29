@@ -1,0 +1,658 @@
+#!/usr/bin/env python3
+"""ウォッチリストの企業について、EDINET（日本）と SEC EDGAR（米国）から財務データを取得し data/ に保存する。
+
+    python scripts/fetch.py                # 前回の続きから差分取得（GitHub Actions の定期実行用）
+    python scripts/fetch.py --backfill-days 1900   # 初回: 約5年分の有報・半期報告書をさかのぼって取得
+    python scripts/fetch.py --only us      # 米国だけ
+
+環境変数:
+    EDINET_API_KEY   EDINET API v2 のサブスクリプションキー（日本の取得に必須）
+    SEC_USER_AGENT   SEC が求める連絡先入り User-Agent（例 "Taro Yamada taro@example.com"）
+
+標準ライブラリだけで動く (Python 3.9+)。
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import datetime as dt
+import html
+import io
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+import zipfile
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DATA = ROOT / "data"
+TEXT_LIMIT = 8000
+
+# ============================================================== 共通
+
+def log(*a):
+    print(*a, file=sys.stderr, flush=True)
+
+
+def http_get(url: str, headers: dict | None = None, timeout: int = 90) -> bytes:
+    req = urllib.request.Request(url, headers=headers or {})
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except urllib.error.HTTPError as e:
+            if e.code in (403, 404):
+                raise
+            if attempt < 4:
+                time.sleep(2 ** attempt * 2)
+                continue
+            raise
+        except (urllib.error.URLError, TimeoutError, ConnectionError):
+            if attempt < 4:
+                time.sleep(2 ** attempt * 2)
+                continue
+            raise
+    raise RuntimeError("unreachable")
+
+
+def read_json(p: Path, default):
+    try:
+        return json.loads(p.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return default
+
+
+def write_json(p: Path, obj, compact=False):
+    p.parent.mkdir(parents=True, exist_ok=True)
+    s = json.dumps(obj, ensure_ascii=False, separators=(",", ":") if compact else None,
+                   indent=None if compact else 1, sort_keys=False)
+    p.write_text(s + "\n", encoding="utf-8")
+
+
+class _Text(HTMLParser):
+    BLOCK = {"p", "div", "br", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "table", "section"}
+
+    def __init__(self):
+        super().__init__()
+        self.parts: list[str] = []
+        self._skip = 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style"):
+            self._skip += 1
+        elif tag in self.BLOCK:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style") and self._skip:
+            self._skip -= 1
+        elif tag in self.BLOCK:
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if not self._skip:
+            self.parts.append(data)
+
+
+def html_to_text(s: str) -> str:
+    p = _Text()
+    p.feed(s)
+    t = html.unescape("".join(p.parts)).replace("\xa0", " ").replace("　", " ")
+    t = re.sub(r"[ \t]+", " ", t)
+    t = re.sub(r"\n\s*\n+", "\n\n", t)
+    return t.strip()
+
+
+def years_before(d: dt.date, n: int) -> dt.date:
+    try:
+        return d.replace(year=d.year - n)
+    except ValueError:  # 2/29
+        return d.replace(year=d.year - n, day=28)
+
+
+# ============================================================== 指標の保存形式
+# 会社ごとに facts[period_key][metric] = {"v": 値, "src": 書類ID, "filed": 提出日} を持ち、
+# 新しい提出書類の値で上書きする（訂正・組替を反映）。
+# period_key: "FY:2026-03-31" (通期) / "P6:2025-09-30" (期首から6か月) / "Q:2026-06-30" (米国の3か月)
+
+METRICS = ["revenue", "operating_income", "ordinary_income", "net_income", "equity", "total_assets",
+           "equity_ratio", "roe", "eps", "dps", "ocf", "icf", "fcf_ffcf", "capex", "cash", "employees"]
+
+
+def put(facts: dict, key: str, metric: str, value, src: str, filed: str):
+    if value is None:
+        return
+    cur = facts.setdefault(key, {}).get(metric)
+    if cur is None or filed >= cur.get("filed", ""):
+        facts[key][metric] = {"v": value, "src": src, "filed": filed}
+
+
+# ============================================================== 日本 (EDINET API v2)
+
+EDINET = "https://api.edinet-fsa.go.jp/api/v2"
+DOC_TYPES = {"120": "有価証券報告書", "140": "四半期報告書", "160": "半期報告書"}
+
+
+def edinet_key() -> str:
+    k = os.environ.get("EDINET_API_KEY", "").strip()
+    if not k:
+        raise SystemExit("EDINET_API_KEY が設定されていません")
+    return k
+
+
+def edinet_list(day: dt.date) -> list[dict]:
+    q = urllib.parse.urlencode({"date": day.isoformat(), "type": 2, "Subscription-Key": edinet_key()})
+    data = json.loads(http_get(f"{EDINET}/documents.json?{q}"))
+    meta = data.get("metadata", {})
+    if str(meta.get("status")) != "200":
+        raise SystemExit(f"EDINET エラー ({day}): {meta.get('message') or meta}")
+    return data.get("results") or []
+
+
+def scan_edinet(state: dict, codes: set[str], backfill_days: int):
+    """提出書類一覧を日付順にたどり、対象企業の有報・半期・四半期報告書を state に記録する。"""
+    today = dt.date.today()
+    last = state.get("edinet_scanned_until")
+    start = dt.date.fromisoformat(last) + dt.timedelta(days=1) if last else today - dt.timedelta(days=backfill_days)
+    if backfill_days and last:
+        start = min(start, today - dt.timedelta(days=backfill_days))
+    docs = state.setdefault("edinet_docs", {})
+    day, n = start, 0
+    while day <= today:
+        for d in edinet_list(day):
+            sec = (d.get("secCode") or "")[:4]
+            if sec not in codes or d.get("docTypeCode") not in DOC_TYPES:
+                continue
+            if d.get("withdrawalStatus") not in (None, "0") or d.get("csvFlag") != "1":
+                continue
+            if d["docID"] not in docs:
+                docs[d["docID"]] = {"code": sec, "type": d["docTypeCode"], "desc": d.get("docDescription"),
+                                    "filer": d.get("filerName"), "submitted": d.get("submitDateTime"),
+                                    "period_end": d.get("periodEnd"), "done": False}
+                log(f"[EDINET] {day} {d.get('filerName')} {d.get('docDescription')}")
+        n += 1
+        if n % 60 == 0:
+            log(f"[EDINET] {day} まで確認")
+        time.sleep(0.25)
+        day += dt.timedelta(days=1)
+    # 当日分は提出が続くので、次回もう一度見る
+    state["edinet_scanned_until"] = (today - dt.timedelta(days=1)).isoformat()
+
+
+def edinet_csv_rows(doc_id: str) -> list[dict]:
+    q = urllib.parse.urlencode({"type": 5, "Subscription-Key": edinet_key()})
+    blob = http_get(f"{EDINET}/documents/{doc_id}?{q}", timeout=180)
+    if not blob.startswith(b"PK"):
+        raise RuntimeError(f"CSV を取得できません: {blob[:200]!r}")
+    rows: list[dict] = []
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        for name in z.namelist():
+            base = name.rsplit("/", 1)[-1]
+            if base.startswith("jpcrp") and base.endswith(".csv"):
+                rows += list(csv.DictReader(io.StringIO(z.read(name).decode("utf-16")), delimiter="\t"))
+    return rows
+
+
+# 要素名（接頭辞を除いた部分）のパターン。先に書いたものほど優先。
+S = r"(IFRS|USGAAP|JMIS)?(SummaryOfBusinessResults|KeyFinancialData)$"
+JP_PATTERNS = {
+    "revenue": [r"^(NetSales|Revenues?|OperatingRevenues?\d*|TotalRevenues?|NetRevenues?|SalesRevenues?|"
+                r"NetSalesOfCompletedConstructionContracts|RevenueFromContractsWithCustomers)" + S,
+                r"^(NetSales|Revenue|OperatingRevenue1?|NetSalesIFRS|RevenueIFRS|SalesRevenuesIFRS|TotalNetRevenuesIFRS)$"],
+    "operating_income": [r"^OperatingIncome(Loss)?" + S, r"^OperatingProfit(Loss)?" + S,
+                         r"^(OperatingIncome|OperatingProfitLossIFRS|OperatingIncomeLossIFRS)$"],
+    "ordinary_income": [r"^OrdinaryIncome(Loss)?" + S, r"^OrdinaryIncome$"],
+    "net_income": [r"^(ProfitLossAttributableToOwnersOfParent|NetIncomeLossAttributableToOwnersOfParent)" + S,
+                   r"^NetIncomeLoss" + S,
+                   r"^(ProfitLossAttributableToOwnersOfParent|ProfitLossAttributableToOwnersOfParentIFRS)$"],
+    "equity": [r"^EquityAttributableToOwnersOfParent" + S, r"^(ShareholdersEquity|NetAssets)" + S,
+               r"^(EquityAttributableToOwnersOfParentIFRS|ShareholdersEquity|NetAssets)$"],
+    "total_assets": [r"^TotalAssets" + S, r"^(Assets|AssetsIFRS)$"],
+    "equity_ratio": [r"^(EquityToAssetRatio|RatioOfOwnersEquityToGrossAssets)" + S],
+    "roe": [r"^RateOfReturnOnEquity" + S],
+    "eps": [r"^BasicEarnings(Loss)?PerShare" + S],
+    "dps": [r"^DividendPaidPerShare" + S],
+    "ocf": [r"^CashFlowsFromUsedInOperatingActivities" + S,
+            r"^(NetCashProvidedByUsedInOperatingActivities|NetCashProvidedByUsedInOperatingActivitiesIFRS)$"],
+    "icf": [r"^CashFlowsFromUsedInInvestingActivities" + S,
+            r"^(NetCashProvidedByUsedInInvestmentActivities|NetCashProvidedByUsedInInvestingActivitiesIFRS)$"],
+    "fcf_ffcf": [r"^CashFlowsFromUsedInFinancingActivities" + S,
+                 r"^(NetCashProvidedByUsedInFinancingActivities|NetCashProvidedByUsedInFinancingActivitiesIFRS)$"],
+    "capex": [r"^(PurchaseOfPropertyPlantAndEquipmentInvCF|PurchaseOfPropertyPlantAndEquipmentInvCFIFRS|"
+              r"PurchaseOfPropertyPlantAndEquipmentAndIntangibleAssetsInvCF)$"],
+    "cash": [r"^CashAndCashEquivalents" + S],
+    "employees": [r"^NumberOfEmployees" + S],
+}
+JP_UNITS = {"equity_ratio": "pure", "roe": "pure", "employees": "pure"}
+JP_TEXT = {
+    "business": "jpcrp_cor:DescriptionOfBusinessTextBlock",
+    "policy": "jpcrp_cor:BusinessPolicyBusinessEnvironmentIssuesToAddressEtcTextBlock",
+    "risks": "jpcrp_cor:BusinessRisksTextBlock",
+    "mdna": "jpcrp_cor:ManagementAnalysisOfFinancialPositionOperatingResultsAndCashFlowsTextBlock",
+}
+CTX_RE = re.compile(r"^(Current|Prior(\d+))(Year|YTD|Quarter|Interim|AccumulatedQ\d)?(Duration|Instant)$")
+
+
+def _num(s):
+    s = (s or "").strip().replace(",", "")
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
+def jp_parse_doc(rows: list[dict], doc_type: str):
+    """1つの書類の CSV 行から {period_key: {metric: value}} と本文、DEI を返す。"""
+    dei = {r["要素ID"].split(":")[-1]: r["値"] for r in rows if r["要素ID"].startswith("jpdei_cor:")}
+    fye = dei.get("CurrentFiscalYearEndDateDEI")
+    pend = dei.get("CurrentPeriodEndDateDEI") or fye
+    fys = dei.get("CurrentFiscalYearStartDateDEI")
+    if not fye:
+        return {}, {}, dei
+    fye_d, pend_d = dt.date.fromisoformat(fye), dt.date.fromisoformat(pend)
+    months = None
+    if doc_type != "120" and fys:
+        s = dt.date.fromisoformat(fys)
+        months = (pend_d.year - s.year) * 12 + pend_d.month - s.month + 1
+
+    def period_key(ctx: str):
+        parts = ctx.split("_")
+        m = CTX_RE.match(parts[0])
+        if not m:
+            return None, None
+        members = parts[1:]
+        if any(x != "NonConsolidatedMember" for x in members):
+            return None, None
+        n = int(m.group(2) or 0)
+        kind, dur = m.group(3) or "Year", m.group(4)
+        nonc = "NonConsolidatedMember" in members
+        if kind == "Year":
+            return f"FY:{years_before(fye_d, n).isoformat()}", nonc
+        if dur == "Instant":  # 半期末・四半期末の時点
+            return f"I:{years_before(pend_d, n).isoformat()}", nonc
+        if months:
+            return f"P{months}:{years_before(pend_d, n).isoformat()}", nonc
+        return None, None
+
+    # まず (要素, コンテキスト) → 値 を集める
+    cand: dict[str, list] = {}
+    for r in rows:
+        eid = r["要素ID"]
+        local = eid.split(":")[-1]
+        if local.endswith("TextBlock"):
+            continue
+        key, nonc = period_key(r.get("コンテキストID", ""))
+        if not key:
+            continue
+        cand.setdefault(local, []).append((key, nonc, r.get("ユニットID", ""), _num(r["値"])))
+
+    has_cons = any(not nonc for local, items in cand.items() if "SummaryOfBusinessResults" in local
+                   for _, nonc, _, _ in items)
+    out: dict[str, dict] = {}
+    for metric, pats in JP_PATTERNS.items():
+        need_unit = JP_UNITS.get(metric)
+        for pat in pats:
+            rx = re.compile(pat)
+            for local, items in cand.items():
+                if not rx.search(local):
+                    continue
+                for key, nonc, unit, v in items:
+                    if v is None or (need_unit and unit.lower() != need_unit):
+                        continue
+                    if need_unit is None and metric not in ("eps", "dps") and unit.upper() != "JPY":
+                        continue
+                    # 連結を優先。配当は個別にしか無いので例外
+                    if has_cons and nonc and metric != "dps":
+                        continue
+                    out.setdefault(key, {}).setdefault(metric, v)
+    # 半期報告書の時点項目（総資産・純資産など）は "I:" に入るので、期間キーへ寄せる
+    for key in list(out):
+        if key.startswith("I:"):
+            end = key[2:]
+            target = next((k for k in out if not k.startswith(("I:", "FY:")) and k.endswith(end)), None)
+            if target:
+                for m, v in out[key].items():
+                    out[target].setdefault(m, v)
+            del out[key]
+
+    texts = {}
+    if doc_type == "120":
+        for name, eid in JP_TEXT.items():
+            for r in rows:
+                if r["要素ID"] == eid and (r.get("値") or "").strip():
+                    texts[name] = html_to_text(r["値"])[:TEXT_LIMIT]
+                    break
+    return out, texts, dei
+
+
+def run_jp(watch: list[dict], state: dict, backfill_days: int):
+    jp = [c for c in watch if c["market"] == "jp"]
+    codes = {c["code"] for c in jp}
+    scan_edinet(state, codes, backfill_days)
+    by_code = {c["code"]: c for c in jp}
+    docs = state["edinet_docs"]
+    todo = sorted((k for k, d in docs.items() if not d.get("done")), key=lambda k: docs[k]["submitted"] or "")
+    log(f"[EDINET] 未処理の書類 {len(todo)} 件")
+    for doc_id in todo:
+        meta = docs[doc_id]
+        c = by_code.get(meta["code"])
+        if not c:
+            continue
+        p = DATA / "co" / f"{c['id']}.json"
+        store = read_json(p, {})
+        facts = store.setdefault("facts", {})
+        try:
+            rows = edinet_csv_rows(doc_id)
+        except Exception as e:  # 1件の失敗で全体を止めない
+            log(f"[EDINET] {doc_id} 取得失敗: {e}")
+            continue
+        out, texts, dei = jp_parse_doc(rows, meta["type"])
+        filed = (meta.get("submitted") or "")[:10]
+        for key, ms in out.items():
+            for m, v in ms.items():
+                put(facts, key, m, v, doc_id, filed)
+        store["accounting"] = dei.get("AccountingStandardsDEI") or store.get("accounting")
+        store["name_en"] = dei.get("FilerNameInEnglishDEI") or store.get("name_en")
+        srcs = store.setdefault("sources", {})
+        srcs[doc_id] = {"type": DOC_TYPES[meta["type"]], "desc": meta.get("desc"), "filed": filed,
+                        "url": f"https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?{doc_id}"}
+        write_json(p, store, compact=True)
+        if texts:
+            tp = DATA / "text" / f"{c['id']}.json"
+            old = read_json(tp, {})
+            if filed >= old.get("filed", ""):
+                write_json(tp, {"filed": filed, "doc": doc_id, "source": srcs[doc_id]["url"],
+                                "desc": meta.get("desc"), "sections": texts})
+        meta["done"] = True
+        log(f"[EDINET] {c['name']} {meta.get('desc')} → {len(out)} 期間")
+        time.sleep(0.5)
+
+
+# ============================================================== 米国 (SEC EDGAR)
+
+def sec_headers():
+    ua = os.environ.get("SEC_USER_AGENT", "").encode("ascii", "ignore").decode().strip()
+    if not ua:
+        raise SystemExit("SEC_USER_AGENT（名前とメールアドレス）を設定してください")
+    return {"User-Agent": ua, "Accept-Encoding": "identity"}
+
+
+def sec_json(url: str):
+    data = json.loads(http_get(url, sec_headers()))
+    time.sleep(0.2)  # SEC の上限は 10 req/s
+    return data
+
+
+US_CONCEPTS = {
+    "revenue": (["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
+                 "RevenueFromContractWithCustomerIncludingAssessedTax", "SalesRevenueNet",
+                 "HomeBuildingRevenue", "RevenuesNetOfInterestExpense"], "D"),
+    "operating_income": (["OperatingIncomeLoss"], "D"),
+    "pretax_income": (["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+                       "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"], "D"),
+    "net_income": (["NetIncomeLoss", "NetIncomeLossAvailableToCommonStockholdersBasic", "ProfitLoss"], "D"),
+    "eps": (["EarningsPerShareBasic", "EarningsPerShareDiluted"], "D"),
+    "dps": (["CommonStockDividendsPerShareDeclared", "CommonStockDividendsPerShareCashPaid"], "D"),
+    "equity": (["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"], "I"),
+    "total_assets": (["Assets"], "I"),
+    "cash": (["CashAndCashEquivalentsAtCarryingValue",
+              "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"], "I"),
+    "ocf": (["NetCashProvidedByUsedInOperatingActivities",
+             "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"], "D"),
+    "icf": (["NetCashProvidedByUsedInInvestingActivities",
+             "NetCashProvidedByUsedInInvestingActivitiesContinuingOperations"], "D"),
+    "fcf_ffcf": (["NetCashProvidedByUsedInFinancingActivities",
+                  "NetCashProvidedByUsedInFinancingActivitiesContinuingOperations"], "D"),
+    "capex": (["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"], "D"),
+}
+CUMULATIVE_CF = {"ocf", "icf", "fcf_ffcf", "capex"}  # 10-Q では期首からの累計で開示される
+
+
+def _days(x):
+    return (dt.date.fromisoformat(x["end"]) - dt.date.fromisoformat(x["start"])).days
+
+
+def us_facts(cf: dict) -> tuple[dict, dict]:
+    gaap = cf.get("facts", {}).get("us-gaap", {})
+    facts: dict = {}
+    fy_ends: set[str] = set()
+    for metric, (tags, kind) in US_CONCEPTS.items():
+        for tag in tags:
+            units = gaap.get(tag, {}).get("units", {})
+            arr = units.get("USD") or units.get("USD/shares") or next(iter(units.values()), [])
+            for x in arr:
+                form = str(x.get("form", ""))
+                if not form.startswith(("10-K", "10-Q")):
+                    continue
+                filed, src, end = x.get("filed", ""), x.get("accn", ""), x["end"]
+                if kind == "I":
+                    key = f"I:{end}"
+                else:
+                    if not x.get("start"):
+                        continue
+                    d = _days(x)
+                    if 330 <= d <= 400:
+                        key = f"FY:{end}"
+                        fy_ends.add(end)
+                    elif 80 <= d <= 100:
+                        key = f"Q:{end}"
+                    elif metric in CUMULATIVE_CF and 170 <= d <= 280:
+                        key = f"P{round(d / 30.4)}:{end}"
+                    else:
+                        continue
+                cur = facts.setdefault(key, {}).get(metric)
+                # 先に書いたタグを優先。同じタグ内では新しい提出を優先
+                if cur is None or (cur["tag"] == tag and filed >= cur["filed"]):
+                    facts[key][metric] = {"v": x["val"], "src": src, "filed": filed, "tag": tag}
+    # 時点項目を、同じ期末の期間に寄せる
+    for key in [k for k in facts if k.startswith("I:")]:
+        end = key[2:]
+        for prefix in ("FY:", "Q:"):
+            if prefix + end in facts:
+                for m, v in facts[key].items():
+                    facts[prefix + end].setdefault(m, v)
+        del facts[key]
+    for k in facts:
+        for m in facts[k]:
+            facts[k][m].pop("tag", None)
+    return facts, {"fy_ends": sorted(fy_ends)}
+
+
+def _10k_sections(text: str) -> dict:
+    def longest(start, end):
+        best = ""
+        for m in re.finditer(start, text, re.I):
+            n = re.compile(end, re.I).search(text, m.end())
+            if n and n.start() - m.start() > len(best):
+                best = text[m.start():n.start()]
+        return best.strip()[:TEXT_LIMIT]
+    return {"business": longest(r"item\s*1\.?\s*business", r"item\s*1a\.?\s*risk\s+factors"),
+            "risks": longest(r"item\s*1a\.?\s*risk\s+factors",
+                             r"item\s*1b\.?\s*unresolved|item\s*1c\.?\s*cybersecurity|item\s*2\.?\s*properties"),
+            "mdna": longest(r"item\s*7\.?\s*management.s\s+discussion",
+                            r"item\s*7a\.?\s*quantitative|item\s*8\.?\s*financial\s+statements")}
+
+
+def run_us(watch: list[dict], state: dict):
+    us = [c for c in watch if c["market"] == "us"]
+    if not us:
+        return
+    tickers = json.loads(http_get("https://www.sec.gov/files/company_tickers.json", sec_headers()))
+    cik_of = {r["ticker"].upper(): int(r["cik_str"]) for r in tickers.values()}
+    seen = state.setdefault("sec_latest", {})
+    for c in us:
+        cik = cik_of.get(c["ticker"].upper())
+        if not cik:
+            log(f"[SEC] {c['ticker']} の CIK が見つかりません")
+            continue
+        try:
+            sub = sec_json(f"https://data.sec.gov/submissions/CIK{cik:010d}.json")
+            rec = sub["filings"]["recent"]
+            latest = next((rec["accessionNumber"][i] for i, f in enumerate(rec["form"])
+                           if f in ("10-K", "10-Q", "10-K/A", "10-Q/A")), None)
+            p = DATA / "co" / f"{c['id']}.json"
+            if latest and seen.get(c["id"]) == latest and p.exists():
+                continue  # 新しい決算書類なし
+            cf = sec_json(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json")
+            facts, extra = us_facts(cf)
+            store = {"facts": facts, "accounting": "US GAAP", "name_en": cf.get("entityName"), "cik": cik,
+                     "sources": {}}
+            i10k = next((i for i, f in enumerate(rec["form"]) if f == "10-K"), None)
+            if i10k is not None:
+                accn = rec["accessionNumber"][i10k]
+                url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{accn.replace('-', '')}/{rec['primaryDocument'][i10k]}"
+                store["sources"][accn] = {"type": "10-K", "filed": rec["filingDate"][i10k], "url": url,
+                                          "desc": f"10-K (期末 {rec['reportDate'][i10k]})"}
+                tp = DATA / "text" / f"{c['id']}.json"
+                if read_json(tp, {}).get("doc") != accn:
+                    raw = http_get(url, sec_headers()).decode("utf-8", errors="replace")
+                    time.sleep(0.2)
+                    write_json(tp, {"filed": rec["filingDate"][i10k], "doc": accn, "source": url,
+                                    "desc": store["sources"][accn]["desc"], "sections": _10k_sections(html_to_text(raw))})
+            write_json(p, store, compact=True)
+            seen[c["id"]] = latest
+            log(f"[SEC] {c['name']} 更新 ({len(facts)} 期間)")
+        except Exception as e:
+            log(f"[SEC] {c['ticker']} 失敗: {e}")
+
+
+# ============================================================== 画面用データの組み立て
+
+def build_views(watch: dict):
+    """data/co/*.json の facts から、画面が読む data/view/*.json と data/index.json を作る。"""
+    sectors = watch["sectors"]
+    index = []
+    for c in watch["companies"]:
+        store = read_json(DATA / "co" / f"{c['id']}.json", None)
+        if not store:
+            continue
+        facts = store.get("facts", {})
+        annual, interim = [], []
+        for key, ms in facts.items():
+            kind, end = key.split(":", 1)
+            row = {"end": end, **{m: v["v"] for m, v in ms.items()}}
+            if kind == "FY":
+                annual.append(row)
+            elif kind == "Q" or kind.startswith("P"):
+                row["months"] = 3 if kind == "Q" else int(kind[1:])
+                interim.append(row)
+        annual = [r for r in sorted(annual, key=lambda r: r["end"]) if "revenue" in r or "net_income" in r]
+        interim = [r for r in sorted(interim, key=lambda r: r["end"])
+                   if ("revenue" in r or "net_income" in r)]
+        if c["market"] == "us":
+            interim = _us_add_q4(annual, [r for r in interim if r["months"] == 3])
+        _derive(annual)
+        _derive(interim)
+        annual = annual[-10:]
+        interim = interim[-12:]
+        srcs = sorted(store.get("sources", {}).values(), key=lambda s: s.get("filed", ""), reverse=True)
+        view = {"id": c["id"], "name": c["name"], "name_en": store.get("name_en"), "market": c["market"],
+                "code": c.get("code") or c.get("ticker"), "sector": c["sector"], "sector_name": sectors[c["sector"]],
+                "currency": "JPY" if c["market"] == "jp" else "USD", "accounting": store.get("accounting"),
+                "annual": annual, "interim": interim, "sources": srcs[:8]}
+        write_json(DATA / "view" / f"{c['id']}.json", view, compact=True)
+        index.append(_summary(view))
+    write_json(DATA / "index.json", {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+                                     "sectors": sectors, "companies": index})
+
+
+def _us_add_q4(annual: list[dict], quarters: list[dict]) -> list[dict]:
+    """10-K には第4四半期単独の値が無いので、通期 − 第1〜3四半期 で補う（フロー項目のみ）。"""
+    flows = ["revenue", "operating_income", "pretax_income", "net_income"]
+    qs = {q["end"]: q for q in quarters}
+    for a in annual:
+        end = dt.date.fromisoformat(a["end"])
+        inside = [q for q in quarters if 20 < (end - dt.date.fromisoformat(q["end"])).days < 300]
+        if len(inside) != 3 or a["end"] in qs:
+            continue
+        q4 = {"end": a["end"], "months": 3, "derived": True}
+        for m in flows:
+            if a.get(m) is not None and all(q.get(m) is not None for q in inside):
+                q4[m] = a[m] - sum(q[m] for q in inside)
+        for m in ("equity", "total_assets", "cash"):
+            if a.get(m) is not None:
+                q4[m] = a[m]
+        if "revenue" in q4:
+            qs[a["end"]] = q4
+    return sorted(qs.values(), key=lambda r: r["end"])
+
+
+def _derive(rows: list[dict]):
+    prev = None
+    for r in rows:
+        rev = r.get("revenue")
+        if rev:
+            if r.get("operating_income") is not None:
+                r["op_margin"] = r["operating_income"] / rev
+            if r.get("net_income") is not None:
+                r["net_margin"] = r["net_income"] / rev
+        if r.get("equity_ratio") is None and r.get("equity") and r.get("total_assets"):
+            r["equity_ratio"] = r["equity"] / r["total_assets"]
+        if r.get("roe") is None and r.get("net_income") is not None and r.get("equity") and "months" not in r:
+            avg = (r["equity"] + prev["equity"]) / 2 if prev and prev.get("equity") else r["equity"]
+            r["roe"] = r["net_income"] / avg
+        if r.get("ocf") is not None and r.get("icf") is not None:
+            r["fcf"] = r["ocf"] + r["icf"]
+        prev = r
+
+
+def _summary(v: dict) -> dict:
+    a = v["annual"]
+    last = a[-1] if a else {}
+    prev = a[-2] if len(a) >= 2 else {}
+    base3 = a[-4] if len(a) >= 4 else {}
+
+    def growth(x, y):
+        return x / y - 1 if x is not None and y not in (None, 0) and y > 0 else None
+    cagr = None
+    if last.get("revenue") and base3.get("revenue") and base3["revenue"] > 0 and last["revenue"] > 0:
+        cagr = (last["revenue"] / base3["revenue"]) ** (1 / 3) - 1
+    # 直近の中間/四半期の前年同期比
+    li = v["interim"][-1] if v["interim"] else None
+    yoy_i = None
+    if li:
+        ly = years_before(dt.date.fromisoformat(li["end"]), 1)
+        same = next((r for r in v["interim"] if r["months"] == li["months"]
+                     and abs((dt.date.fromisoformat(r["end"]) - ly).days) < 20), None)
+        if same:
+            yoy_i = growth(li.get("revenue"), same.get("revenue"))
+    return {"id": v["id"], "name": v["name"], "market": v["market"], "code": v["code"], "sector": v["sector"],
+            "currency": v["currency"], "fy_end": last.get("end"), "revenue": last.get("revenue"),
+            "operating_income": last.get("operating_income"), "net_income": last.get("net_income"),
+            "rev_growth": growth(last.get("revenue"), prev.get("revenue")), "rev_cagr3": cagr,
+            "op_margin": last.get("op_margin"), "net_margin": last.get("net_margin"), "roe": last.get("roe"),
+            "equity_ratio": last.get("equity_ratio"), "fcf": last.get("fcf"),
+            "latest_interim_end": li["end"] if li else None, "latest_interim_months": li["months"] if li else None,
+            "latest_interim_yoy": yoy_i}
+
+
+# ============================================================== main
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--backfill-days", type=int, default=int(os.environ.get("BACKFILL_DAYS") or 0),
+                    help="日本: 何日前までさかのぼって書類一覧を確認するか（初回は 1900 程度）")
+    ap.add_argument("--only", choices=["jp", "us", "views"])
+    a = ap.parse_args(argv)
+    watch = read_json(DATA / "watchlist.json", None)
+    state = read_json(DATA / "state.json", {})
+    try:
+        if a.only in (None, "us"):
+            run_us(watch["companies"], state)
+        if a.only in (None, "jp"):
+            if not state.get("edinet_scanned_until") and not a.backfill_days:
+                a.backfill_days = 400
+            run_jp(watch["companies"], state, a.backfill_days)
+    finally:
+        write_json(DATA / "state.json", state)
+        build_views(watch)
+
+
+if __name__ == "__main__":
+    main()
