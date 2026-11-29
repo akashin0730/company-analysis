@@ -4,23 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>建設・住宅 企業分析</title>
-<meta name="description" content="日米の建設・ハウスメーカー・プラント企業の財務を、有価証券報告書（EDINET）と SEC 開示から比較">
+<meta name="description" content="日米の建設・ハウスメーカー・プラント企業を、有価証券報告書（EDINET）と SEC 開示から、数字と言葉で読み解く">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
 <script src="vendor/chart.umd.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
 <header class="top">
-  <div class="wrap">
-    <h1><a href="#">建設・住宅 企業分析</a></h1>
-    <p class="sub">日米の建設・ハウスメーカー・プラント企業の決算を、EDINET（有価証券報告書・半期報告書）と SEC（10-K・10-Q）から自動で集めています。<span id="updated"></span></p>
+  <div class="wrap top-in">
+    <a class="logo" href="#"><svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="12" width="6" height="13" rx="1.5" fill="var(--jp)"/><rect x="11" y="6" width="6" height="19" rx="1.5" fill="var(--text)"/><rect x="19" y="15" width="6" height="10" rx="1.5" fill="var(--us)"/></svg>建設・住宅 企業分析</a>
+    <nav class="top-nav"><a href="#ind=gc">ゼネコン</a><a href="#ind=home">ハウスメーカー</a><a href="#ind=plant">プラント</a><a href="#list">一覧表</a><span class="muted" id="updated"></span></nav>
   </div>
 </header>
 <main class="wrap" id="app" aria-live="polite">
   <p class="muted">読み込み中…</p>
 </main>
 <footer class="wrap foot">
-  <p>出典: 金融庁 EDINET、米国証券取引委員会 EDGAR。数値は各社の開示XBRLから機械的に取り出したもので、誤りを含む可能性があります。投資判断は原文でご確認ください。</p>
+  <p>出典: 金融庁 EDINET（有価証券報告書・半期報告書）、米国証券取引委員会 EDGAR（10-K・10-Q）。数値は各社の開示XBRLから機械的に取り出したもの、特徴カードと回答は AI（Claude）が開示から作ったもので、誤りを含む可能性があります。投資判断は原文でご確認ください。</p>
 </footer>
 </body>
 </html>

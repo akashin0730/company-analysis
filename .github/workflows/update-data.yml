@@ -10,7 +10,7 @@ on:
         required: false
         default: ""
       only:
-        description: "jp / us / views（空なら全部）"
+        description: "jp / us / views（空なら全部）。insights なら特徴カードだけ作り直す"
         required: false
         default: ""
 
@@ -37,8 +37,17 @@ jobs:
           BACKFILL_DAYS: ${{ github.event.inputs.backfill_days }}
         run: |
           ARGS=""
+          if [ "${{ github.event.inputs.only }}" = "insights" ]; then exit 0; fi
           if [ -n "${{ github.event.inputs.only }}" ]; then ARGS="--only ${{ github.event.inputs.only }}"; fi
           python scripts/fetch.py $ARGS
+      - name: Insights
+        # 特徴カード（AI要約）。ANTHROPIC_API_KEY が登録されていなければ飛ばす。材料が変わった会社だけ作り直す
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then echo "ANTHROPIC_API_KEY が未登録のため特徴カードは作りません"; exit 0; fi
+          pip install --quiet "anthropic>=2.14,<3"
+          python scripts/insights.py
       - name: Commit
         if: always()
         run: |

@@ -32,7 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
-TEXT_LIMIT = 8000
+TEXT_LIMIT = 30000  # 1節あたりの最大文字数（特徴カード・質問への回答の材料）
 
 # ============================================================== 共通
 
@@ -238,10 +238,12 @@ JP_TEXT = {
     "policy": "jpcrp_cor:BusinessPolicyBusinessEnvironmentIssuesToAddressEtcTextBlock",
     "risks": "jpcrp_cor:BusinessRisksTextBlock",
     "mdna": "jpcrp_cor:ManagementAnalysisOfFinancialPositionOperatingResultsAndCashFlowsTextBlock",
+    "sustainability": "jpcrp_cor:DisclosureOfSustainabilityRelatedFinancialInformationTextBlock",
+    "rnd": "jpcrp_cor:ResearchAndDevelopmentActivitiesTextBlock",
 }
 CTX_RE = re.compile(r"^(Current|Prior(\d+))?(Year|YTD|Quarter|Interim|AccumulatedQ\d)?(Duration|Instant)$")
-PARSER_VERSION = 2  # 解析ロジックを変えたら上げる → 次回実行で既存書類を読み直す
-US_PARSER_VERSION = 3  # 米国側の解析を変えたら上げる → 全社取り直す
+PARSER_VERSION = 3  # 解析ロジックを変えたら上げる → 次回実行で既存書類を読み直す
+US_PARSER_VERSION = 4  # 米国側の解析を変えたら上げる → 全社取り直す
 
 
 def _num(s):
@@ -532,11 +534,13 @@ def run_us(watch: list[dict], state: dict):
                 store["sources"][accn] = {"type": "10-K", "filed": rec["filingDate"][i10k], "url": url,
                                           "desc": f"10-K (期末 {rec['reportDate'][i10k]})"}
                 tp = DATA / "text" / f"{c['id']}.json"
-                if read_json(tp, {}).get("doc") != accn:
+                old = read_json(tp, {})
+                if old.get("doc") != accn or old.get("limit") != TEXT_LIMIT:
                     raw = http_get(url, sec_headers()).decode("utf-8", errors="replace")
                     time.sleep(0.2)
                     write_json(tp, {"filed": rec["filingDate"][i10k], "doc": accn, "source": url,
-                                    "desc": store["sources"][accn]["desc"], "sections": _10k_sections(html_to_text(raw))})
+                                    "desc": store["sources"][accn]["desc"], "limit": TEXT_LIMIT,
+                                    "sections": _10k_sections(html_to_text(raw))})
             write_json(p, store, compact=True)
             seen[c["id"]] = latest
             log(f"[SEC] {c['name']} 更新 ({len(facts)} 期間)")
@@ -646,7 +650,7 @@ def _summary(v: dict) -> dict:
                      and abs((dt.date.fromisoformat(r["end"]) - ly).days) < 20), None)
         if same:
             yoy_i = growth(li.get("revenue"), same.get("revenue"))
-    return {"id": v["id"], "name": v["name"], "market": v["market"], "code": v["code"], "sector": v["sector"],
+    return {"id": v["id"], "name": v["name"], "name_en": v.get("name_en"), "market": v["market"], "code": v["code"], "sector": v["sector"],
             "currency": v["currency"], "fy_end": last.get("end"), "revenue": last.get("revenue"),
             "operating_income": last.get("operating_income"), "net_income": last.get("net_income"),
             "rev_growth": growth(last.get("revenue"), prev.get("revenue")), "rev_cagr3": cagr,

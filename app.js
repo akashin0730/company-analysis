@@ -1,42 +1,355 @@
 "use strict";
-// 建設・住宅 企業分析 — data/index.json（一覧）と data/view/<id>.json（企業別）を読むだけの静的ページ
+// 建設・住宅 企業分析 — data/ の JSON を読むだけの静的ページ。
+// 画面: 入口（聞く＋業界マップ） / 会社を掘る（#co=ID） / 業界で比べる（#ind=業種） / 一覧表（#list）
 
 const $ = (s, el = document) => el.querySelector(s);
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("ca:" + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("ca:" + k, JSON.stringify(v)); } catch {} },
 };
+const getJSON = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
 
 // ---------------------------------------------------------------- 書式
 const pct = v => v == null || !isFinite(v) ? "—" : (v * 100).toFixed(1) + "%";
 const signPct = v => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : "") + (v * 100).toFixed(1) + "%";
 const cls = v => v == null ? "" : v > 0 ? "pos" : v < 0 ? "neg" : "";
-// 金額: 日本は億円、米国は百万ドル
 const scale = cur => cur === "JPY" ? 1e8 : 1e6;
 const unitName = cur => cur === "JPY" ? "億円" : "百万USD";
 const money = (v, cur) => v == null ? "—" : Math.round(v / scale(cur)).toLocaleString("ja-JP");
-const moneyU = (v, cur) => v == null ? "—" : cur === "JPY" ? money(v, cur) + "億円" : "$" + money(v, cur) + "M";
+const moneyU = (v, cur) => v == null ? "—" : cur === "JPY" ? bigYen(v) : "$" + money(v, cur) + "M";
+const bigYen = v => { const oku = Math.round(v / 1e8); return oku >= 10000 ? `${Math.floor(oku / 10000)}兆${(oku % 10000).toLocaleString("ja-JP")}億円` : `${oku.toLocaleString("ja-JP")}億円`; };
 const num = (v, d = 2) => v == null ? "—" : v.toLocaleString("ja-JP", { maximumFractionDigits: d });
 const ym = s => s ? s.slice(0, 7) : "—";
+const mkt = m => m === "jp" ? "日本" : "米国";
+const USDJPY = 150; // 円の大きさをそろえるためだけに使う目安
+const yenSize = c => c.revenue == null ? null : c.currency === "JPY" ? c.revenue : c.revenue * USDJPY;
+const margin = c => c.pretax_margin ?? c.op_margin;
+const median = a => { const s = a.filter(x => x != null).sort((x, y) => x - y); const n = s.length; return !n ? null : n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 
-let INDEX = null, charts = [];
-const state = { market: store.get("market", "all"), sector: store.get("sector", "all"),
-                metric: store.get("metric", "op_margin"), sort: store.get("sort", ["op_margin", -1]) };
-
-const METRICS = {
-  op_margin: { label: "営業利益率", fmt: pct },
-  pretax_margin: { label: "税引前利益率", fmt: pct },
-  net_margin: { label: "純利益率", fmt: pct },
-  roe: { label: "ROE", fmt: pct },
-  equity_ratio: { label: "自己資本比率", fmt: pct },
-  rev_growth: { label: "売上成長率（前年比）", fmt: signPct },
-  rev_cagr3: { label: "売上成長率（3年平均）", fmt: signPct },
-  latest_interim_yoy: { label: "直近の期中売上（前年同期比）", fmt: signPct },
-};
-
+let INDEX = null, DIGEST = {}, charts = [];
 function clearCharts() { charts.forEach(c => c.destroy()); charts = []; }
+const ASK = (window.ASK_ENDPOINT || "").trim();
+
+// ================================================================ 問いかけ欄（会社・業界・全体で共通）
+const chats = {}; // target → [{q, a, pre}]
+function askPanel(el, { target, title, note, faq = [], placeholder, srcLabel = () => "" }) {
+  const log = chats[target] ||= [];
+  const draw = () => {
+    el.innerHTML = `
+      <div class="ask-head"><h2>${esc(title)}</h2><p>${esc(note)}</p></div>
+      <div class="ask-log" aria-live="polite">${log.map(m => `
+        <div class="bubble q">${esc(m.q)}</div>
+        <div class="bubble a">${fmtAnswer(m.a)}${m.src ? `<span class="src-line">出典 ${esc(m.src)}</span>` : ""}
+          ${m.pre ? '<span class="src-line">あらかじめ用意した回答</span>' : ""}</div>`).join("")}</div>
+      ${faq.length ? `<div class="ask-faq"><span class="lbl">${log.length ? "ほかにも" : "よくある質問"}</span>
+        ${faq.filter(f => !log.some(m => m.q === f.q)).slice(0, 4).map((f, i) => `<button type="button" data-faq="${faq.indexOf(f)}">${esc(f.q)}</button>`).join("")}</div>` : ""}
+      <form class="ask-form">
+        <label class="sr" for="ask-${esc(target)}">${esc(title)}</label>
+        <input id="ask-${esc(target)}" name="q" maxlength="500" autocomplete="off" placeholder="${esc(placeholder || "何でも聞いてください")}">
+        <button type="submit" aria-label="送信"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+      <p class="ask-foot">${ASK ? "自由な質問には AI（Claude）が開示資料だけを根拠に答えます。誤りを含むことがあります。" : "自由な質問は準備中です。今は「よくある質問」をお使いください。"}</p>`;
+    $$("[data-faq]", el).forEach(b => b.onclick = () => {
+      const f = faq[+b.dataset.faq]; log.push({ q: f.q, a: f.a, src: srcLabel(f.source), pre: true }); draw();
+    });
+    $(".ask-form", el).onsubmit = e => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) send(q); };
+    const lg = $(".ask-log", el); lg.scrollTop = lg.scrollHeight;
+  };
+  async function send(q) {
+    const hit = faq.find(f => f.q === q);
+    if (hit) { log.push({ q, a: hit.a, src: srcLabel(hit.source), pre: true }); return draw(); }
+    if (!ASK) { log.push({ q, a: "自由な質問はまだ使えません。上の「よくある質問」から選んでください。" }); return draw(); }
+    let pass = store.get("pass", "");
+    if (!pass) {
+      pass = (prompt("質問するための合言葉を入れてください") || "").trim();
+      if (!pass) return; store.set("pass", pass);
+    }
+    const m = { q, a: "考えています…" }; log.push(m); draw();
+    const bubble = $$(".bubble.a", el).at(-1);
+    try {
+      const history = log.slice(0, -1).filter(x => !x.pre && !x.err).slice(-6).map(x => ({ q: x.q, a: x.a }));
+      const r = await fetch(ASK, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target, question: q, history, passcode: pass }) });
+      if (!r.ok) {
+        const err = await r.json().catch(() => ({}));
+        if (r.status === 401) store.set("pass", "");
+        m.a = err.error || `うまく答えられませんでした（${r.status}）`; m.err = true; return draw();
+      }
+      const reader = r.body.getReader(), dec = new TextDecoder(); m.a = "";
+      for (;;) { const { done, value } = await reader.read(); if (done) break; m.a += dec.decode(value, { stream: true }); bubble.innerHTML = fmtAnswer(m.a); }
+    } catch { m.a = "通信に失敗しました。もう一度お試しください。"; m.err = true; }
+    draw();
+  }
+  draw();
+  return { send };
+}
+// 回答の簡単な整形（箇条書きと太字だけ）
+function fmtAnswer(t) {
+  const lines = esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n/);
+  let html = "", inList = false;
+  for (const l of lines) {
+    const m = l.match(/^\s*(?:[-・*]|\d+[.)．])\s+(.*)/);
+    if (m) { if (!inList) { html += "<ul>"; inList = true; } html += `<li>${m[1]}</li>`; continue; }
+    if (inList) { html += "</ul>"; inList = false; }
+    if (l.trim()) html += `<p>${l}</p>`;
+  }
+  return html + (inList ? "</ul>" : "");
+}
+
+// ================================================================ 入口
+const homeState = { sector: "all", sel: null, stars: false };
+
+function renderHome() {
+  clearCharts();
+  document.title = "建設・住宅 企業分析";
+  const secs = Object.entries(INDEX.sectors).filter(([k]) => INDEX.companies.some(c => c.sector === k));
+  $("#app").innerHTML = `
+    <section class="hero">
+      <h1>会社も業界も、聞けば見える。</h1>
+      <p>日米の建設・住宅・プラント ${INDEX.companies.length}社。有価証券報告書と10-Kから、数字と言葉の両方で。</p>
+      <form class="search" id="search" role="search" autocomplete="off">
+        <label class="sr" for="q">会社名・業界・聞きたいこと</label>
+        <input id="q" name="q" placeholder="会社名、業界、聞きたいことを入れてください" aria-autocomplete="list" aria-controls="sugg">
+        <button type="submit">聞く</button>
+        <ul id="sugg" class="sugg" role="listbox" hidden></ul>
+      </form>
+      <div class="chips">
+        ${secs.map(([k, l]) => `<a class="chip" href="#ind=${k}">${esc(l)}を日米で比べる</a>`).join("")}
+        <button type="button" class="chip warm" id="stars">伸びていて、利益率も高いのは？</button>
+      </div>
+    </section>
+    <section class="panel" id="home-ask" hidden></section>
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2>業界マップ</h2><p class="muted">右ほど売上が伸びていて、上ほど稼ぐ力が強い。円の大きさは売上の規模。</p></div>
+        <div class="chips" id="sec-chips">${[["all", "すべて"], ...secs].map(([k, l]) =>
+          `<button type="button" class="chip" data-sec="${k}" aria-pressed="${homeState.sector === k}">${esc(l)}</button>`).join("")}</div>
+      </div>
+      <div class="legend"><span><i class="dot jp"></i>日本</span><span><i class="dot us"></i>米国</span><span class="muted">円を押すと要点が出ます</span></div>
+      <div class="axis-y">↑ 稼ぐ力（税引前利益率）</div>
+      <div class="map" id="map"></div><div class="axis-x">売上の伸び（3年平均）→</div>
+      <div id="map-card"></div>
+      <p class="note">直近の通期決算。税引前利益率が無い会社は営業利益率で置いています。米国企業は円の大きさをそろえるためだけに 1ドル${USDJPY}円で換算。</p>
+    </section>
+    <section class="tiles" id="tiles"></section>`;
+
+  // 検索とおすすめ
+  const input = $("#q"), sugg = $("#sugg");
+  const items = [...secs.map(([k, l]) => ({ type: "ind", id: k, label: l, sub: "業界を日米で比べる", keys: [l] })),
+    ...INDEX.companies.map(c => ({ type: "co", id: c.id, label: c.name, sub: `${mkt(c.market)}・${INDEX.sectors[c.sector]}`, keys: [c.name, c.code, c.name_en || ""] }))];
+  const norm = s => s.toLowerCase().normalize("NFKC").replace(/\s/g, "");
+  const match = q => !q ? [] : items.filter(it => it.keys.some(k => norm(k).includes(norm(q)))).slice(0, 6);
+  const go = it => location.hash = it.type === "co" ? "co=" + it.id : "ind=" + it.id;
+  input.oninput = () => {
+    const q = input.value.trim(), hits = match(q);
+    sugg.innerHTML = hits.map((it, i) => `<li role="option" data-i="${i}"><b>${esc(it.label)}</b><span>${esc(it.sub)}</span></li>`).join("") +
+      (q ? `<li role="option" data-ask="1"><b>「${esc(q)}」を聞く</b><span>日米${INDEX.companies.length}社の資料から答えます</span></li>` : "");
+    sugg.hidden = !q;
+    $$("li", sugg).forEach(li => li.onmousedown = e => { e.preventDefault(); li.dataset.ask ? askAll(q) : go(hits[+li.dataset.i]); });
+  };
+  input.onblur = () => setTimeout(() => sugg.hidden = true, 100);
+  $("#search").onsubmit = e => {
+    e.preventDefault();
+    const q = input.value.trim(); if (!q) return;
+    const hits = match(q);
+    if (hits.length && hits[0].keys.some(k => norm(k) === norm(q) || (q.length >= 2 && hits.length === 1))) go(hits[0]); else askAll(q);
+  };
+  let allPanel = null;
+  function askAll(q) {
+    const el = $("#home-ask"); el.hidden = false; sugg.hidden = true;
+    allPanel ||= askPanel(el, { target: "all", title: "日米の全社に聞く", note: "各社の決算指標と特徴カードから答えます。",
+      faq: [], placeholder: "例：DXに力を入れている会社は？" });
+    allPanel.send(q); el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  $$("[data-sec]").forEach(b => b.onclick = () => { homeState.sector = b.dataset.sec; homeState.stars = false;
+    $$("[data-sec]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawMap(); });
+  $("#stars").onclick = () => { homeState.stars = !homeState.stars; homeState.sector = "all";
+    $$("[data-sec]").forEach(x => x.setAttribute("aria-pressed", x.dataset.sec === "all")); drawMap();
+    $("#map").scrollIntoView({ behavior: "smooth", block: "center" }); };
+  drawMap();
+  drawTiles();
+}
+
+function drawMap() {
+  const all = INDEX.companies.filter(c => c.rev_cagr3 != null && margin(c) != null);
+  const xs = all.map(c => c.rev_cagr3), ys = all.map(margin);
+  const pad = (lo, hi, p) => [lo - (hi - lo) * p, hi + (hi - lo) * p];
+  const [x0, x1] = pad(Math.max(-0.15, Math.min(...xs)), Math.min(0.4, Math.max(...xs)), 0.08);
+  const [y0, y1] = pad(Math.max(-0.1, Math.min(...ys)), Math.min(0.3, Math.max(...ys)), 0.1);
+  const mx = median(xs), my = median(ys), maxRev = Math.max(...all.map(yenSize).filter(Boolean));
+  const px = x => ((Math.min(x1, Math.max(x0, x)) - x0) / (x1 - x0) * 100);
+  const py = y => (1 - (Math.min(y1, Math.max(y0, y)) - y0) / (y1 - y0)) * 100;
+  const big = new Set(all.slice().sort((a, b) => yenSize(b) - yenSize(a)).slice(0, 6).map(c => c.id));
+  const on = c => (homeState.sector === "all" || c.sector === homeState.sector) &&
+    (!homeState.stars || (c.rev_cagr3 >= mx && margin(c) >= my));
+  const vis = all.filter(on);
+  if (!vis.some(c => c.id === homeState.sel)) homeState.sel = null;
+  const sorted = all.slice().sort((a, b) => yenSize(b) - yenSize(a)); // 大きい円を奥に
+  const W = $("#map").clientWidth || 800, dmax = Math.max(26, Math.min(56, W / 16)), wide = W > 600;
+  $("#map").innerHTML = `
+    <div class="mid-x" style="left:${px(mx)}%"></div><div class="mid-y" style="top:${py(my)}%"></div>
+    <span class="quad tr">伸びて、稼いでいる</span><span class="quad tl">稼ぐが、伸び悩み</span>
+    <span class="quad br">伸びるが、薄利</span><span class="quad bl">立て直し中</span>
+    ${sorted.map(c => {
+      const d = Math.round(8 + Math.sqrt((yenSize(c) || 0) / maxRev) * dmax), o = on(c);
+      return `<button type="button" class="bub ${c.market}${o ? "" : " dim"}${c.id === homeState.sel ? " sel" : ""}" data-id="${c.id}"
+        style="left:${px(c.rev_cagr3)}%;top:${py(margin(c))}%;width:${d}px;height:${d}px" ${o ? "" : 'tabindex="-1"'}
+        aria-label="${esc(c.name)}：売上の伸び${signPct(c.rev_cagr3)}、利益率${pct(margin(c))}"></button>` +
+        ((o && (c.id === homeState.sel || (wide && (big.has(c.id) || homeState.stars || homeState.sector !== "all"))))
+          ? `<span class="bub-l" style="left:calc(${px(c.rev_cagr3)}% + ${d / 2 + 3}px);top:${py(margin(c))}%">${esc(short(c.name))}</span>` : "");
+    }).join("")}`;
+  $$(".bub").forEach(b => b.onclick = () => { homeState.sel = b.dataset.id; drawMap(); });
+  const c = INDEX.companies.find(x => x.id === homeState.sel);
+  $("#map-card").innerHTML = c ? `
+    <div class="map-card">
+      <div><span class="muted small">${mkt(c.market)}・${esc(INDEX.sectors[c.sector])}</span><b class="nm">${esc(c.name)}</b>
+        ${DIGEST[c.id]?.one_liner ? `<span class="small">${esc(DIGEST[c.id].one_liner)}</span>` : ""}</div>
+      <dl><div><dt>売上</dt><dd>${moneyU(c.revenue, c.currency)}</dd></div><div><dt>売上の伸び（3年平均）</dt><dd>${signPct(c.rev_cagr3)}</dd></div>
+        <div><dt>${c.pretax_margin != null ? "税引前利益率" : "営業利益率"}</dt><dd>${pct(margin(c))}</dd></div><div><dt>ROE</dt><dd>${pct(c.roe)}</dd></div></dl>
+      <a class="btn-soft" href="#co=${c.id}">この会社を掘る →</a>
+    </div>` : "";
+}
+const short = n => n.replace(/ホールディングス|グループホールディングス/g, "HD").replace(/コーポレーション/g, "").replace(/ Group| Industries| Services| Solutions| Construction| Communities| Homes?,? Inc\.?/g, "");
+
+async function drawTiles() {
+  const secs = Object.keys(INDEX.sectors).filter(k => INDEX.companies.some(c => c.sector === k));
+  const cards = await Promise.all(secs.map(k => getJSON(`data/insight/sector_${k}.json`)));
+  const tiles = secs.map((k, i) => {
+    const s = cards[i], rows = INDEX.companies.filter(c => c.sector === k);
+    const best = rows.filter(c => margin(c) != null).sort((a, b) => margin(b) - margin(a))[0];
+    return `<a class="tile" href="#ind=${k}"><span class="muted small">${esc(INDEX.sectors[k])}</span>
+      <b>${esc(s?.headline || (best ? `利益率トップは${best.name}（${pct(margin(best))}）` : INDEX.sectors[k]))}</b></a>`;
+  });
+  tiles.push(`<a class="tile" href="#list"><span class="muted small">一覧で比べる</span><b>${INDEX.companies.length}社の主要指標を表で並べ替える</b></a>`);
+  const el = $("#tiles"); if (el) el.innerHTML = tiles.join("");
+}
+
+// ================================================================ 会社を掘る
+const coState = { tab: "dx" };
+async function renderCompany(id) {
+  clearCharts();
+  $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
+  const [v, txt, ins] = await Promise.all([getJSON(`data/view/${encodeURIComponent(id)}.json`),
+    getJSON(`data/text/${encodeURIComponent(id)}.json`), getJSON(`data/insight/${encodeURIComponent(id)}.json`)]);
+  if (!v) { $("#app").innerHTML = '<p>この企業のデータはまだありません。 <a href="#">入口へ戻る</a></p>'; return; }
+  document.title = `${v.name} | 建設・住宅 企業分析`;
+  const c = INDEX.companies.find(x => x.id === id) || {};
+  const SECT = v.market === "us"
+    ? { business: "Item 1. Business", risks: "Item 1A. Risk Factors", mdna: "Item 7. MD&A" }
+    : { business: "事業の内容", policy: "経営方針・対処すべき課題", risks: "事業等のリスク", mdna: "経営者による分析",
+        sustainability: "サステナビリティ", rnd: "研究開発活動" };
+  const srcLabel = k => !k ? "" : k === "numbers" ? "決算数値" : `${txt?.desc ? (v.market === "jp" ? "有価証券報告書" : "10-K") + "「" : "「"}${SECT[k] || k}」`;
+  const tags = ins?.tags?.length ? ins.tags : [
+    c.revenue != null && `売上 ${moneyU(c.revenue, c.currency)}`, c.rev_cagr3 != null && `売上の伸び 年${signPct(c.rev_cagr3)}`,
+    c.roe != null && `ROE ${pct(c.roe)}`].filter(Boolean);
+  const kpi = [["売上の伸び（3年平均）", signPct(c.rev_cagr3)], [c.pretax_margin != null ? "税引前利益率" : "営業利益率", pct(margin(c))],
+    ["ROE", pct(c.roe)], ["自己資本比率", pct(c.equity_ratio)]];
+  const TABS = [["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
+  if (!TABS.some(([k]) => k === coState.tab)) coState.tab = "dx";
+
+  $("#app").innerHTML = `
+    <nav class="crumb"><a href="#">← 入口</a><span>/ ${mkt(v.market)} / <a href="#ind=${v.sector}">${esc(v.sector_name)}</a> /</span><span>${esc(v.name)}</span></nav>
+    <section class="co-hero">
+      <div class="co-main">
+        <div class="co-meta"><span class="badge ${v.market}">${mkt(v.market)} ${esc(v.code)}</span>
+          <span class="muted small">${esc(txt?.desc || "")}${v.accounting ? `・${esc(v.accounting)}` : ""}</span></div>
+        <h1>${esc(v.name)}</h1>
+        <p class="lead">${esc(ins?.one_liner || `${mkt(v.market)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}。`)}</p>
+        <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
+      </div>
+      <div class="kpis">${kpi.map(([l, x]) => `<div><span>${esc(l)}</span><b>${x}</b></div>`).join("")}</div>
+    </section>
+    <div class="co-body">
+      <div class="co-left">
+        <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${coState.tab === k}">${l}</button>`).join("")}</div>
+        <section class="panel" id="tab-body" role="tabpanel"></section>
+        <section class="panel"><h2 class="h-sm">同じ業種の中での位置（${c.pretax_margin != null ? "税引前利益率" : "営業利益率"}）</h2><div id="peers"></div></section>
+      </div>
+      <aside class="ask" id="co-ask"></aside>
+    </div>`;
+
+  const body = $("#tab-body");
+  const pointList = ps => `<ul class="points">${(ps || []).map(p => `<li><b>${esc(p.title)}</b><span>${esc(p.detail)}</span>${p.source ? `<em>${esc(srcLabel(p.source))}</em>` : ""}</li>`).join("")}</ul>`;
+  const noCard = key => `<p class="muted">特徴カードはまだ作られていません。開示の原文の該当部分を表示します。</p>` +
+    (txt?.sections?.[key] ? `<div class="excerpt">${esc(txt.sections[key].slice(0, 3000))}…</div>` : "");
+  const drawTab = () => {
+    clearCharts();
+    $$("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === coState.tab));
+    const t = coState.tab;
+    if (t === "dx") body.innerHTML = `<h2>DX・デジタルへの取り組み</h2>` + (ins ? `<p>${esc(ins.dx.summary)}</p>${pointList(ins.dx.points)}` : noCard(v.market === "jp" ? "policy" : "business"));
+    if (t === "biz") body.innerHTML = `<h2>事業の柱</h2>` + (ins ? `<p>${esc(ins.business.summary)}</p><div class="pillars">${ins.business.pillars.map(p => `<div><b>${esc(p.name)}</b><span>${esc(p.detail)}</span></div>`).join("")}</div>` : noCard("business"));
+    if (t === "strat") body.innerHTML = `<h2>戦略と課題</h2>` + (ins ? `<p>${esc(ins.strategy.summary)}</p>${pointList(ins.strategy.points)}` : noCard(v.market === "jp" ? "policy" : "mdna"));
+    if (t === "risk") body.innerHTML = `<h2>主なリスク</h2>` + (ins ? pointList(ins.risks) : noCard("risks"));
+    if (t === "num") drawNumbers(body, v, ins);
+    if (t === "raw") body.innerHTML = `<h2>開示の原文</h2>` + (txt && Object.values(txt.sections || {}).some(Boolean)
+      ? `<p class="note">${esc(txt.desc || "")}（提出 ${esc(txt.filed)}） <a href="${esc(txt.source)}" target="_blank" rel="noopener">原文を開く</a></p>
+        ${Object.entries(txt.sections).filter(([, b]) => b).map(([k, b]) => `<details><summary>${esc(SECT[k] || k)}</summary><div class="excerpt">${esc(b)}</div></details>`).join("")}`
+      : '<p class="muted">本文はまだ取得していません。</p>') +
+      `<h3>決算書類</h3><ul class="src">${v.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.desc || s.type)}</a> <span class="muted">提出 ${esc(s.filed)}</span></li>`).join("")}</ul>` +
+      (ins ? `<p class="note">特徴カードは ${esc(ins.made)} に AI（Claude）が開示本文と決算数値から作成しました。誤りを含むことがあります。</p>` : "");
+  };
+  $$("[data-tab]").forEach(b => b.onclick = () => { coState.tab = b.dataset.tab; drawTab(); });
+  drawTab();
+
+  // 同業比較
+  const peers = INDEX.companies.filter(x => x.sector === v.sector && margin(x) != null).sort((a, b) => margin(b) - margin(a));
+  const mmax = Math.max(0.01, ...peers.map(margin));
+  $("#peers").innerHTML = peers.map(p => `<a class="peer${p.id === id ? " me" : ""}" href="#co=${p.id}">
+      <span>${esc(short(p.name))}<i class="dot ${p.market}"></i></span>
+      <span class="bar"><span class="${p.market}" style="width:${Math.max(0, margin(p)) / mmax * 100}%"></span></span><b>${pct(margin(p))}</b></a>`).join("");
+
+  askPanel($("#co-ask"), { target: id, title: `${v.name}に聞く`, note: "答えは開示資料と決算データだけから。出典つき。",
+    faq: ins?.faq || [], srcLabel, placeholder: "何でも聞いてください" });
+  window.scrollTo(0, 0);
+}
+
+function drawNumbers(body, v, ins) {
+  const cur = v.currency, U = unitName(cur), A = v.annual, I = v.interim, years = A.map(r => ym(r.end));
+  const has = k => A.some(r => r[k] != null);
+  const annualRows = [
+    ["売上高", "revenue", "m"], ["営業利益", "operating_income", "m"], ["経常利益", "ordinary_income", "m"],
+    ["税引前利益", "pretax_income", "m"], ["純利益（親会社株主帰属）", "net_income", "m"],
+    ["営業利益率", "op_margin", "p"], ["税引前利益率", "pretax_margin", "p"], ["純利益率", "net_margin", "p"], ["ROE", "roe", "p"],
+    ["自己資本比率", "equity_ratio", "p"], ["自己資本（純資産）", "equity", "m"], ["総資産", "total_assets", "m"],
+    ["営業CF", "ocf", "m"], ["投資CF", "icf", "m"], ["財務CF", "fcf_ffcf", "m"], ["FCF（営業CF＋投資CF）", "fcf", "m"],
+    ["設備投資", "capex", "m"], ["現金同等物", "cash", "m"], ["EPS（基本）", "eps", "n"], ["1株配当", "dps", "n"], ["従業員数", "employees", "i"],
+  ].filter(([, k]) => has(k));
+  const cell = (r, k, t) => t === "m" ? money(r[k], cur) : t === "p" ? pct(r[k]) : t === "i" ? num(r[k], 0) : num(r[k]);
+  const interimRows = [["売上高", "revenue", "m"], ["営業利益", "operating_income", "m"], ["純利益", "net_income", "m"],
+    ["営業利益率", "op_margin", "p"], ["税引前利益率", "pretax_margin", "p"], ["営業CF（期首から累計）", "ocf", "m"]].filter(([, k]) => I.some(r => r[k] != null));
+  body.innerHTML = `<h2>数字の流れ</h2>${ins?.numbers ? `<p>${esc(ins.numbers)}</p>` : ""}
+    <div class="grid3">
+      <div class="mini"><h3>売上と利益（${U}）</h3><div class="chart-box"><canvas id="c1"></canvas></div></div>
+      <div class="mini"><h3>収益性（%）</h3><div class="chart-box"><canvas id="c2"></canvas></div></div>
+      <div class="mini"><h3>キャッシュフロー（${U}）</h3><div class="chart-box"><canvas id="c3"></canvas></div></div>
+    </div>
+    <h3>通期（${U}）</h3><div class="tbl-wrap"><table><thead><tr><th>指標</th>${years.map(y => `<th>${y}</th>`).join("")}</tr></thead>
+      <tbody>${annualRows.map(([l, k, t]) => `<tr><td>${esc(l)}</td>${A.map(r => `<td>${cell(r, k, t)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+    ${I.length ? `<h3>${v.market === "us" ? "四半期（3か月ごと）" : "期中（期首からの累計）"}</h3>
+      ${v.market === "us" ? '<p class="note">第4四半期は「通期 − 第1〜3四半期」で計算した値です。</p>' : ""}
+      <div class="tbl-wrap"><table><thead><tr><th>指標</th>${I.map(r => `<th>${ym(r.end)}${v.market === "jp" ? `<br><span class="muted small">${r.months}か月</span>` : ""}</th>`).join("")}</tr></thead>
+      <tbody>${interimRows.map(([l, k, t]) => `<tr><td>${esc(l)}</td>${I.map(r => `<td>${cell(r, k, t)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : ""}`;
+  if (!window.Chart) return;
+  const series = (pairs, type, fmt) => pairs.filter(([, k]) => has(k)).slice(0, 3).map(([l, k], i) => ({
+    label: l, data: A.map(r => r[k] == null ? null : fmt(r[k])), type,
+    backgroundColor: css(`--s${i + 1}`), borderColor: css(`--s${i + 1}`), borderWidth: type === "line" ? 2 : 0,
+    borderRadius: 4, pointRadius: 4, pointHoverRadius: 6, spanGaps: true, maxBarThickness: 26 }));
+  const m = x => Math.round(x / scale(cur));
+  const tipM = c => `${c.dataset.label}: ${c.parsed.y == null ? "—" : c.parsed.y.toLocaleString("ja-JP")}`;
+  const tipP = c => `${c.dataset.label}: ${c.parsed.y == null ? "—" : c.parsed.y.toFixed(1) + "%"}`;
+  const mk = (el, type, ds, tick, tip) => {
+    if (!ds.length) { el.closest(".mini").remove(); return; }
+    const o = baseOptions(tick); o.plugins.tooltip = { callbacks: { label: tip } };
+    charts.push(new Chart(el, { type, data: { labels: years, datasets: ds }, options: o }));
+  };
+  mk($("#c1"), "bar", series([["売上高", "revenue"], ["営業利益", "operating_income"], ["純利益", "net_income"]], "bar", m), v => v.toLocaleString("ja-JP"), tipM);
+  mk($("#c2"), "line", series([["税引前利益率", "pretax_margin"], ["営業利益率", "op_margin"], ["ROE", "roe"]], "line", x => +(x * 100).toFixed(2)), v => v + "%", tipP);
+  mk($("#c3"), "bar", series([["営業CF", "ocf"], ["投資CF", "icf"], ["FCF", "fcf"]], "bar", m), v => v.toLocaleString("ja-JP"), tipM);
+}
 
 function baseOptions(fmtTick, extra = {}) {
   return {
@@ -51,222 +364,194 @@ function baseOptions(fmtTick, extra = {}) {
   };
 }
 
-// ---------------------------------------------------------------- 一覧
-function filtered() {
-  return INDEX.companies.filter(c => (state.market === "all" || c.market === state.market)
-    && (state.sector === "all" || c.sector === state.sector));
+// ================================================================ 業界で比べる
+const indState = { k: "margin" };
+async function renderIndustry(sec) {
+  clearCharts();
+  const title = INDEX.sectors[sec];
+  if (!title) { location.hash = ""; return; }
+  document.title = `${title} | 建設・住宅 企業分析`;
+  const rows = INDEX.companies.filter(c => c.sector === sec);
+  const card = await getJSON(`data/insight/sector_${sec}.json`);
+  const by = m => rows.filter(c => c.market === m);
+  const stat = (m, f) => median(by(m).map(f));
+  const best = (m, f) => by(m).filter(c => f(c) != null).sort((a, b) => f(b) - f(a))[0];
+  const cmp = [["稼ぐ力（税引前利益率の中央値）", margin, pct], ["伸び（売上の3年平均の中央値）", c => c.rev_cagr3, signPct], ["ROE（中央値）", c => c.roe, pct]];
+  $("#app").innerHTML = `
+    <nav class="crumb"><a href="#">← 入口</a><span>/ 業界 /</span><span>${esc(title)}</span></nav>
+    <section class="ind-hero">
+      <h1>${esc(card?.headline || `${title}、日米でどう違う？`)}</h1>
+      <p class="lead">${esc(card?.lead || `日本${by("jp").length}社・米国${by("us").length}社の直近の通期決算から比べます。`)}</p>
+    </section>
+    <section class="cmp">${cmp.map(([l, f, fm]) => {
+      const bj = best("jp", f), bu = best("us", f);
+      return `<div class="panel"><span class="muted small">${l}</span>
+        <div class="vs"><span class="jp">日本 <b>${fm(stat("jp", f))}</b></span><span class="us">米国 <b>${fm(stat("us", f))}</b></span></div>
+        <span class="small">最高は ${bj ? `${esc(short(bj.name))} ${fm(f(bj))}` : "—"}／${bu ? `${esc(short(bu.name))} ${fm(f(bu))}` : "—"}</span></div>`;
+    }).join("")}</section>
+    ${card?.points?.length ? `<section class="panel"><h2>押さえるべき点</h2><ul class="points">${card.points.map(p => `<li><b>${esc(p.title)}</b><span>${esc(p.detail)}</span></li>`).join("")}</ul>
+      ${card.dx ? `<h3>DX・デジタルの違い</h3><p>${esc(card.dx)}</p>` : ""}</section>` : ""}
+    <section class="panel">
+      <div class="panel-head"><h2>1社ずつ並べる</h2>
+        <div class="chips">${[["margin", "税引前利益率"], ["growth", "売上の伸び"], ["roe", "ROE"]].map(([k, l]) =>
+          `<button type="button" class="chip" data-k="${k}" aria-pressed="${indState.k === k}">${l}</button>`).join("")}</div></div>
+      <div id="strips"></div>
+    </section>
+    <section class="cards" id="co-cards">${rows.slice().sort((a, b) => (yenSize(b) || 0) - (yenSize(a) || 0)).map(c => `
+      <a class="co-card" href="#co=${c.id}"><span class="muted small"><i class="dot ${c.market}"></i>${mkt(c.market)} ${esc(c.code)}</span>
+        <b>${esc(c.name)}</b><span class="small">${esc(DIGEST[c.id]?.one_liner || `売上 ${moneyU(c.revenue, c.currency)}・利益率 ${pct(margin(c))}`)}</span></a>`).join("")}</section>
+    <aside class="ask wide" id="ind-ask"></aside>`;
+  const drawStrips = () => {
+    const f = { margin, growth: c => c.rev_cagr3, roe: c => c.roe }[indState.k];
+    const fm = indState.k === "growth" ? signPct : pct;
+    const vals = rows.map(f).filter(x => x != null);
+    if (!vals.length) { $("#strips").innerHTML = '<p class="muted">データがありません。</p>'; return; }
+    const lo = Math.min(0, ...vals), hi = Math.max(...vals) * 1.05 || 0.01;
+    const pos = x => (x - lo) / (hi - lo) * 100;
+    $("#strips").innerHTML = ["jp", "us"].filter(m => by(m).length).map(m => {
+      const s = by(m).filter(c => f(c) != null).sort((a, b) => f(a) - f(b)), md = stat(m, f);
+      return `<div class="strip-row"><span class="strip-l ${m}">${mkt(m)}</span><div class="strip">
+        ${md != null ? `<div class="med ${m}" style="left:${pos(md)}%"></div>` : ""}
+        ${s.map(c => `<a href="#co=${c.id}" class="pt" style="left:${pos(f(c))}%"><i class="dot ${m}"></i><b>${esc(short(c.name))}</b><span>${fm(f(c))}</span></a>`).join("")}
+      </div></div>`;
+    }).join("") + `<div class="strip-ax"><span>${fm(lo)}</span><span>点線は中央値</span><span>${fm(hi)}</span></div>`;
+    // 名前が重ならないよう、左から順に空いている段へ置く
+    $$(".strip").forEach(st => {
+      const ends = [];
+      $$(".pt", st).forEach(pt => {
+        const sr = st.getBoundingClientRect();
+        if (pt.getBoundingClientRect().right > sr.right + 50) pt.classList.add("flip"); // 右端からはみ出す名前は点の左側へ
+        const pr = pt.getBoundingClientRect(), l = pr.left - sr.left, r = pr.right - sr.left;
+        let lane = ends.findIndex(e => e + 8 < l); if (lane < 0) { lane = ends.length; ends.push(0); }
+        ends[lane] = r; pt.style.top = 10 + lane * 28 + "px";
+      });
+      st.style.height = 20 + Math.max(1, ends.length) * 28 + "px";
+    });
+    $$("[data-k]").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === indState.k));
+  };
+  $$("[data-k]").forEach(b => b.onclick = () => { indState.k = b.dataset.k; drawStrips(); });
+  window.onresize = () => location.hash.startsWith("#ind=") && drawStrips();
+  drawStrips();
+  askPanel($("#ind-ask"), { target: "sector:" + sec, title: `${title}について聞く`, note: "日米各社の決算指標と特徴カードから答えます。",
+    faq: card?.faq || [], placeholder: "例：日本で利益率が高いのはなぜ？" });
+  window.scrollTo(0, 0);
 }
 
-function segHtml(name, options, cur) {
-  return `<div class="seg" role="group" aria-label="${esc(name)}">${options.map(([v, l]) =>
-    `<button type="button" data-${name}="${v}" aria-pressed="${v === cur}">${esc(l)}</button>`).join("")}</div>`;
-}
+// ================================================================ 一覧表
+const state = { market: store.get("market", "all"), sector: store.get("sector", "all"),
+                metric: store.get("metric", "pretax_margin"), sort: store.get("sort", ["pretax_margin", -1]) };
+const METRICS = {
+  pretax_margin: { label: "税引前利益率", fmt: pct },
+  op_margin: { label: "営業利益率", fmt: pct },
+  net_margin: { label: "純利益率", fmt: pct },
+  roe: { label: "ROE", fmt: pct },
+  equity_ratio: { label: "自己資本比率", fmt: pct },
+  rev_growth: { label: "売上成長率（前年比）", fmt: signPct },
+  rev_cagr3: { label: "売上成長率（3年平均）", fmt: signPct },
+  latest_interim_yoy: { label: "直近の期中売上（前年同期比）", fmt: signPct },
+};
+if (!METRICS[state.metric]) state.metric = "pretax_margin";
+const filtered = () => INDEX.companies.filter(c => (state.market === "all" || c.market === state.market) && (state.sector === "all" || c.sector === state.sector));
+const segHtml = (name, options, cur) => `<div class="seg" role="group" aria-label="${esc(name)}">${options.map(([v, l]) =>
+  `<button type="button" data-${name}="${v}" aria-pressed="${v === cur}">${esc(l)}</button>`).join("")}</div>`;
 
 function renderList() {
   clearCharts();
+  document.title = "一覧表 | 建設・住宅 企業分析";
   const sectors = Object.entries(INDEX.sectors).filter(([k]) => INDEX.companies.some(c => c.sector === k));
   $("#app").innerHTML = `
+    <nav class="crumb"><a href="#">← 入口</a><span>/ 一覧表</span></nav>
     <div class="controls">
       ${segHtml("market", [["all", "日米"], ["jp", "日本"], ["us", "米国"]], state.market)}
       ${segHtml("sector", [["all", "全業種"], ...sectors], state.sector)}
     </div>
-    <section class="card">
-      <div class="controls" style="margin-bottom:4px">
-        <h2 style="margin:0">企業比較</h2>
+    <section class="panel">
+      <div class="controls"><h2 style="margin:0">企業比較</h2>
         <label class="ctl">指標 <select id="metric">${Object.entries(METRICS).map(([k, m]) =>
-          `<option value="${k}" ${k === state.metric ? "selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label>
-      </div>
-      <p class="note">各社の直近通期（米国は直近の10-K）。比率で比べるので通貨の違いは影響しません。棒をクリックすると企業ページへ。</p>
+          `<option value="${k}" ${k === state.metric ? "selected" : ""}>${esc(m.label)}</option>`).join("")}</select></label></div>
+      <p class="note">各社の直近通期（米国は直近の10-K）。比率で比べるので通貨の違いは影響しません。棒を押すと会社のページへ。</p>
       <div class="chart-box" id="bar-box"><canvas id="bar"></canvas></div>
     </section>
-    <section class="card tbl-wrap">
+    <section class="panel tbl-wrap">
       <h2>一覧</h2>
-      <p class="note">金額は日本が億円、米国が百万USD。見出しをクリックで並べ替え、行をクリックで企業ページへ。</p>
+      <p class="note">売上は日本が億円、米国が百万USD。見出しで並べ替え、行を押すと会社のページへ。</p>
       <table id="list"></table>
     </section>`;
-
-  document.querySelectorAll("[data-market]").forEach(b => b.onclick = () => {
-    state.market = b.dataset.market; store.set("market", state.market); renderList(); });
-  document.querySelectorAll("[data-sector]").forEach(b => b.onclick = () => {
-    state.sector = b.dataset.sector; store.set("sector", state.sector); renderList(); });
+  $$("[data-market]").forEach(b => b.onclick = () => { state.market = b.dataset.market; store.set("market", state.market); renderList(); });
+  $$("[data-sector]").forEach(b => b.onclick = () => { state.sector = b.dataset.sector; store.set("sector", state.sector); renderList(); });
   $("#metric").onchange = e => { state.metric = e.target.value; store.set("metric", state.metric); renderBar(); };
-  renderBar();
-  renderTable();
+  renderBar(); renderTable();
 }
 
 function renderBar() {
-  charts.forEach(c => c.destroy()); charts = [];
+  clearCharts();
   const m = METRICS[state.metric];
   const rows = filtered().filter(c => c[state.metric] != null).sort((a, b) => b[state.metric] - a[state.metric]);
   const box = $("#bar-box");
   box.style.height = Math.max(160, rows.length * 24 + 60) + "px";
   if (!rows.length) { box.innerHTML = '<p class="muted">データがありません。</p>'; return; }
   if (!box.querySelector("canvas")) box.innerHTML = '<canvas id="bar"></canvas>';
-  const markets = [["jp", "日本", "--s1"], ["us", "米国", "--s2"]].filter(([k]) => rows.some(r => r.market === k));
-  const labels = rows.map(r => r.name);
-  const ds = markets.map(([k, l, c]) => ({
-    label: l, data: rows.map(r => r.market === k ? r[state.metric] * 100 : null),
-    backgroundColor: css(c), borderRadius: 4, borderSkipped: false, barThickness: 14, grouped: false,
-  }));
-  const chart = new Chart($("#bar"), {
-    type: "bar", data: { labels, datasets: ds },
+  if (!window.Chart) return;
+  const markets = [["jp", "日本", "--jp"], ["us", "米国", "--us"]].filter(([k]) => rows.some(r => r.market === k));
+  charts.push(new Chart($("#bar"), {
+    type: "bar",
+    data: { labels: rows.map(r => r.name), datasets: markets.map(([k, l, c]) => ({
+      label: l, data: rows.map(r => r.market === k ? r[state.metric] * 100 : null),
+      backgroundColor: css(c), borderRadius: 4, borderSkipped: false, barThickness: 14, grouped: false })) },
     options: baseOptions(null, {
-      indexAxis: "y",
-      interaction: { mode: "nearest", axis: "y", intersect: false },
-      plugins: {
-        legend: { display: markets.length > 1, labels: { color: css("--text-2"), boxWidth: 12, boxHeight: 12 } },
-        tooltip: { filter: i => i.raw != null,
-                   callbacks: { label: c => `${m.label}: ${m.fmt(c.raw / 100)}` } },
-      },
-      scales: {
-        x: { ticks: { color: css("--text-2"), callback: v => v + "%" }, grid: { color: css("--grid") } },
-        y: { ticks: { color: css("--text"), autoSkip: false, font: { size: 12 } }, grid: { display: false } },
-      },
+      indexAxis: "y", interaction: { mode: "nearest", axis: "y", intersect: false },
+      plugins: { legend: { display: markets.length > 1, labels: { color: css("--text-2"), boxWidth: 12, boxHeight: 12 } },
+                 tooltip: { filter: i => i.raw != null, callbacks: { label: c => `${m.label}: ${m.fmt(c.raw / 100)}` } } },
+      scales: { x: { ticks: { color: css("--text-2"), callback: v => v + "%" }, grid: { color: css("--grid") } },
+                y: { ticks: { color: css("--text"), autoSkip: false, font: { size: 12 } }, grid: { display: false } } },
       onClick: (e, els) => { if (els.length) location.hash = "co=" + rows[els[0].index].id; },
     }),
-  });
-  charts.push(chart);
+  }));
 }
 
-const COLS = [
-  ["name", "会社", "l"], ["sector", "業種", "l"], ["fy_end", "決算期", ""], ["revenue", "売上高", ""],
-  ["rev_growth", "前年比", ""], ["rev_cagr3", "3年平均", ""], ["op_margin", "営業利益率", ""],
-  ["pretax_margin", "税引前利益率", ""], ["net_margin", "純利益率", ""], ["roe", "ROE", ""], ["equity_ratio", "自己資本比率", ""],
-  ["latest_interim_yoy", "直近期中の売上前年比", ""],
-];
+const COLS = [["name", "会社", "l"], ["sector", "業種", "l"], ["fy_end", "決算期", ""], ["revenue", "売上高", ""],
+  ["rev_growth", "前年比", ""], ["rev_cagr3", "3年平均", ""], ["op_margin", "営業利益率", ""], ["pretax_margin", "税引前利益率", ""],
+  ["net_margin", "純利益率", ""], ["roe", "ROE", ""], ["equity_ratio", "自己資本比率", ""], ["latest_interim_yoy", "直近期中の売上前年比", ""]];
 
 function renderTable() {
   const [key, dir] = state.sort;
   const rows = filtered().slice().sort((a, b) => {
     const x = a[key], y = b[key];
-    if (x == null && y == null) return 0;
-    if (x == null) return 1;
-    if (y == null) return -1;
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
     return (typeof x === "string" ? x.localeCompare(y, "ja") : x - y) * dir;
   });
   const t = $("#list");
   t.innerHTML = `<thead><tr>${COLS.map(([k, l, c]) =>
     `<th class="sortable ${c}" data-k="${k}" ${k === key ? `aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}>${esc(l)}${k === key ? (dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
     <tbody>${rows.map(r => `<tr class="link" data-id="${r.id}">
-      <td>${esc(r.name)}<span class="tag">${r.market === "jp" ? esc(r.code) : esc(r.code)}</span></td>
-      <td class="l">${esc(INDEX.sectors[r.sector])}</td>
-      <td>${ym(r.fy_end)}</td>
-      <td>${moneyU(r.revenue, r.currency)}</td>
-      <td class="${cls(r.rev_growth)}">${signPct(r.rev_growth)}</td>
-      <td class="${cls(r.rev_cagr3)}">${signPct(r.rev_cagr3)}</td>
+      <td>${esc(r.name)}<span class="tag">${esc(r.code)}</span></td><td class="l">${esc(INDEX.sectors[r.sector])}</td><td>${ym(r.fy_end)}</td>
+      <td>${moneyU(r.revenue, r.currency)}</td><td class="${cls(r.rev_growth)}">${signPct(r.rev_growth)}</td><td class="${cls(r.rev_cagr3)}">${signPct(r.rev_cagr3)}</td>
       <td>${pct(r.op_margin)}</td><td>${pct(r.pretax_margin)}</td><td>${pct(r.net_margin)}</td><td>${pct(r.roe)}</td><td>${pct(r.equity_ratio)}</td>
-      <td class="${cls(r.latest_interim_yoy)}">${signPct(r.latest_interim_yoy)}${r.latest_interim_end ?
-        `<span class="muted small"> (${ym(r.latest_interim_end)}, ${r.latest_interim_months}か月)</span>` : ""}</td>
+      <td class="${cls(r.latest_interim_yoy)}">${signPct(r.latest_interim_yoy)}${r.latest_interim_end ? `<span class="muted small"> (${ym(r.latest_interim_end)}, ${r.latest_interim_months}か月)</span>` : ""}</td>
     </tr>`).join("")}</tbody>`;
-  t.querySelectorAll("th.sortable").forEach(th => th.onclick = () => {
+  $$("th.sortable", t).forEach(th => th.onclick = () => {
     const k = th.dataset.k;
     state.sort = [k, state.sort[0] === k ? -state.sort[1] : (["name", "sector", "fy_end"].includes(k) ? 1 : -1)];
     store.set("sort", state.sort); renderTable();
   });
-  t.querySelectorAll("tr.link").forEach(tr => tr.onclick = () => location.hash = "co=" + tr.dataset.id);
+  $$("tr.link", t).forEach(tr => tr.onclick = () => location.hash = "co=" + tr.dataset.id);
 }
 
-// ---------------------------------------------------------------- 企業ページ
-async function renderCompany(id) {
-  clearCharts();
-  $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
-  let v, txt = null;
-  try {
-    v = await fetch(`data/view/${encodeURIComponent(id)}.json`).then(r => { if (!r.ok) throw 0; return r.json(); });
-  } catch { $("#app").innerHTML = '<p>この企業のデータはまだありません。 <a href="#">一覧へ戻る</a></p>'; return; }
-  try { txt = await fetch(`data/text/${encodeURIComponent(id)}.json`).then(r => r.ok ? r.json() : null); } catch {}
-  document.title = `${v.name} | 建設・住宅 企業分析`;
-  const cur = v.currency, U = unitName(cur), A = v.annual, years = A.map(r => ym(r.end));
-  const has = k => A.some(r => r[k] != null);
-  const SECT = { business: "事業の内容", policy: "経営方針・経営環境・対処すべき課題", risks: "事業等のリスク", mdna: "経営者による分析（MD&A）" };
-  if (v.market === "us") Object.assign(SECT, { business: "事業概要（Item 1. Business）", risks: "リスク要因（Item 1A）", mdna: "経営者による分析（Item 7. MD&A）" });
-
-  const annualRows = [
-    ["売上高", "revenue", "m"], ["営業利益", "operating_income", "m"], ["経常利益", "ordinary_income", "m"],
-    ["税引前利益", "pretax_income", "m"], ["純利益（親会社株主帰属）", "net_income", "m"],
-    ["営業利益率", "op_margin", "p"], ["税引前利益率", "pretax_margin", "p"], ["純利益率", "net_margin", "p"], ["ROE", "roe", "p"],
-    ["自己資本比率", "equity_ratio", "p"], ["自己資本（純資産）", "equity", "m"], ["総資産", "total_assets", "m"],
-    ["営業CF", "ocf", "m"], ["投資CF", "icf", "m"], ["財務CF", "fcf_ffcf", "m"], ["FCF（営業CF＋投資CF）", "fcf", "m"],
-    ["設備投資", "capex", "m"], ["現金同等物", "cash", "m"], ["EPS（基本）", "eps", "n"], ["1株配当", "dps", "n"],
-    ["従業員数", "employees", "i"],
-  ].filter(([, k]) => has(k));
-  const cell = (r, k, t) => t === "m" ? money(r[k], cur) : t === "p" ? pct(r[k]) : t === "i" ? num(r[k], 0) : num(r[k]);
-  const I = v.interim;
-  const interimRows = [["売上高", "revenue", "m"], ["営業利益", "operating_income", "m"], ["純利益", "net_income", "m"],
-                       ["営業利益率", "op_margin", "p"], ["税引前利益率", "pretax_margin", "p"], ["営業CF（期首から累計）", "ocf", "m"]]
-    .filter(([, k]) => I.some(r => r[k] != null));
-
-  $("#app").innerHTML = `
-    <p class="back"><a href="#">← 一覧へ</a></p>
-    <section class="card">
-      <div class="co-head"><h2>${esc(v.name)} <span class="muted small">${esc(v.name_en || "")}</span></h2>
-        <span class="muted small">${esc(v.code)} ／ ${esc(v.sector_name)} ／ ${esc(v.accounting || "")} ／ 金額は${U}</span></div>
-    </section>
-    <div class="grid3">
-      <section class="card"><h3>売上と利益（${U}）</h3><div class="chart-box"><canvas id="c1"></canvas></div></section>
-      <section class="card"><h3>収益性（%）</h3><div class="chart-box"><canvas id="c2"></canvas></div></section>
-      <section class="card"><h3>キャッシュフロー（${U}）</h3><div class="chart-box"><canvas id="c3"></canvas></div></section>
-    </div>
-    <section class="card tbl-wrap" style="margin-top:16px">
-      <h2>通期</h2>
-      <table><thead><tr><th>指標</th>${years.map(y => `<th>${y}</th>`).join("")}</tr></thead>
-      <tbody>${annualRows.map(([l, k, t]) => `<tr><td>${esc(l)}</td>${A.map(r => `<td>${cell(r, k, t)}</td>`).join("")}</tr>`).join("")}</tbody></table>
-    </section>
-    ${I.length ? `<section class="card tbl-wrap">
-      <h2>${v.market === "us" ? "四半期（3か月ごと）" : "期中（半期・四半期、期首からの累計）"}</h2>
-      ${v.market === "us" ? '<p class="note">第4四半期は「通期 − 第1〜3四半期」で計算した値です。</p>' : ""}
-      <table><thead><tr><th>指標</th>${I.map(r => `<th>${ym(r.end)}${v.market === "jp" ? `<br><span class="muted small">${r.months}か月</span>` : ""}</th>`).join("")}</tr></thead>
-      <tbody>${interimRows.map(([l, k, t]) => `<tr><td>${esc(l)}</td>${I.map(r => `<td>${cell(r, k, t)}</td>`).join("")}</tr>`).join("")}</tbody></table>
-    </section>` : ""}
-    <section class="card">
-      <h2>開示本文の抜粋</h2>
-      ${txt && Object.values(txt.sections || {}).some(Boolean) ? `<p class="note">${esc(txt.desc || "")}（提出 ${esc(txt.filed)}） <a href="${esc(txt.source)}" target="_blank" rel="noopener">原文</a></p>
-        ${Object.entries(txt.sections).filter(([, b]) => b).map(([k, b]) =>
-          `<details><summary>${esc(SECT[k] || k)}</summary><div class="excerpt">${esc(b)}</div></details>`).join("")}`
-        : '<p class="muted">本文はまだ取得していません。</p>'}
-    </section>
-    <section class="card">
-      <h2>出典</h2>
-      <ul class="src">${v.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.desc || s.type)}</a> <span class="muted">提出 ${esc(s.filed)}</span></li>`).join("")}</ul>
-    </section>`;
-
-  const series = (pairs, type, fmt) => pairs.filter(([, k]) => has(k)).slice(0, 3).map(([l, k], i) => ({
-    label: l, data: A.map(r => r[k] == null ? null : fmt(r[k])), type,
-    backgroundColor: css(`--s${i + 1}`), borderColor: css(`--s${i + 1}`), borderWidth: type === "line" ? 2 : 0,
-    borderRadius: 4, pointRadius: 4, pointHoverRadius: 6, spanGaps: true, maxBarThickness: 26,
-  }));
-  const m = x => Math.round(x / scale(cur));
-  const tipM = c => `${c.dataset.label}: ${c.parsed.y == null ? "—" : c.parsed.y.toLocaleString("ja-JP")}`;
-  const tipP = c => `${c.dataset.label}: ${c.parsed.y == null ? "—" : c.parsed.y.toFixed(1) + "%"}`;
-  const mk = (el, type, ds, tick, tip) => {
-    if (!ds.length) { el.closest(".card").remove(); return; }
-    const o = baseOptions(tick); o.plugins.tooltip = { callbacks: { label: tip } };
-    charts.push(new Chart(el, { type, data: { labels: years, datasets: ds }, options: o }));
-  };
-  mk($("#c1"), "bar", series([["売上高", "revenue"], ["営業利益", "operating_income"], ["純利益", "net_income"]], "bar", m),
-     v => v.toLocaleString("ja-JP"), tipM);
-  mk($("#c2"), "line", series([["営業利益率", "op_margin"], ["ROE", "roe"], ["自己資本比率", "equity_ratio"]], "line", x => +(x * 100).toFixed(2)),
-     v => v + "%", tipP);
-  mk($("#c3"), "bar", series([["営業CF", "ocf"], ["投資CF", "icf"], ["FCF", "fcf"]], "bar", m),
-     v => v.toLocaleString("ja-JP"), tipM);
-  window.scrollTo(0, 0);
-}
-
-// ---------------------------------------------------------------- 起動
+// ================================================================ 起動
 function route() {
-  const m = location.hash.match(/co=([\w.-]+)/);
-  if (m) renderCompany(m[1]);
-  else { document.title = "建設・住宅 企業分析"; renderList(); }
+  const h = location.hash.slice(1);
+  let m;
+  if ((m = h.match(/^co=([\w.-]+)/))) renderCompany(m[1]);
+  else if ((m = h.match(/^ind=(\w+)/))) renderIndustry(m[1]);
+  else if (h === "list") renderList();
+  else renderHome();
 }
 
 (async () => {
-  try {
-    INDEX = await fetch("data/index.json").then(r => r.json());
-  } catch {
-    $("#app").innerHTML = '<p>データがまだありません。GitHub Actions の「決算データの更新」を実行してください。</p>';
-    return;
-  }
-  $("#updated").textContent = ` 最終更新: ${INDEX.updated}`;
+  INDEX = await getJSON("data/index.json");
+  if (!INDEX) { $("#app").innerHTML = '<p>データがまだありません。GitHub Actions の「決算データの更新」を実行してください。</p>'; return; }
+  DIGEST = (await getJSON("data/insight/digest.json")) || {};
+  $("#updated").textContent = `データ更新 ${INDEX.updated.slice(0, 10)}`;
   window.addEventListener("hashchange", route);
   route();
 })();
