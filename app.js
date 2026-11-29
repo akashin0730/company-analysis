@@ -51,7 +51,7 @@ function askPanel(el, { target, title, note, faq = [], placeholder, srcLabel = (
         <input id="ask-${esc(target)}" name="q" maxlength="500" autocomplete="off" placeholder="${esc(placeholder || "何でも聞いてください")}">
         <button type="submit" aria-label="送信"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
-      <p class="ask-foot">${ASK ? "自由な質問には AI（Claude）が開示資料だけを根拠に答えます。誤りを含むことがあります。" : "自由な質問は準備中です。今は「よくある質問」をお使いください。"}</p>`;
+      <p class="ask-foot">${ASK ? "自由な質問には AI（Claude）が開示資料だけを根拠に答えます。誤りを含むことがあります。" : "言葉を入れると、用意してある回答から近いものを探します。ここにない質問は Claude のプロジェクトで聞いてください。"}</p>`;
     $$("[data-faq]", el).forEach(b => b.onclick = () => {
       const f = faq[+b.dataset.faq]; log.push({ q: f.q, a: f.a, src: srcLabel(f.source), pre: true }); draw();
     });
@@ -61,7 +61,16 @@ function askPanel(el, { target, title, note, faq = [], placeholder, srcLabel = (
   async function send(q) {
     const hit = faq.find(f => f.q === q);
     if (hit) { log.push({ q, a: hit.a, src: srcLabel(hit.source), pre: true }); return draw(); }
-    if (!ASK) { log.push({ q, a: "自由な質問はまだ使えません。上の「よくある質問」から選んでください。" }); return draw(); }
+    if (!ASK) {
+      // 文字の並び（2文字ずつ）がどれだけ重なるかで、用意した回答から最も近いものを選ぶ
+      // ひらがなを区切りにして漢字・カタカナ・英数の語を取り出し、2文字ずつの重なりで最も近い回答を選ぶ
+      const grams = t => { const g = new Set(); t.toLowerCase().split(/[^0-9a-z\u30a0-\u30ff\u4e00-\u9fff]+/).forEach(w => { for (let i = 0; i < w.length - 1; i++) g.add(w.slice(i, i + 2)); }); return g; };
+      const qg = grams(q); let best = null, bs = 0;
+      faq.forEach(f => { const fg = grams(f.q + " " + f.a); let n = 0; qg.forEach(g => fg.has(g) && n++); const sc = n / Math.max(1, qg.size); if (sc > bs) { bs = sc; best = f; } });
+      if (best && bs >= 0.5) log.push({ q, a: `近い質問「${best.q}」の回答です。\n${best.a}`, src: srcLabel(best.source), pre: true });
+      else log.push({ q, a: faq.length ? "この質問の答えはまだ用意していません。Claude のプロジェクトで同じ質問をすると、開示資料をもとに答えます。" : "この会社の回答はまだ用意していません。「開示の原文」をご覧いただくか、Claude のプロジェクトで聞いてください。" });
+      return draw();
+    }
     let pass = store.get("pass", "");
     if (!pass) {
       pass = (prompt("質問するための合言葉を入れてください") || "").trim();
@@ -248,8 +257,9 @@ async function renderCompany(id) {
     c.roe != null && `ROE ${pct(c.roe)}`].filter(Boolean);
   const kpi = [["売上の伸び（3年平均）", signPct(c.rev_cagr3)], [c.pretax_margin != null ? "税引前利益率" : "営業利益率", pct(margin(c))],
     ["ROE", pct(c.roe)], ["自己資本比率", pct(c.equity_ratio)]];
-  const TABS = [["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
-  if (!TABS.some(([k]) => k === coState.tab)) coState.tab = "dx";
+  const TABS = [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
+  if (!TABS.some(([k]) => k === coState.tab) || coState.id !== id) coState.tab = TABS[0][0];
+  coState.id = id;
 
   $("#app").innerHTML = `
     <nav class="crumb"><a href="#">← 入口</a><span>/ ${mkt(v.market)} / <a href="#ind=${v.sector}">${esc(v.sector_name)}</a> /</span><span>${esc(v.name)}</span></nav>
@@ -280,6 +290,10 @@ async function renderCompany(id) {
     clearCharts();
     $$("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === coState.tab));
     const t = coState.tab;
+    if (t === "sum") body.innerHTML = `<h2>ひと目でつかむ</h2>
+      <div class="facts">${ins.facts.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>
+      ${segChart(ins.segments, v.market)}${regionChart(ins.regions, v.market)}
+      <p class="note">${esc(ins.doc_desc || "")}の本文から Claude が読み取ってまとめました。数字は丸めています。</p>`;
     if (t === "dx") body.innerHTML = `<h2>DX・デジタルへの取り組み</h2>` + (ins ? `<p>${esc(ins.dx.summary)}</p>${pointList(ins.dx.points)}` : noCard(v.market === "jp" ? "policy" : "business"));
     if (t === "biz") body.innerHTML = `<h2>事業の柱</h2>` + (ins ? `<p>${esc(ins.business.summary)}</p><div class="pillars">${ins.business.pillars.map(p => `<div><b>${esc(p.name)}</b><span>${esc(p.detail)}</span></div>`).join("")}</div>` : noCard("business"));
     if (t === "strat") body.innerHTML = `<h2>戦略と課題</h2>` + (ins ? `<p>${esc(ins.strategy.summary)}</p>${pointList(ins.strategy.points)}` : noCard(v.market === "jp" ? "policy" : "mdna"));
@@ -290,7 +304,7 @@ async function renderCompany(id) {
         ${Object.entries(txt.sections).filter(([, b]) => b).map(([k, b]) => `<details><summary>${esc(SECT[k] || k)}</summary><div class="excerpt">${esc(b)}</div></details>`).join("")}`
       : '<p class="muted">本文はまだ取得していません。</p>') +
       `<h3>決算書類</h3><ul class="src">${v.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.desc || s.type)}</a> <span class="muted">提出 ${esc(s.filed)}</span></li>`).join("")}</ul>` +
-      (ins ? `<p class="note">特徴カードは ${esc(ins.made)} に AI（Claude）が開示本文と決算数値から作成しました。誤りを含むことがあります。</p>` : "");
+      (ins ? `<p class="note">特徴カードは ${esc(ins.made)} に Claude が開示本文と決算数値を読んで作成しました。誤りを含むことがあります。</p>` : "");
   };
   $$("[data-tab]").forEach(b => b.onclick = () => { coState.tab = b.dataset.tab; drawTab(); });
   drawTab();
@@ -302,11 +316,30 @@ async function renderCompany(id) {
       <span>${esc(short(p.name))}<i class="dot ${p.market}"></i></span>
       <span class="bar"><span class="${p.market}" style="width:${Math.max(0, margin(p)) / mmax * 100}%"></span></span><b>${pct(margin(p))}</b></a>`).join("");
 
-  askPanel($("#co-ask"), { target: id, title: `${v.name}に聞く`, note: "答えは開示資料と決算データだけから。出典つき。",
+  askPanel($("#co-ask"), { target: id, title: `${v.name}に聞く`, note: "開示資料と決算データをもとに用意した回答です。出典つき。",
     faq: ins?.faq || [], srcLabel, placeholder: "何でも聞いてください" });
   window.scrollTo(0, 0);
 }
 
+// 事業ごとの売上と利益を、同じ並びの横棒で見せる
+function segChart(sg, m) {
+  if (!sg?.items?.length) return "";
+  const smax = Math.max(...sg.items.map(x => x.sales)), pmax = Math.max(...sg.items.map(x => x.profit));
+  const n = x => x.toLocaleString("ja-JP");
+  return `<h3>どこで稼いでいるか <span class="muted small">${esc(sg.period)}・${esc(sg.unit)}</span></h3>
+    <div class="sgc"><div class="seg-h"><span></span><span>売上</span><span>${esc(sg.profit_label)}</span><span>利益率</span></div>
+    ${sg.items.map(x => `<div class="seg-r"><b>${esc(x.name)}</b>
+      <span class="bar"><span class="${m}" style="width:${x.sales / smax * 100}%"></span><i>${n(x.sales)}</i></span>
+      <span class="bar"><span class="pf" style="width:${Math.max(0, x.profit) / pmax * 100}%"></span><i>${n(x.profit)}</i></span>
+      <em>${(x.profit / x.sales * 100).toFixed(1)}%</em></div>`).join("")}</div>
+    ${sg.note ? `<p class="note">${esc(sg.note)}</p>` : ""}`;
+}
+function regionChart(rg, m) {
+  if (!rg?.items?.length) return "";
+  const mx = Math.max(...rg.items.map(x => x.value));
+  return `<h3>${esc(rg.title)}</h3><div class="sgc reg">${rg.items.map(x => `<div class="seg-r"><b>${esc(x.name)}</b>
+    <span class="bar"><span class="${m}" style="width:${x.value / mx * 100}%"></span><i>${x.value.toLocaleString("ja-JP")}${esc(rg.unit)}</i></span><em>${esc(x.note || "")}</em></div>`).join("")}</div>`;
+}
 function drawNumbers(body, v, ins) {
   const cur = v.currency, U = unitName(cur), A = v.annual, I = v.interim, years = A.map(r => ym(r.end));
   const has = k => A.some(r => r[k] != null);
