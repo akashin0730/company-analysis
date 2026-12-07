@@ -150,8 +150,24 @@ function renderHome() {
   const items = [...secs.map(([k, l]) => ({ type: "ind", id: k, label: l, sub: "業界を日米で比べる", keys: [l] })),
     ...INDEX.companies.map(c => ({ type: "co", id: c.id, label: c.name, sub: `${mkt(c.market)}・${INDEX.sectors[c.sector]}`, keys: [c.name, c.code, c.name_en || ""] }))];
   const norm = s => s.toLowerCase().normalize("NFKC").replace(/\s/g, "");
-  const match = q => !q ? [] : items.filter(it => it.keys.some(k => norm(k).includes(norm(q)))).slice(0, 6);
-  const go = it => location.hash = it.type === "co" ? "co=" + it.id : "ind=" + it.id;
+  // 全業種の名簿は、検索欄に触れたときに読み込んで候補に足す
+  input.onfocus = async () => {
+    if (items.uni) return; items.uni = true;
+    const U = await loadUni(); if (!U) return;
+    const have = new Set(INDEX.companies.map(c => c.id));
+    Object.entries(U.sectors).forEach(([k, l]) => items.push({ type: "sec", id: k, label: l, sub: `全業種・日米 ${(U.stats[k]?.jp?.n || 0) + (U.stats[k]?.us?.n || 0)}社`, keys: [l] }));
+    U.companies.forEach(([id, name, en, code, sec]) => have.has(id) || items.push({ type: "co", id, label: name,
+      sub: `${id.startsWith("JP_") ? "日本" : "米国"}・${U.sectors[sec]}`, keys: [name, code, en] }));
+    if (input.value) input.oninput();
+  };
+  const match = q => {
+    if (!q) return [];
+    const n = norm(q), hit = items.filter(it => it.keys.some(k => norm(k).includes(n)));
+    // 完全一致・前方一致を先に
+    const rank = it => it.keys.some(k => norm(k) === n) ? 0 : it.keys.some(k => norm(k).startsWith(n)) ? 1 : 2;
+    return hit.sort((a, b) => rank(a) - rank(b)).slice(0, 8);
+  };
+  const go = it => location.hash = (it.type === "co" ? "co=" : it.type === "sec" ? "sec=" : "ind=") + it.id;
   input.oninput = () => {
     const q = input.value.trim(), hits = match(q);
     sugg.innerHTML = hits.map((it, i) => `<li role="option" data-i="${i}"><b>${esc(it.label)}</b><span>${esc(it.sub)}</span></li>`).join("") +
@@ -233,6 +249,7 @@ async function drawTiles() {
     return `<a class="tile" href="#ind=${k}"><span class="muted small">${esc(INDEX.sectors[k])}</span>
       <b>${esc(s?.headline || (best ? `利益率トップは${best.name}（${pct(margin(best))}）` : INDEX.sectors[k]))}</b></a>`;
   });
+  tiles.unshift(`<a class="tile" href="#all"><span class="muted small">全業種</span><b>33業種を日米で並べる（上場企業ほぼ全部、数字だけ）</b></a>`);
   tiles.push(`<a class="tile" href="#list"><span class="muted small">一覧で比べる</span><b>${INDEX.companies.length}社の主要指標を表で並べ替える</b></a>`);
   const el = $("#tiles"); if (el) el.innerHTML = tiles.join("");
 }
@@ -242,11 +259,22 @@ const coState = { tab: "dx" };
 async function renderCompany(id) {
   clearCharts();
   $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
-  const [v, txt, ins] = await Promise.all([getJSON(`data/view/${encodeURIComponent(id)}.json`),
+  let [v, txt, ins] = await Promise.all([getJSON(`data/view/${encodeURIComponent(id)}.json`),
     getJSON(`data/text/${encodeURIComponent(id)}.json`), getJSON(`data/insight/${encodeURIComponent(id)}.json`)]);
+  // 詳しく見る38社以外は、全業種のデータ（数字だけ）で表示する
+  const uni = !v && !!(v = await getJSON(`data/u/view/${encodeURIComponent(id)}.json`));
   if (!v) { $("#app").innerHTML = '<p>この企業のデータはまだありません。 <a href="#">入口へ戻る</a></p>'; return; }
-  document.title = `${v.name} | 建設・住宅 企業分析`;
-  const c = INDEX.companies.find(x => x.id === id) || {};
+  document.title = `${v.name} | 企業分析`;
+  let c = INDEX.companies.find(x => x.id === id), peerRows = INDEX.companies.filter(x => x.sector === v.sector);
+  if (uni) {
+    const S = await getJSON(`data/u/sector/${v.sector}.json`), all = S?.companies || [];
+    c = all.find(x => x.id === id) || {};
+    // 同じ業種・同じ国で、売上の規模が近い会社
+    const same = all.filter(x => x.market === v.market && x.revenue != null).sort((a, b) => b.revenue - a.revenue);
+    const i = Math.max(0, same.findIndex(x => x.id === id));
+    peerRows = same.slice(Math.max(0, i - 7), i + 8);
+  }
+  c ||= {};
   const SECT = v.market === "us"
     ? { business: "Item 1. Business", risks: "Item 1A. Risk Factors", mdna: "Item 7. MD&A" }
     : { business: "事業の内容", policy: "経営方針・対処すべき課題", risks: "事業等のリスク", mdna: "経営者による分析",
@@ -257,16 +285,16 @@ async function renderCompany(id) {
     c.roe != null && `ROE ${pct(c.roe)}`].filter(Boolean);
   const kpi = [["売上の伸び（3年平均）", signPct(c.rev_cagr3)], [c.pretax_margin != null ? "税引前利益率" : "営業利益率", pct(margin(c))],
     ["ROE", pct(c.roe)], ["自己資本比率", pct(c.equity_ratio)]];
-  const TABS = [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
+  const TABS = uni ? [["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
   if (!TABS.some(([k]) => k === coState.tab) || coState.id !== id) coState.tab = TABS[0][0];
   coState.id = id;
 
   $("#app").innerHTML = `
-    <nav class="crumb"><a href="#">← 入口</a><span>/ ${mkt(v.market)} / <a href="#ind=${v.sector}">${esc(v.sector_name)}</a> /</span><span>${esc(v.name)}</span></nav>
+    <nav class="crumb"><a href="#">← 入口</a><span>/ ${mkt(v.market)} / <a href="#${uni ? "sec" : "ind"}=${v.sector}">${esc(v.sector_name)}</a> /</span><span>${esc(v.name)}</span></nav>
     <section class="co-hero">
       <div class="co-main">
         <div class="co-meta"><span class="badge ${v.market}">${mkt(v.market)} ${esc(v.code)}</span>
-          <span class="muted small">${esc(txt?.desc || "")}${v.accounting ? `・${esc(v.accounting)}` : ""}</span></div>
+          <span class="muted small">${esc(txt?.desc || v.segment || "")}${v.accounting ? `・${esc(v.accounting)}` : ""}</span></div>
         <h1>${esc(v.name)}</h1>
         <p class="lead">${esc(ins?.one_liner || `${mkt(v.market)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}。`)}</p>
         <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
@@ -277,7 +305,7 @@ async function renderCompany(id) {
       <div class="co-left">
         <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${coState.tab === k}">${l}</button>`).join("")}</div>
         <section class="panel" id="tab-body" role="tabpanel"></section>
-        <section class="panel"><h2 class="h-sm">同じ業種の中での位置（${c.pretax_margin != null ? "税引前利益率" : "営業利益率"}）</h2><div id="peers"></div></section>
+        <section class="panel"><h2 class="h-sm">${uni ? "同じ業種・同じ国で売上が近い会社" : "同じ業種の中での位置"}（${c.pretax_margin != null ? "税引前利益率" : "営業利益率"}）</h2><div id="peers"></div></section>
       </div>
       <aside class="ask" id="co-ask"></aside>
     </div>`;
@@ -302,7 +330,7 @@ async function renderCompany(id) {
     if (t === "raw") body.innerHTML = `<h2>開示の原文</h2>` + (txt && Object.values(txt.sections || {}).some(Boolean)
       ? `<p class="note">${esc(txt.desc || "")}（提出 ${esc(txt.filed)}） <a href="${esc(txt.source)}" target="_blank" rel="noopener">原文を開く</a></p>
         ${Object.entries(txt.sections).filter(([, b]) => b).map(([k, b]) => `<details><summary>${esc(SECT[k] || k)}</summary><div class="excerpt">${esc(b)}</div></details>`).join("")}`
-      : '<p class="muted">本文はまだ取得していません。</p>') +
+      : `<p class="muted">${uni ? "この会社は決算の数字だけを集めています。事業の内容や戦略は、下の決算書類の原文でご確認ください。" : "本文はまだ取得していません。"}</p>`) +
       `<h3>決算書類</h3><ul class="src">${v.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.desc || s.type)}</a> <span class="muted">提出 ${esc(s.filed)}</span></li>`).join("")}</ul>` +
       (ins ? `<p class="note">特徴カードは ${esc(ins.made)} に Claude が開示本文と決算数値を読んで作成しました。誤りを含むことがあります。</p>` : "");
   };
@@ -310,7 +338,7 @@ async function renderCompany(id) {
   drawTab();
 
   // 同業比較
-  const peers = INDEX.companies.filter(x => x.sector === v.sector && margin(x) != null).sort((a, b) => margin(b) - margin(a));
+  const peers = peerRows.filter(x => margin(x) != null).sort((a, b) => margin(b) - margin(a));
   const mmax = Math.max(0.01, ...peers.map(margin));
   $("#peers").innerHTML = peers.map(p => `<a class="peer${p.id === id ? " me" : ""}" href="#co=${p.id}">
       <span>${esc(short(p.name))}<i class="dot ${p.market}"></i></span>
@@ -470,6 +498,131 @@ async function renderIndustry(sec) {
   window.scrollTo(0, 0);
 }
 
+// ================================================================ 全業種（日米の上場企業ほぼ全部、数字だけ）
+let UNI = null;
+const loadUni = async () => UNI ||= await getJSON("data/u/index.json");
+const uniState = { k: "margin", sort: ["revenue_y", -1], market: "all", q: "", shown: 100 };
+const UNI_K = { margin: ["稼ぐ力（税引前利益率）", pct], growth: ["売上の伸び（3年平均）", signPct], roe: ["ROE", pct] };
+
+async function renderAll() {
+  clearCharts();
+  document.title = "全業種 | 企業分析";
+  $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
+  const U = await loadUni();
+  if (!U) { $("#app").innerHTML = '<p>全業種のデータはまだ集めている途中です。しばらくしてからご覧ください。 <a href="#">入口へ戻る</a></p>'; return; }
+  const nj = U.companies.filter(r => r[0].startsWith("JP_")).length, nu = U.companies.length - nj;
+  $("#app").innerHTML = `
+    <nav class="crumb"><a href="#">← 入口</a><span>/ 全業種</span></nav>
+    <section class="ind-hero"><h1>33業種を、日米で並べる。</h1>
+      <p class="lead">日本 ${nj.toLocaleString("ja-JP")}社・米国 ${nu.toLocaleString("ja-JP")}社の直近の通期決算から、業種ごとの「真ん中の会社」を比べます。業種名を押すと、その業種の全社が見られます。</p></section>
+    <section class="panel">
+      <div class="panel-head"><div><h2>業種ごとの中央値</h2><p class="muted"><i class="dot jp"></i>日本 <i class="dot us"></i>米国。線が長いほど日米の差が大きい。</p></div>
+        <div class="chips">${Object.entries(UNI_K).map(([k, [l]]) => `<button type="button" class="chip" data-uk="${k}" aria-pressed="${uniState.k === k}">${l.replace(/（.*）/, "")}</button>`).join("")}</div></div>
+      <div id="dumb"></div>
+      <p class="note">※ 銀行・証券・保険・その他金融は売上高の考え方が違うため、利益率は参考程度に。3社未満の業種は中央値を出していません。米国は SEC の業種コード（SIC）を東証33業種に読み替えています。</p>
+    </section>`;
+  const draw = () => {
+    const [label, fm] = UNI_K[uniState.k];
+    const rows = Object.entries(U.sectors).map(([sec, name]) => ({ sec, name, s: U.stats[sec] || {} }))
+      .map(r => ({ ...r, j: r.s.jp?.[uniState.k], u: r.s.us?.[uniState.k] }))
+      .sort((a, b) => (b.j ?? b.u ?? -9) - (a.j ?? a.u ?? -9));
+    const vals = rows.flatMap(r => [r.j, r.u]).filter(x => x != null);
+    const lo = Math.min(0, ...vals), hi = Math.max(...vals, 0.01) * 1.08;
+    const pos = x => (x - lo) / (hi - lo) * 100;
+    $("#dumb").innerHTML = `<div class="db-ax"><span></span><span>${fm(lo)}</span><span>${label}</span><span>${fm(hi)}</span></div>` +
+      rows.map(r => {
+        const a = r.j ?? r.u, b = r.u ?? r.j;
+        return `<a class="db-row" href="#sec=${r.sec}"><span class="db-n">${esc(r.name)}${U.financial.includes(r.sec) ? "※" : ""}
+            <em>${r.s.jp?.n || 0}・${r.s.us?.n || 0}社</em></span>
+          <span class="db-t"><i class="db-zero" style="left:${pos(0)}%"></i>
+            ${a != null ? `<i class="db-line" style="left:${pos(Math.min(a, b))}%;width:${Math.abs(pos(a) - pos(b))}%"></i>` : ""}
+            ${r.j != null ? `<i class="db-dot jp" style="left:${pos(r.j)}%" title="日本 ${fm(r.j)}"></i>` : ""}
+            ${r.u != null ? `<i class="db-dot us" style="left:${pos(r.u)}%" title="米国 ${fm(r.u)}"></i>` : ""}</span>
+          <span class="db-v"><b class="jp">${fm(r.j)}</b><b class="us">${fm(r.u)}</b></span></a>`;
+      }).join("");
+    $$("[data-uk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.uk === uniState.k));
+  };
+  $$("[data-uk]").forEach(b => b.onclick = () => { uniState.k = b.dataset.uk; draw(); });
+  draw();
+  window.scrollTo(0, 0);
+}
+
+async function renderSector(sec) {
+  clearCharts();
+  $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
+  const [U, S] = await Promise.all([loadUni(), getJSON(`data/u/sector/${sec}.json`)]);
+  if (!U || !S) { $("#app").innerHTML = '<p>この業種のデータはまだありません。 <a href="#all">全業種へ</a></p>'; return; }
+  document.title = `${S.name} | 企業分析`;
+  const rows = S.companies.map(c => ({ ...c, revenue_y: yenSize(c), margin: margin(c) }));
+  const st = U.stats[sec] || {}, fin = U.financial.includes(sec);
+  const by = m => rows.filter(c => c.market === m);
+  const big = rows.filter(c => c.revenue_y).sort((a, b) => b.revenue_y - a.revenue_y);
+  const floor = big[Math.min(big.length - 1, 49)]?.revenue_y || 0; // 利益率・伸びの順位は売上上位50社の規模以上に限る
+  const top = (f, n = 8) => rows.filter(c => f(c) != null && c.revenue_y >= floor).sort((a, b) => f(b) - f(a)).slice(0, n);
+  const li = (c, v) => `<li><a href="#co=${c.id}"><i class="dot ${c.market}"></i>${esc(short(c.name))}</a><b>${v}</b></li>`;
+  $("#app").innerHTML = `
+    <nav class="crumb"><a href="#">← 入口</a><span>/ <a href="#all">全業種</a> /</span><span>${esc(S.name)}</span></nav>
+    <section class="ind-hero"><h1>${esc(S.name)}</h1>
+      <p class="lead">日本 ${by("jp").length}社・米国 ${by("us").length}社。直近の通期決算から。${fin ? "金融業は売上高の考え方が違うため、利益率は参考程度にご覧ください。" : ""}</p></section>
+    <section class="cmp">${Object.entries(UNI_K).map(([k, [l, fm]]) => `<div class="panel"><span class="muted small">${l}の中央値</span>
+      <div class="vs"><span class="jp">日本 <b>${fm(st.jp?.[k])}</b></span><span class="us">米国 <b>${fm(st.us?.[k])}</b></span></div></div>`).join("")}</section>
+    <section class="panel">
+      <div class="panel-head"><div><h2>業種マップ</h2><p class="muted">右ほど売上が伸びていて、上ほど稼ぐ力が強い。円の大きさは売上の規模。点を押すと会社へ。</p></div></div>
+      <div class="legend"><span><i class="dot jp"></i>日本</span><span><i class="dot us"></i>米国</span></div>
+      <div class="chart-box tall"><canvas id="smap"></canvas></div>
+      <p class="note">見やすさのため、伸び −30〜+50%、利益率 −30〜+50% の外にある会社は端に寄せています。</p>
+    </section>
+    <section class="ranks">
+      <div class="panel"><h2 class="h-sm">売上が大きい</h2><ol class="rank">${big.slice(0, 8).map(c => li(c, moneyU(c.revenue, c.currency))).join("")}</ol></div>
+      <div class="panel"><h2 class="h-sm">稼ぐ力が強い</h2><ol class="rank">${top(c => c.margin).map(c => li(c, pct(c.margin))).join("")}</ol></div>
+      <div class="panel"><h2 class="h-sm">売上の伸びが大きい</h2><ol class="rank">${top(c => c.rev_cagr3).map(c => li(c, signPct(c.rev_cagr3))).join("")}</ol></div>
+    </section>
+    <p class="note">「稼ぐ力」と「伸び」は、この業種で売上上位50社の規模以上の会社から選んでいます。</p>
+    <section class="panel tbl-wrap">
+      <div class="panel-head"><h2>全社の一覧</h2>
+        <div class="controls">${segHtml("umk", [["all", "日米"], ["jp", "日本"], ["us", "米国"]], uniState.market)}
+          <label class="ctl"><span class="sr">会社名で絞る</span><input id="uq" placeholder="会社名で絞る" value="${esc(uniState.q)}"></label></div></div>
+      <table id="utbl"></table><div id="umore"></div>
+    </section>`;
+
+  if (window.Chart) {
+    const cl = (x, a, b) => Math.max(a, Math.min(b, x));
+    const pts = rows.filter(c => c.rev_cagr3 != null && c.margin != null);
+    const maxR = Math.max(1, ...pts.map(c => c.revenue_y || 0));
+    const ds = ["jp", "us"].map(m => ({ label: mkt(m), data: pts.filter(c => c.market === m).map(c => ({
+      x: cl(c.rev_cagr3, -0.3, 0.5) * 100, y: cl(c.margin, -0.3, 0.5) * 100, r: 2 + Math.sqrt((c.revenue_y || 0) / maxR) * 18, c })),
+      backgroundColor: css(`--${m}-soft`), borderColor: css(`--${m}`), borderWidth: 1 }));
+    const o = baseOptions(v => v + "%", { plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: x => `${x.raw.c.name}：伸び ${signPct(x.raw.c.rev_cagr3)}・利益率 ${pct(x.raw.c.margin)}` } } },
+      onClick: (e, els) => { if (els.length) location.hash = "co=" + ds[els[0].datasetIndex].data[els[0].index].c.id; } });
+    o.scales.x = { ...o.scales.y, title: { display: true, text: "売上の伸び（3年平均）", color: css("--text-2") } };
+    o.scales.y = { ...o.scales.y, title: { display: true, text: "税引前利益率", color: css("--text-2") } };
+    charts.push(new Chart($("#smap"), { type: "bubble", data: { datasets: ds }, options: o }));
+  }
+
+  const COLS = [["name", "会社"], ["revenue_y", "売上"], ["rev_cagr3", "伸び(3年)"], ["margin", "利益率"], ["roe", "ROE"], ["equity_ratio", "自己資本比率"]];
+  const drawTable = () => {
+    const [key, dir] = uniState.sort, q = uniState.q.toLowerCase().normalize("NFKC");
+    const list = rows.filter(c => (uniState.market === "all" || c.market === uniState.market) &&
+        (!q || (c.name + " " + c.code).toLowerCase().normalize("NFKC").includes(q)))
+      .sort((a, b) => { const x = a[key], y = b[key]; if (x == null) return 1; if (y == null) return -1;
+        return (typeof x === "string" ? x.localeCompare(y, "ja") : x - y) * dir; });
+    $("#utbl").innerHTML = `<thead><tr>${COLS.map(([k, l]) => `<th class="sortable${k === "name" ? " l" : ""}" data-k="${k}">${l}${k === key ? (dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
+      <tbody>${list.slice(0, uniState.shown).map(c => `<tr class="link" data-id="${c.id}"><td><i class="dot ${c.market}"></i>${esc(c.name)}<span class="tag">${esc(c.code)}</span></td>
+        <td>${moneyU(c.revenue, c.currency)}</td><td class="${cls(c.rev_cagr3)}">${signPct(c.rev_cagr3)}</td><td>${pct(c.margin)}</td><td>${pct(c.roe)}</td><td>${pct(c.equity_ratio)}</td></tr>`).join("")}</tbody>`;
+    $("#umore").innerHTML = list.length > uniState.shown ? `<button type="button" class="btn-soft" id="umore-b">あと${Math.min(100, list.length - uniState.shown)}社を表示（全${list.length}社）</button>` : "";
+    $("#umore-b") && ($("#umore-b").onclick = () => { uniState.shown += 100; drawTable(); });
+    $$("#utbl th").forEach(th => th.onclick = () => { const k = th.dataset.k;
+      uniState.sort = [k, uniState.sort[0] === k ? -uniState.sort[1] : k === "name" ? 1 : -1]; drawTable(); });
+    $$("#utbl tr.link").forEach(tr => tr.onclick = () => location.hash = "co=" + tr.dataset.id);
+    $$("[data-umk]").forEach(b => b.setAttribute("aria-pressed", b.dataset.umk === uniState.market));
+  };
+  $$("[data-umk]").forEach(b => b.onclick = () => { uniState.market = b.dataset.umk; uniState.shown = 100; drawTable(); });
+  $("#uq").oninput = e => { uniState.q = e.target.value; uniState.shown = 100; drawTable(); };
+  drawTable();
+  window.scrollTo(0, 0);
+}
+
 // ================================================================ 一覧表
 const state = { market: store.get("market", "all"), sector: store.get("sector", "all"),
                 metric: store.get("metric", "pretax_margin"), sort: store.get("sort", ["pretax_margin", -1]) };
@@ -576,6 +729,8 @@ function route() {
   let m;
   if ((m = h.match(/^co=([\w.-]+)/))) renderCompany(m[1]);
   else if ((m = h.match(/^ind=(\w+)/))) renderIndustry(m[1]);
+  else if ((m = h.match(/^sec=(\d+)/))) renderSector(m[1]);
+  else if (h === "all") renderAll();
   else if (h === "list") renderList();
   else renderHome();
 }

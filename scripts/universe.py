@@ -336,6 +336,14 @@ def _round(x):
     return x
 
 
+def _med(xs):
+    xs = sorted(x for x in xs if x is not None)
+    if len(xs) < 3:
+        return None  # 3社未満では中央値を出さない
+    n = len(xs)
+    return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+
+
 def step_views():
     """data/u/view/<id>.json（会社ごと）と data/u/sector/<業種>.json（業種ごとの一覧）、data/u/index.json（検索用）を作る。"""
     comp = F.read_json(U / "companies.json", None)
@@ -365,7 +373,12 @@ def step_views():
     stats = {}
     for sec, rows in by_sector.items():
         F.write_json(U / "sector" / f"{sec}.json", {"sector": sec, "name": SECTORS[sec], "companies": rows}, compact=True)
-        stats[sec] = {"jp": sum(r["market"] == "jp" for r in rows), "us": sum(r["market"] == "us" for r in rows)}
+        st = {}
+        for m in ("jp", "us"):
+            rs = [r for r in rows if r["market"] == m]
+            st[m] = {"n": len(rs), "margin": _med([r.get("pretax_margin", r.get("op_margin")) for r in rs]),
+                     "growth": _med([r.get("rev_cagr3") for r in rs]), "roe": _med([r.get("roe") for r in rs])}
+        stats[sec] = _round(st)
     F.write_json(U / "index.json", {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                                     "sectors": SECTORS, "financial": sorted(FINANCIAL), "stats": stats,
                                     "fields": ["id", "name", "name_en", "code", "sector"], "companies": search}, compact=True)
