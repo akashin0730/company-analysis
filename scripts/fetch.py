@@ -558,25 +558,8 @@ def build_views(watch: dict):
         store = read_json(DATA / "co" / f"{c['id']}.json", None)
         if not store:
             continue
-        facts = store.get("facts", {})
-        annual, interim = [], []
-        for key, ms in facts.items():
-            kind, end = key.split(":", 1)
-            row = {"end": end, **{m: v["v"] for m, v in ms.items()}}
-            if kind == "FY":
-                annual.append(row)
-            elif kind == "Q" or kind.startswith("P"):
-                row["months"] = 3 if kind == "Q" else int(kind[1:])
-                interim.append(row)
-        annual = [r for r in sorted(annual, key=lambda r: r["end"]) if "revenue" in r or "net_income" in r]
-        interim = [r for r in sorted(interim, key=lambda r: r["end"])
-                   if ("revenue" in r or "net_income" in r)]
-        if c["market"] == "us":
-            interim = _us_add_q4(annual, [r for r in interim if r["months"] == 3])
-        _derive(annual)
-        _derive(interim)
-        annual = annual[-10:]
-        interim = interim[-12:]
+        facts = {k: {m: v["v"] for m, v in ms.items()} for k, ms in store.get("facts", {}).items()}
+        annual, interim = rows_from_facts(facts, c["market"])
         srcs = sorted(store.get("sources", {}).values(), key=lambda s: s.get("filed", ""), reverse=True)
         view = {"id": c["id"], "name": c["name"], "name_en": store.get("name_en"), "market": c["market"],
                 "code": c.get("code") or c.get("ticker"), "sector": c["sector"], "sector_name": sectors[c["sector"]],
@@ -586,6 +569,26 @@ def build_views(watch: dict):
         index.append(_summary(view))
     write_json(DATA / "index.json", {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                                      "sectors": sectors, "companies": index})
+
+
+def rows_from_facts(facts: dict, market: str) -> tuple[list, list]:
+    """{period_key: {metric: 値}} から画面用の通期・期中の行を作る。"""
+    annual, interim = [], []
+    for key, ms in facts.items():
+        kind, end = key.split(":", 1)
+        row = {"end": end, **{m: v for m, v in ms.items() if not m.startswith("_")}}
+        if kind == "FY":
+            annual.append(row)
+        elif kind == "Q" or kind.startswith("P"):
+            row["months"] = 3 if kind == "Q" else int(kind[1:])
+            interim.append(row)
+    annual = [r for r in sorted(annual, key=lambda r: r["end"]) if "revenue" in r or "net_income" in r]
+    interim = [r for r in sorted(interim, key=lambda r: r["end"]) if "revenue" in r or "net_income" in r]
+    if market == "us":
+        interim = _us_add_q4(annual, [r for r in interim if r["months"] == 3])
+    _derive(annual)
+    _derive(interim)
+    return annual[-10:], interim[-12:]
 
 
 def _us_add_q4(annual: list[dict], quarters: list[dict]) -> list[dict]:

@@ -1,0 +1,51 @@
+name: 全業種データの更新
+
+# 日米の上場企業ほぼ全部の決算数値（数字だけ）を集める。詳しく見る38社は「決算データの更新」が担当。
+on:
+  schedule:
+    - cron: "0 18 * * 6"   # 毎週日曜 3:00 JST
+  workflow_dispatch:
+    inputs:
+      step:
+        description: "all / list / jp / us / views"
+        required: false
+        default: "all"
+      minutes:
+        description: "日本の書類を読む時間の上限（分）。残りは次回"
+        required: false
+        default: "240"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data   # 毎日の更新と同時に走らせない（push の衝突を避ける）
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch
+        env:
+          EDINET_API_KEY: ${{ secrets.EDINET_API_KEY }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+          MINUTES: ${{ github.event.inputs.minutes }}
+        run: |
+          pip install --quiet "xlrd==2.0.1"
+          python scripts/universe.py "${{ github.event.inputs.step || 'all' }}"
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/u
+          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
+          git commit -q -m "全業種データ更新 $(date -u +%Y-%m-%d)"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 10; done
+          exit 1
