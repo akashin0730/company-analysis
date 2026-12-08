@@ -116,16 +116,20 @@ def jp_list() -> list[dict]:
     with zipfile.ZipFile(io.BytesIO(blob)) as z:
         text = z.read(z.namelist()[0]).decode("cp932")
     lines = text.splitlines()[1:]  # 1行目はダウンロード日
+    missed: dict[str, int] = {}
     for r in csv.DictReader(lines):
         code = (r.get("証券コード") or "").strip()
         if r.get("上場区分") != "上場" or not code:
             continue
-        sec = SECTOR_BY_NAME.get((r.get("提出者業種") or "").strip())
+        ind = (r.get("提出者業種") or "").strip()
+        # EDINET の業種名は東証33業種と少し違うことがある（例「倉庫・運輸関連」）ので前方一致でも探す
+        sec = SECTOR_BY_NAME.get(ind) or next((k for k, v in SECTORS.items() if ind and (v.startswith(ind) or ind.startswith(v))), None)
         if not sec:
+            missed[ind] = missed.get(ind, 0) + 1
             continue
         out.append({"id": f"JP_{code[:4]}", "market": "jp", "code": code[:4],
                     "name": r["提出者名"].replace("株式会社", "").strip(), "sector": sec})
-    log(f"[名簿] EDINET コードリストから日本 {len(out)} 社")
+    log(f"[名簿] EDINET コードリストから日本 {len(out)} 社。業種が合わず除いたもの: {missed}")
     return out
 
 
