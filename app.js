@@ -514,12 +514,12 @@ async function renderAll() {
   $("#app").innerHTML = `
     <nav class="crumb"><a href="#">← 入口</a><span>/ 全業種</span></nav>
     <section class="ind-hero"><h1>33業種を、日米で並べる。</h1>
-      <p class="lead">日本 ${nj.toLocaleString("ja-JP")}社・米国 ${nu.toLocaleString("ja-JP")}社の直近の通期決算から、業種ごとの「真ん中の会社」を比べます。業種名を押すと、その業種の全社が見られます。</p></section>
+      <p class="lead">日本 ${nj.toLocaleString("ja-JP")}社・米国 ${nu.toLocaleString("ja-JP")}社の直近の通期決算から、業種ごとの「真ん中の会社」を比べます。比べるのは売上100億円以上（米国は1ドル150円で換算）の会社です。業種名を押すと、その業種の全社が見られます。</p></section>
     <section class="panel">
       <div class="panel-head"><div><h2>業種ごとの中央値</h2><p class="muted"><i class="dot jp"></i>日本 <i class="dot us"></i>米国。線が長いほど日米の差が大きい。</p></div>
         <div class="chips">${Object.entries(UNI_K).map(([k, [l]]) => `<button type="button" class="chip" data-uk="${k}" aria-pressed="${uniState.k === k}">${l.replace(/（.*）/, "")}</button>`).join("")}</div></div>
       <div id="dumb"></div>
-      <p class="note">※ 銀行・証券・保険・その他金融は売上高の考え方が違うため、利益率は参考程度に。3社未満の業種は中央値を出していません。米国は SEC の業種コード（SIC）を東証33業種に読み替えています。</p>
+      <p class="note">※ 銀行・証券・保険・その他金融は売上高の考え方が違うため、利益率は参考程度に（日本の銀行は売上高にあたる数字を取れていません）。点が端にある業種は、軸の範囲の外の値です（右の数字が実際の値）。3社未満の業種は中央値を出していません。米国は SEC の業種コード（SIC）を東証33業種に読み替えています。</p>
     </section>`;
   const draw = () => {
     const [label, fm] = UNI_K[uniState.k];
@@ -527,13 +527,15 @@ async function renderAll() {
       .map(r => ({ ...r, j: r.s.jp?.[uniState.k], u: r.s.us?.[uniState.k] }))
       .sort((a, b) => (b.j ?? b.u ?? -9) - (a.j ?? a.u ?? -9));
     const vals = rows.flatMap(r => [r.j, r.u]).filter(x => x != null);
-    const lo = Math.min(0, ...vals), hi = Math.max(...vals, 0.01) * 1.08;
-    const pos = x => (x - lo) / (hi - lo) * 100;
+    // 赤字の新興企業が多い業種などで軸が伸びすぎないよう、表示範囲に上限・下限を置く（外れた点は端に寄せる）
+    const [cLo, cHi] = { margin: [-0.15, 0.35], growth: [-0.15, 0.3], roe: [-0.2, 0.35] }[uniState.k];
+    const lo = Math.max(cLo, Math.min(0, ...vals)), hi = Math.min(cHi, Math.max(...vals, 0.01) * 1.08);
+    const pos = x => (Math.max(lo, Math.min(hi, x)) - lo) / (hi - lo) * 100;
     $("#dumb").innerHTML = `<div class="db-ax"><span></span><span>${fm(lo)}</span><span>${label}</span><span>${fm(hi)}</span></div>` +
       rows.map(r => {
         const a = r.j ?? r.u, b = r.u ?? r.j;
         return `<a class="db-row" href="#sec=${r.sec}"><span class="db-n">${esc(r.name)}${U.financial.includes(r.sec) ? "※" : ""}
-            <em>${r.s.jp?.n || 0}・${r.s.us?.n || 0}社</em></span>
+            <em>${r.s.jp?.n || 0}・${r.s.us?.n || 0}社（比較 ${r.s.jp?.nc ?? 0}・${r.s.us?.nc ?? 0}）</em></span>
           <span class="db-t"><i class="db-zero" style="left:${pos(0)}%"></i>
             ${a != null ? `<i class="db-line" style="left:${pos(Math.min(a, b))}%;width:${Math.abs(pos(a) - pos(b))}%"></i>` : ""}
             ${r.j != null ? `<i class="db-dot jp" style="left:${pos(r.j)}%" title="日本 ${fm(r.j)}"></i>` : ""}
@@ -564,7 +566,7 @@ async function renderSector(sec) {
     <nav class="crumb"><a href="#">← 入口</a><span>/ <a href="#all">全業種</a> /</span><span>${esc(S.name)}</span></nav>
     <section class="ind-hero"><h1>${esc(S.name)}</h1>
       <p class="lead">日本 ${by("jp").length}社・米国 ${by("us").length}社。直近の通期決算から。${fin ? "金融業は売上高の考え方が違うため、利益率は参考程度にご覧ください。" : ""}</p></section>
-    <section class="cmp">${Object.entries(UNI_K).map(([k, [l, fm]]) => `<div class="panel"><span class="muted small">${l}の中央値</span>
+    <section class="cmp">${Object.entries(UNI_K).map(([k, [l, fm]]) => `<div class="panel"><span class="muted small">${l}の中央値（売上100億円以上 日本${st.jp?.nc ?? 0}社・米国${st.us?.nc ?? 0}社）</span>
       <div class="vs"><span class="jp">日本 <b>${fm(st.jp?.[k])}</b></span><span class="us">米国 <b>${fm(st.us?.[k])}</b></span></div></div>`).join("")}</section>
     <section class="panel">
       <div class="panel-head"><div><h2>業種マップ</h2><p class="muted">右ほど売上が伸びていて、上ほど稼ぐ力が強い。円の大きさは売上の規模。点を押すと会社へ。</p></div></div>

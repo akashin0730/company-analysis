@@ -379,8 +379,10 @@ def step_views():
         F.write_json(U / "sector" / f"{sec}.json", {"sector": sec, "name": SECTORS[sec], "companies": rows}, compact=True)
         st = {}
         for m in ("jp", "us"):
-            rs = [r for r in rows if r["market"] == m]
-            st[m] = {"n": len(rs), "margin": _med([r.get("pretax_margin", r.get("op_margin")) for r in rs]),
+            # 米国は赤字の小さな新興企業が多く中央値が下がるので、売上100億円（米国は1ドル150円換算）以上の会社で比べる
+            allm = [r for r in rows if r["market"] == m]
+            rs = [r for r in allm if (r.get("revenue") or 0) * (1 if m == "jp" else 150) >= 1e10]
+            st[m] = {"n": len(allm), "nc": len(rs), "margin": _med([r.get("pretax_margin", r.get("op_margin")) for r in rs]),
                      "growth": _med([r.get("rev_cagr3") for r in rs]), "roe": _med([r.get("roe") for r in rs])}
         stats[sec] = _round(st)
     F.write_json(U / "index.json", {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
