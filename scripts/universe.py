@@ -614,9 +614,74 @@ def step_prices(minutes: float):
                                          "source": source, "p": p}, compact=True)
 
 
+def step_jpold(minutes: float):
+    """日本: 4〜5年前の有報も読み、5年分の数字をさかのぼって足す（最新の有報と合わせて最大10年）。
+    EDINET の書類は5年で見られなくなるので、それより前には戻れない。"""
+    deadline = time.time() + minutes * 60
+    comp = F.read_json(U / "companies.json", None)
+    codes = {c["code"]: c for c in comp["companies"] if c["market"] == "jp"}
+    st = load_state()
+    old = st.setdefault("jp_old", {})
+    today = dt.date.today()
+    start, end = today - dt.timedelta(days=1790), today - dt.timedelta(days=1460)
+    last = st.get("jp_old_scanned_until")
+    day = max(start, dt.date.fromisoformat(last) + dt.timedelta(days=1)) if last else start
+    n = 0
+    while day <= end and time.time() < deadline:
+        try:
+            for d in F.edinet_list(day):
+                code = (d.get("secCode") or "")[:4]
+                if code not in codes or d.get("docTypeCode") != "120" or d.get("csvFlag") != "1":
+                    continue
+                if d.get("withdrawalStatus") not in (None, "0"):
+                    continue
+                sub = d.get("submitDateTime") or ""
+                cur = old.get(code)
+                # いちばん古い有報（5年前に近いほど、さかのぼれる年が多い）
+                if not cur or sub < cur["submitted"]:
+                    old[code] = {"doc": d["docID"], "submitted": sub, "done": False}
+        except SystemExit as e:
+            log(f"[EDINET過去] {day} 一覧なし: {e}")
+        st["jp_old_scanned_until"] = day.isoformat()
+        n += 1
+        if n % 60 == 0:
+            log(f"[EDINET過去] {day} まで確認")
+            save_state(st)
+        time.sleep(0.2)
+        day += dt.timedelta(days=1)
+    save_state(st)
+    todo = [code for code, m in old.items() if not m["done"]]
+    log(f"[EDINET過去] 未処理 {len(todo)} 件")
+    done = 0
+    for code in todo:
+        if time.time() > deadline:
+            log(f"[EDINET過去] 時間切れ。残り {len(todo) - done} 件は次回")
+            break
+        meta, c = old[code], codes[code]
+        try:
+            out, _, _ = F.jp_parse_doc(F.edinet_csv_rows(meta["doc"]), "120")
+        except Exception as e:
+            log(f"[EDINET過去] {code} {meta['doc']} 失敗: {e}")
+            meta["fail"] = meta.get("fail", 0) + 1
+            meta["done"] = meta["fail"] >= 3
+            continue
+        p = U / "co" / f"{c['id']}.json"
+        store = F.read_json(p, {})
+        merge(store, out, meta["submitted"][:10])  # 新しい書類の値は上書きしない
+        F.write_json(p, store, compact=True)
+        meta["done"] = True
+        done += 1
+        if done % 100 == 0:
+            log(f"[EDINET過去] {done} 件処理")
+            save_state(st)
+        time.sleep(0.3)
+    save_state(st)
+    log(f"[EDINET過去] 今回 {done} 件")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["list", "jp", "us", "ustext", "prices", "views", "all"])
+    ap.add_argument("step", choices=["list", "jp", "us", "ustext", "jpold", "prices", "views", "all"])
     ap.add_argument("--minutes", type=float, default=float(os.environ.get("MINUTES") or 240))
     ap.add_argument("--backfill-days", type=int, default=400)
     a = ap.parse_args(argv)
@@ -628,6 +693,8 @@ def main(argv=None):
             step_us()
         if a.step in ("jp", "all"):
             step_jp(a.minutes - (time.time() - t0) / 60, a.backfill_days)
+        if a.step in ("jpold", "all"):
+            step_jpold(a.minutes - (time.time() - t0) / 60)
         if a.step in ("ustext", "all"):
             step_ustext(a.minutes - (time.time() - t0) / 60)
         if a.step in ("prices", "all"):
