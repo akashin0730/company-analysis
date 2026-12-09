@@ -231,8 +231,33 @@ JP_PATTERNS = {
               r"PurchaseOfPropertyPlantAndEquipmentAndIntangibleAssetsInvCF)$"],
     "cash": [r"^CashAndCashEquivalents" + S],
     "employees": [r"^NumberOfEmployees" + S],
+    # 損益計算書の内訳
+    "gross_profit": [r"^GrossProfit(Loss)?" + S, r"^(GrossProfit|GrossProfitIFRS|GrossProfitOnCompletedConstructionContracts)$"],
+    "sga": [r"^(SellingGeneralAndAdministrativeExpenses|SellingGeneralAndAdministrativeExpensesIFRS)$"],
+    "rnd": [r"^ResearchAndDevelopmentExpenses(SGA|IFRS|ResearchAndDevelopmentActivities)?$"],
+    # 株式
+    "shares": [r"^TotalNumberOfIssuedShares" + S, r"^NumberOfIssuedSharesAsOfFiscalYearEndIssuedSharesTotalNumberOfSharesEtc$"],
+    "per": [r"^PriceEarningsRatio" + S],
+    "payout": [r"^PayoutRatio" + S],
+    "tsr": [r"^TotalShareholderReturn" + S],
+    "price_high": [r"^HighestSharePrice" + S],
+    "price_low": [r"^LowestSharePrice" + S],
+    # 従業員（提出会社）
+    "employees_parent": [r"^NumberOfEmployeesInformationAboutReportingCompanyInformationAboutEmployees$"],
+    "avg_salary": [r"^AverageAnnualSalaryInformationAboutReportingCompanyInformationAboutEmployees$"],
+    "avg_age": [r"^AverageAgeYearsInformationAboutReportingCompanyInformationAboutEmployees$"],
+    "avg_tenure": [r"^AverageLengthOfServiceYearsInformationAboutReportingCompanyInformationAboutEmployees$"],
+    # 人的資本の指標（提出会社）
+    "female_mgr": [r"^RatioOfFemaleEmployeesInManagerialPositionsMetricsOfReportingCompany$"],
+    "male_leave": [r"^RateOfMaleEmployeesTakingChildcareLeaveMetricsOfReportingCompany$"],
+    "pay_gap": [r"^DifferencesInWagesBetweenMaleAndFemaleEmployeesAllWorkersMetricsOfReportingCompany$"],
 }
-JP_UNITS = {"equity_ratio": "pure", "roe": "pure", "employees": "pure"}
+JP_UNITS = {"equity_ratio": "pure", "roe": "pure", "employees": "pure", "employees_parent": "pure", "per": "pure",
+            "payout": "pure", "tsr": "pure", "female_mgr": "pure", "male_leave": "pure", "pay_gap": "pure",
+            "shares": "shares", "avg_age": "*", "avg_tenure": "*"}
+# 提出会社（個別）にしか無い項目。連結があっても個別の値を使う
+JP_NONC_OK = {"dps", "per", "payout", "tsr", "price_high", "price_low", "shares", "employees_parent", "avg_salary",
+              "avg_age", "avg_tenure", "female_mgr", "male_leave", "pay_gap"}
 JP_TEXT = {
     "business": "jpcrp_cor:DescriptionOfBusinessTextBlock",
     "policy": "jpcrp_cor:BusinessPolicyBusinessEnvironmentIssuesToAddressEtcTextBlock",
@@ -242,7 +267,7 @@ JP_TEXT = {
     "rnd": "jpcrp_cor:ResearchAndDevelopmentActivitiesTextBlock",
 }
 CTX_RE = re.compile(r"^(Current|Prior(\d+))?(Year|YTD|Quarter|Interim|AccumulatedQ\d)?(Duration|Instant)$")
-PARSER_VERSION = 4  # 解析ロジックを変えたら上げる → 次回実行で既存書類を読み直す
+PARSER_VERSION = 5  # 解析ロジックを変えたら上げる → 次回実行で既存書類を読み直す
 US_PARSER_VERSION = 4  # 米国側の解析を変えたら上げる → 全社取り直す
 
 
@@ -270,6 +295,11 @@ def jp_parse_doc(rows: list[dict], doc_type: str):
 
     def period_key(ctx: str):
         parts = ctx.split("_")
+        # 人的資本の指標などは「提出日時点」で出る。有報ならその期の値として扱う
+        if parts[0] == "FilingDateInstant" and doc_type == "120":
+            if any(x != "NonConsolidatedMember" for x in parts[1:]):
+                return None, None
+            return f"FY:{fye_d.isoformat()}", "NonConsolidatedMember" in parts[1:]
         m = CTX_RE.match(parts[0])
         if not m or (m.group(1) is None and m.group(3) != "Interim"):
             return None, None  # 接頭辞なしは半期報告書の "InterimDuration" 等だけ許す
@@ -310,12 +340,12 @@ def jp_parse_doc(rows: list[dict], doc_type: str):
                 if not rx.search(local):
                     continue
                 for key, nonc, unit, v in items:
-                    if v is None or (need_unit and unit.lower() != need_unit):
+                    if v is None or (need_unit and need_unit != "*" and unit.lower() != need_unit):
                         continue
-                    if need_unit is None and metric not in ("eps", "dps") and unit.upper() != "JPY":
+                    if need_unit is None and metric not in ("eps", "dps", "price_high", "price_low") and unit.upper() != "JPY":
                         continue
-                    # 連結を優先。配当は個別にしか無いので例外
-                    if has_cons and nonc and metric != "dps":
+                    # 連結を優先。提出会社にしか無い項目は例外
+                    if has_cons and nonc and metric not in JP_NONC_OK:
                         continue
                     out.setdefault(key, {}).setdefault(metric, v)
     # 半期報告書の時点項目（総資産・純資産など）は "I:" に入るので、期間キーへ寄せる
@@ -423,6 +453,12 @@ US_CONCEPTS = {
     "fcf_ffcf": (["NetCashProvidedByUsedInFinancingActivities",
                   "NetCashProvidedByUsedInFinancingActivitiesContinuingOperations"], "D"),
     "capex": (["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"], "D"),
+    "gross_profit": (["GrossProfit"], "D"),
+    "sga": (["SellingGeneralAndAdministrativeExpense"], "D"),
+    "rnd": (["ResearchAndDevelopmentExpense", "ResearchAndDevelopmentExpenseExcludingAcquiredInProcessCost"], "D"),
+    "debt": (["LongTermDebtNoncurrent", "LongTermDebt"], "I"),
+    "buyback": (["PaymentsForRepurchaseOfCommonStock"], "D"),
+    "dividends_paid": (["PaymentsOfDividendsCommonStock", "PaymentsOfDividends"], "D"),
 }
 # 米国に上場する外国企業（20-F・40-F）は国際会計基準（IFRS）の要素名で出すことが多い
 IFRS_CONCEPTS = {
@@ -439,9 +475,11 @@ IFRS_CONCEPTS = {
     "fcf_ffcf": (["CashFlowsFromUsedInFinancingActivities"], "D"),
     "capex": (["PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
                "PurchaseOfPropertyPlantAndEquipment"], "D"),
+    "gross_profit": (["GrossProfit"], "D"),
+    "rnd": (["ResearchAndDevelopmentExpense"], "D"),
 }
 ANNUAL_FORMS = ("10-K", "20-F", "40-F")
-CUMULATIVE_CF = {"ocf", "icf", "fcf_ffcf", "capex"}  # 10-Q では期首からの累計で開示される
+CUMULATIVE_CF = {"ocf", "icf", "fcf_ffcf", "capex", "buyback", "dividends_paid"}  # 10-Q では期首からの累計で開示される
 
 
 def _days(x):
@@ -503,6 +541,16 @@ def us_facts(cf: dict) -> tuple[dict, dict]:
                 # 先に書いたタグを優先。同じタグ内では新しい提出を優先
                 if cur is None or (cur["tag"] == tag and filed >= cur["filed"]):
                     facts[key][metric] = {"v": x["val"], "src": src, "filed": filed, "tag": tag}
+    # 発行済株式数（表紙の値）を、その年次報告書の期末に付ける
+    for x in allf.get("dei", {}).get("EntityCommonStockSharesOutstanding", {}).get("units", {}).get("shares", []):
+        if not str(x.get("form", "")).startswith(ANNUAL_FORMS):
+            continue
+        d = dt.date.fromisoformat(x["end"])
+        fy = max((e for e in fy_ends if 0 <= (d - dt.date.fromisoformat(e)).days <= 200), default=None)
+        if fy:
+            cur = facts.setdefault(f"FY:{fy}", {}).get("shares")
+            if cur is None or x.get("filed", "") >= cur["filed"]:
+                facts[f"FY:{fy}"]["shares"] = {"v": x["val"], "src": x.get("accn", ""), "filed": x.get("filed", ""), "tag": "dei"}
     # 時点項目を、同じ期末の期間に寄せる
     for key in [k for k in facts if k.startswith("I:")]:
         end = key[2:]
@@ -676,6 +724,13 @@ def _derive(rows: list[dict]):
             r["roe"] = r["net_income"] / avg
         if r.get("ocf") is not None and r.get("icf") is not None:
             r["fcf"] = r["ocf"] + r["icf"]
+        if rev:
+            if r.get("gross_profit") is not None:
+                r["gross_margin"] = r["gross_profit"] / rev
+            if r.get("rnd") is not None:
+                r["rnd_ratio"] = r["rnd"] / rev
+        if r.get("employees") and rev and "months" not in r:
+            r["rev_per_emp"] = rev / r["employees"]
         prev = r
 
 
@@ -705,6 +760,9 @@ def _summary(v: dict) -> dict:
             "rev_growth": growth(last.get("revenue"), prev.get("revenue")), "rev_cagr3": cagr,
             "op_margin": last.get("op_margin"), "pretax_margin": last.get("pretax_margin"), "net_margin": last.get("net_margin"), "roe": last.get("roe"),
             "equity_ratio": last.get("equity_ratio"), "fcf": last.get("fcf"),
+            "employees": last.get("employees"), "avg_salary": last.get("avg_salary"), "avg_age": last.get("avg_age"),
+            "rnd_ratio": last.get("rnd_ratio"), "gross_margin": last.get("gross_margin"), "shares": last.get("shares"),
+            "female_mgr": last.get("female_mgr"),
             "latest_interim_end": li["end"] if li else None, "latest_interim_months": li["months"] if li else None,
             "latest_interim_yoy": yoy_i}
 

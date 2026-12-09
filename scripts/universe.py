@@ -248,6 +248,11 @@ def step_jp(minutes: float, backfill_days: int):
     save_state(st)
 
     # 本文の抜き出しを始めた（版を上げた）ときは、有報を全部読み直す
+    if st.get("jp_fields_v") != F.PARSER_VERSION:
+        for slot in docs.values():
+            for t in slot.values():
+                t["done"] = False
+        st["jp_fields_v"] = F.PARSER_VERSION
     if st.get("jp_text_v") != TEXT_V:
         for slot in docs.values():
             if "120" in slot:

@@ -345,7 +345,7 @@ async function renderCompany(id) {
       ${ex?.business ? `<p>${esc(ex.business.split(/(?<=。)|(?<=\.)\s/)[0].slice(0, 220))}</p>` : ""}
       <div class="facts">${auto.facts.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>
       ${pointList(auto.points)}
-      <p class="note">決算の数字と年次報告書の本文から、決まった手順で自動で作った要点です（人や AI が読んでまとめたものではありません）。中央値は同じ国・同じ業種で売上100億円以上の会社。${val?.cap != null ? "時価総額は 株価 × 純利益 ÷ 1株利益 で求めた概算です。" : ""}${PRICES?.source ? `株価: ${esc(PRICES.source)}（${esc(PRICES.updated || "")}）。` : ""}</p>`;
+      <p class="note">決算の数字と年次報告書の本文から、決まった手順で自動で作った要点です（人や AI が読んでまとめたものではありません）。中央値は同じ国・同じ業種で売上100億円以上の会社。${val?.cap != null ? "時価総額は 株価 × 発行済株式数（無ければ 純利益 ÷ 1株利益）の概算です。" : ""}${PRICES?.source ? `株価: ${esc(PRICES.source)}（${esc(PRICES.updated || "")}）。` : ""}</p>`;
     if (t === "sum") body.innerHTML = `<h2>ひと目でつかむ</h2>
       <div class="facts">${ins.facts.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>
       ${segChart(ins.segments, v.market)}${regionChart(ins.regions, v.market)}
@@ -407,8 +407,17 @@ function drawNumbers(body, v, ins) {
     ["自己資本比率", "equity_ratio", "p"], ["自己資本（純資産）", "equity", "m"], ["総資産", "total_assets", "m"],
     ["営業CF", "ocf", "m"], ["投資CF", "icf", "m"], ["財務CF", "fcf_ffcf", "m"], ["FCF（営業CF＋投資CF）", "fcf", "m"],
     ["設備投資", "capex", "m"], ["現金同等物", "cash", "m"], ["EPS（基本）", "eps", "n"], ["1株配当", "dps", "n"], ["従業員数", "employees", "i"],
+    ["売上総利益", "gross_profit", "m"], ["売上総利益率", "gross_margin", "p"], ["販管費", "sga", "m"],
+    ["研究開発費", "rnd", "m"], ["研究開発費の売上比", "rnd_ratio", "p"], ["長期借入・社債", "debt", "m"],
+    ["自社株買い", "buyback", "m"], ["配当の支払い", "dividends_paid", "m"],
+    ["発行済株式数", "shares", "i"], ["PER（期末）", "per", "x"], ["配当性向", "payout", "p"], ["株主総利回り（TSR）", "tsr", "p"],
+    ["最高株価", "price_high", "n"], ["最低株価", "price_low", "n"],
+    ["従業員数（単体）", "employees_parent", "i"], ["平均年間給与（単体）", "avg_salary", "y"], ["平均年齢（単体）", "avg_age", "a"],
+    ["平均勤続年数（単体）", "avg_tenure", "a"], ["女性管理職比率", "female_mgr", "p"], ["男性の育休取得率", "male_leave", "p"],
+    ["男女の賃金差異（女性÷男性）", "pay_gap", "p"],
   ].filter(([, k]) => has(k));
-  const cell = (r, k, t) => t === "m" ? money(r[k], cur) : t === "p" ? pct(r[k]) : t === "i" ? num(r[k], 0) : num(r[k]);
+  const cell = (r, k, t) => r[k] == null ? "—" : t === "m" ? money(r[k], cur) : t === "p" ? pct(r[k]) : t === "i" ? num(r[k], 0)
+    : t === "y" ? Math.round(r[k] / 1e4).toLocaleString("ja-JP") + "万円" : t === "a" ? r[k].toFixed(1) + "年" : t === "x" ? r[k].toFixed(1) + "倍" : num(r[k]);
   const interimRows = [["売上高", "revenue", "m"], ["営業利益", "operating_income", "m"], ["純利益", "net_income", "m"],
     ["営業利益率", "op_margin", "p"], ["税引前利益率", "pretax_margin", "p"], ["営業CF（期首から累計）", "ocf", "m"]].filter(([, k]) => I.some(r => r[k] != null));
   body.innerHTML = `<h2>数字の流れ</h2>${ins?.numbers ? `<p>${esc(ins.numbers)}</p>` : ""}
@@ -463,7 +472,8 @@ function valuation(v, P) {
   const a = [...(v.annual || [])].reverse().find(r => r.eps != null && r.net_income != null);
   const same = v.market === "jp" ? v.currency === "JPY" : v.currency === "USD";
   if (!a || !same) return { price: pr[0], date: pr[1], cur: v.market === "jp" ? "JPY" : "USD" };
-  const shares = a.eps ? a.net_income / a.eps : null;
+  const sh = [...(v.annual || [])].reverse().find(r => r.shares)?.shares;
+  const shares = sh || (a.eps ? a.net_income / a.eps : null);
   return { price: pr[0], date: pr[1], cur: v.currency, per: a.eps > 0 ? pr[0] / a.eps : null,
     cap: shares > 0 ? pr[0] * shares : null };
 }
@@ -483,7 +493,19 @@ function autoCard(v, c, S, U, ex, P) {
   if (c.roe != null) facts.push({ label: "ROE", value: pct(c.roe), note: cmp(c.roe, st.roe, pct, "業種の中で高い", "業種の中で低い") });
   const val = valuation(v, P);
   if (val?.per != null) facts.push({ label: "PER（概算）", value: val.per.toFixed(1) + "倍", note: `株価 ${priceTxt(val.price, val.cur)}（${val.date}）` });
-  if (val?.cap != null) facts.push({ label: "時価総額（概算）", value: capTxt(val.cap, val.cur), note: "株価 × 純利益 ÷ 1株利益" });
+  if (val?.cap != null) facts.push({ label: "時価総額（概算）", value: capTxt(val.cap, val.cur), note: "株価 × 発行済株式数（無ければ 純利益 ÷ 1株利益）" });
+  const lastOf = k => [...(v.annual || [])].reverse().find(r => r[k] != null)?.[k];
+  const med = k => { const xs = rows.map(x => x[k]).filter(x => x != null).sort((a, b) => a - b); return xs.length >= 5 ? xs[xs.length >> 1] : null; };
+  const sal = lastOf("avg_salary");
+  if (sal) facts.push({ label: "平均年間給与（単体）", value: Math.round(sal / 1e4).toLocaleString("ja-JP") + "万円",
+    note: [lastOf("avg_age") && `平均${lastOf("avg_age").toFixed(1)}歳`, lastOf("avg_tenure") && `勤続${lastOf("avg_tenure").toFixed(1)}年`,
+      med("avg_salary") && `業種の中央値 ${Math.round(med("avg_salary") / 1e4)}万円`].filter(Boolean).join("・") });
+  const emp = lastOf("employees") || lastOf("employees_parent");
+  if (emp) facts.push({ label: "従業員数", value: Math.round(emp).toLocaleString("ja-JP") + "人", note: lastOf("employees") ? "連結" : "単体" });
+  const rr = lastOf("rnd_ratio");
+  if (rr != null) facts.push({ label: "研究開発費の売上比", value: pct(rr), note: med("rnd_ratio") != null ? `業種の中央値 ${pct(med("rnd_ratio"))}` : "" });
+  const fm = lastOf("female_mgr");
+  if (fm != null) facts.push({ label: "女性管理職比率", value: pct(fm), note: med("female_mgr") != null ? `業種の中央値 ${pct(med("female_mgr"))}` : "" });
   // 直近の流れ
   const A = (v.annual || []).filter(r => r.revenue != null || r.net_income != null), a1 = A[A.length - 1], a0 = A[A.length - 2];
   if (a1 && a0) {
@@ -676,6 +698,8 @@ async function renderSector(sec) {
       <div class="panel"><h2 class="h-sm">売上が大きい</h2><ol class="rank">${big.slice(0, 8).map(c => li(c, moneyU(c.revenue, c.currency))).join("")}</ol></div>
       <div class="panel"><h2 class="h-sm">稼ぐ力が強い</h2><ol class="rank">${top(c => c.margin).map(c => li(c, pct(c.margin))).join("")}</ol></div>
       <div class="panel"><h2 class="h-sm">売上の伸びが大きい</h2><ol class="rank">${top(c => c.rev_cagr3).map(c => li(c, signPct(c.rev_cagr3))).join("")}</ol></div>
+      ${rows.some(c => c.avg_salary) ? `<div class="panel"><h2 class="h-sm">平均年収が高い（日本・単体）</h2><ol class="rank">${rows.filter(c => c.avg_salary).sort((a, b) => b.avg_salary - a.avg_salary).slice(0, 8).map(c => li(c, Math.round(c.avg_salary / 1e4).toLocaleString("ja-JP") + "万円")).join("")}</ol></div>` : ""}
+      ${rows.some(c => c.rnd_ratio) ? `<div class="panel"><h2 class="h-sm">研究開発に厚い（売上比）</h2><ol class="rank">${top(c => c.rnd_ratio).map(c => li(c, pct(c.rnd_ratio))).join("")}</ol></div>` : ""}
     </section>
     <p class="note">「稼ぐ力」と「伸び」は、この業種で売上上位50社の規模以上の会社から選んでいます。</p>
     <section class="panel tbl-wrap">
@@ -700,7 +724,7 @@ async function renderSector(sec) {
     charts.push(new Chart($("#smap"), { type: "bubble", data: { datasets: ds }, options: o }));
   }
 
-  const COLS = [["name", "会社"], ["revenue_y", "売上"], ["rev_cagr3", "伸び(3年)"], ["margin", "利益率"], ["roe", "ROE"], ["equity_ratio", "自己資本比率"]];
+  const COLS = [["name", "会社"], ["revenue_y", "売上"], ["rev_cagr3", "伸び(3年)"], ["margin", "利益率"], ["roe", "ROE"], ["equity_ratio", "自己資本比率"], ["avg_salary", "平均年収"]];
   const drawTable = () => {
     const [key, dir] = uniState.sort, q = uniState.q.toLowerCase().normalize("NFKC");
     const list = rows.filter(c => (uniState.market === "all" || c.market === uniState.market) &&
@@ -709,7 +733,7 @@ async function renderSector(sec) {
         return (typeof x === "string" ? x.localeCompare(y, "ja") : x - y) * dir; });
     $("#utbl").innerHTML = `<thead><tr>${COLS.map(([k, l]) => `<th class="sortable${k === "name" ? " l" : ""}" data-k="${k}">${l}${k === key ? (dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
       <tbody>${list.slice(0, uniState.shown).map(c => `<tr class="link" data-id="${c.id}"><td><i class="dot ${c.market}"></i>${esc(c.name)}<span class="tag">${esc(c.code)}</span></td>
-        <td>${moneyU(c.revenue, c.currency)}</td><td class="${cls(c.rev_cagr3)}">${signPct(c.rev_cagr3)}</td><td>${pct(c.margin)}</td><td>${pct(c.roe)}</td><td>${pct(c.equity_ratio)}</td></tr>`).join("")}</tbody>`;
+        <td>${moneyU(c.revenue, c.currency)}</td><td class="${cls(c.rev_cagr3)}">${signPct(c.rev_cagr3)}</td><td>${pct(c.margin)}</td><td>${pct(c.roe)}</td><td>${pct(c.equity_ratio)}</td><td>${c.avg_salary ? Math.round(c.avg_salary / 1e4).toLocaleString("ja-JP") + "万円" : "—"}</td></tr>`).join("")}</tbody>`;
     $("#umore").innerHTML = list.length > uniState.shown ? `<button type="button" class="btn-soft" id="umore-b">あと${Math.min(100, list.length - uniState.shown)}社を表示（全${list.length}社）</button>` : "";
     $("#umore-b") && ($("#umore-b").onclick = () => { uniState.shown += 100; drawTable(); });
     $$("#utbl th").forEach(th => th.onclick = () => { const k = th.dataset.k;
