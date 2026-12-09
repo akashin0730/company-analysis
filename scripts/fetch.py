@@ -535,8 +535,11 @@ def longest_section(text: str, start: str, end: str) -> str:
 
 
 def _10k_sections(text: str) -> dict:
-    return {"business": longest_section(text, r"items?\s*1\.?\s*(?:(?:and|&)\s*2\.?\s*)?business(?:\s*(?:and|&)\s*properties)?",
-                                        r"item\s*1a\.?\s*risk\s+factors"),
+    biz = r"items?\s*1\.?\s*(?:(?:and|&)\s*2\.?\s*)?(?:description\s+of\s+(?:the\s+)?|our\s+)?business(?:\s*(?:and|&)\s*properties)?"
+    business = (longest_section(text, biz, r"item\s*1a\.?\s*risk\s+factors")
+                # リスク要因の項が無い小さな会社: 次の項目（1A・1B・2）まで
+                or longest_section(text, biz, r"item\s*(?:1a|1b|2)\b\.?"))
+    return {"business": business,
             "risks": longest_section(text, r"item\s*1a\.?\s*risk\s+factors",
                                      r"item\s*1b\.?\s*unresolved|item\s*1c\.?\s*cybersecurity|item\s*2\.?\s*properties"),
             "mdna": longest_section(text, r"item\s*7\.?\s*management.s\s+discussion",

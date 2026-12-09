@@ -319,7 +319,7 @@ def _head(text: str, market: str, limit: int = 700) -> str:
     """事業の説明の冒頭。見出しや注記を飛ばし、文の切れ目で止める。"""
     out = ""
     text = re.sub(r"^\s*[\d０-９]*\s*【[^】]*】", "", text)  # 見出し「３ 【事業の内容】」
-    text = re.sub(r"(?i)^\s*(part i\s*)?items?\s*(1|4)\.?\s*((and|&)\s*2\.?\s*)?(business(\s*(and|&)\s*properties)?|information on the company)\s*", "", text)
+    text = re.sub(r"(?i)^\s*(part i\s*)?items?\s*(1|4|7)\.?\s*((and|&)\s*2\.?\s*)?((description\s+of\s+(the\s+)?|our\s+)?business(\s*(and|&)\s*properties)?|information on the company|management.s discussion and analysis of financial condition and results of operations)\s*", "", text)
     for sent in _sentences(text, market):
         if len(out) + len(sent) > limit and out:
             break
@@ -367,7 +367,8 @@ def step_ustext(minutes: float):
             if i is None:
                 continue
             accn = rec["accessionNumber"][i]
-            if seen.get(c["id"]) == f"{accn}:{US_TEXT_V}":
+            if seen.get(c["id"]) == f"{accn}:{US_TEXT_V}" and \
+                    (F.read_json(U / "text" / f"{c['id']}.json", {}) or {}).get("business"):
                 continue
             url = f"https://www.sec.gov/Archives/edgar/data/{c['cik']}/{accn.replace('-', '')}/{rec['primaryDocument'][i]}"
             raw = F.http_get(url, F.sec_headers(), timeout=120).decode("utf-8", errors="replace")
@@ -378,6 +379,9 @@ def step_ustext(minutes: float):
                         "mdna": _longest(text, r"item\s*5\.?\s*operating\s+and\s+financial", r"item\s*6\.?\s*directors")}
             else:
                 secs = F._10k_sections(text)
+            if not secs.get("business"):
+                # 見出しが見つからない書類は、経営者による分析（MD&A）の冒頭で代える
+                secs["business"] = re.sub(r"(?is)^.{0,200}?\b(overview|general)\b", r"\1", secs.get("mdna", ""), count=1)
             write_excerpt(c["id"], secs.get("business", ""), [secs.get("business", ""), secs.get("mdna", "")],
                           {"doc": accn, "filed": rec["filingDate"][i], "desc": f"{rec['form'][i]}（期末 {rec['reportDate'][i]}）", "url": url}, "us")
             seen[c["id"]] = f"{accn}:{US_TEXT_V}"
@@ -530,9 +534,84 @@ def step_views():
     log(f"[画面] {len(search)} 社")
 
 
+# ============================================================== 株価（無料の公開データ。PER と時価総額の概算に使う）
+# data/u/prices.json = {"updated": ..., "source": ..., "p": {id: [終値, 日付]}}
+
+def _sym_stooq(c):
+    return f"{c['code']}.jp" if c["market"] == "jp" else c["ticker"].lower().replace(".", "-") + ".us"
+
+
+def _sym_yahoo(c):
+    return f"{c['code']}.T" if c["market"] == "jp" else c["ticker"].upper().replace(".", "-")
+
+
+def _stooq_batch(cs):
+    url = "https://stooq.com/q/l/?s=" + "+".join(_sym_stooq(c) for c in cs) + "&f=sd2c&h&e=csv"
+    rows = list(csv.reader(io.StringIO(F.http_get(url, {"User-Agent": "Mozilla/5.0"}, timeout=60).decode("utf-8", "replace"))))
+    by = {_sym_stooq(c).upper(): c["id"] for c in cs}
+    out = {}
+    for r in rows[1:]:
+        if len(r) >= 3 and r[0].upper() in by:
+            try:
+                out[by[r[0].upper()]] = [float(r[2]), r[1]]
+            except ValueError:
+                pass
+    return out
+
+
+def _yahoo_one(c):
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{_sym_yahoo(c)}?range=5d&interval=1d"
+    j = json.loads(F.http_get(url, {"User-Agent": "Mozilla/5.0"}, timeout=30))
+    m = j["chart"]["result"][0]["meta"]
+    return [float(m["regularMarketPrice"]), dt.datetime.fromtimestamp(m["regularMarketTime"], dt.timezone.utc).strftime("%Y-%m-%d")]
+
+
+def step_prices(minutes: float):
+    deadline = time.time() + minutes * 60
+    comp = F.read_json(U / "companies.json", None)
+    cs = [c for c in comp["companies"] if (U / "view" / f"{c['id']}.json").exists() and (c.get("code") or c.get("ticker"))]
+    old = F.read_json(U / "prices.json", {}) or {}
+    got, source = {}, None
+    # 1) stooq（50社ずつまとめて取れる）
+    try:
+        test = _stooq_batch(cs[:20])
+        log(f"[株価] stooq 試行: {len(test)}/20 社")
+        if len(test) >= 5:
+            source = "stooq.com"
+            for i in range(0, len(cs), 50):
+                if time.time() > deadline:
+                    log("[株価] 時間切れ"); break
+                try:
+                    got.update(_stooq_batch(cs[i:i + 50]))
+                except Exception as e:
+                    log(f"[株価] stooq {i} 失敗: {e}")
+                time.sleep(1)
+    except Exception as e:
+        log(f"[株価] stooq 使えず: {e}")
+    # 2) 取れなかった会社は Yahoo Finance の公開チャート（1社ずつ）
+    rest = [c for c in cs if c["id"] not in got]
+    ok = fail = 0
+    for c in rest:
+        if time.time() > deadline or (fail >= 30 and ok == 0):
+            if not ok:
+                log("[株価] Yahoo 使えず")
+            break
+        try:
+            got[c["id"]] = _yahoo_one(c); ok += 1
+            source = source or "Yahoo Finance"
+        except Exception:
+            fail += 1
+        time.sleep(0.3)
+    log(f"[株価] stooq/Yahoo で {len(got)}/{len(cs)} 社（Yahoo {ok}・失敗 {fail}）")
+    if got:
+        p = {**old.get("p", {}), **got}
+        F.write_json(U / "prices.json", {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"),
+                                         "source": source, "p": p}, compact=True)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["list", "jp", "us", "ustext", "views", "all"])
+    ap.add_argument("step", choices=["list", "jp", "us", "ustext", "prices", "views", "all"])
     ap.add_argument("--minutes", type=float, default=float(os.environ.get("MINUTES") or 240))
     ap.add_argument("--backfill-days", type=int, default=400)
     a = ap.parse_args(argv)
@@ -546,8 +625,10 @@ def main(argv=None):
             step_jp(a.minutes - (time.time() - t0) / 60, a.backfill_days)
         if a.step in ("ustext", "all"):
             step_ustext(a.minutes - (time.time() - t0) / 60)
+        if a.step in ("prices", "all"):
+            step_prices(max(20.0, a.minutes - (time.time() - t0) / 60))
     finally:
-        if a.step != "list":
+        if a.step not in ("list", "prices"):
             step_views()
 
 

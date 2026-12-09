@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       step:
-        description: "all / list / jp / us / views"
+        description: "all / list / jp / us / ustext / prices / views"
         required: false
         default: "all"
       minutes:
