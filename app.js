@@ -120,35 +120,16 @@ function renderHome() {
   document.title = "建設・住宅 企業分析";
   const secs = Object.entries(INDEX.sectors).filter(([k]) => INDEX.companies.some(c => c.sector === k));
   $("#app").innerHTML = `
-    <section class="hero">
-      <h1>会社も業界も、聞けば見える。</h1>
-      <p>日米の建設・住宅・プラント ${INDEX.companies.length}社。有価証券報告書と10-Kから、数字と言葉の両方で。</p>
+    <section class="hero home">
       <form class="search" id="search" role="search" autocomplete="off">
         <label class="sr" for="q">会社名・業界・聞きたいこと</label>
         <input id="q" name="q" placeholder="会社名、業界、聞きたいことを入れてください" aria-autocomplete="list" aria-controls="sugg">
         <button type="submit">聞く</button>
         <ul id="sugg" class="sugg" role="listbox" hidden></ul>
       </form>
-      <div class="chips">
-        ${secs.map(([k, l]) => `<a class="chip" href="#ind=${k}">${esc(l)}を日米で比べる</a>`).join("")}
-        <button type="button" class="chip warm" id="stars">伸びていて、利益率も高いのは？</button>
-      </div>
     </section>
-    <section class="panel" id="home-ask" hidden></section>
-    <section class="panel">
-      <div class="panel-head">
-        <div><h2>業界マップ</h2><p class="muted">右ほど売上が伸びていて、上ほど稼ぐ力が強い。円の大きさは売上の規模。</p></div>
-        <div class="chips" id="sec-chips">${[["all", "すべて"], ...secs].map(([k, l]) =>
-          `<button type="button" class="chip" data-sec="${k}" aria-pressed="${homeState.sector === k}">${esc(l)}</button>`).join("")}</div>
-      </div>
-      <div class="legend"><span><i class="dot jp"></i>日本</span><span><i class="dot us"></i>米国</span><span class="muted">円を押すと要点が出ます</span></div>
-      <div class="axis-y">↑ 稼ぐ力（税引前利益率）</div>
-      <div class="map" id="map"></div><div class="axis-x">売上の伸び（3年平均）→</div>
-      <div id="map-card"></div>
-      <p class="note">直近の通期決算。税引前利益率が無い会社は営業利益率で置いています。米国企業は円の大きさをそろえるためだけに 1ドル${USDJPY}円で換算。</p>
-    </section>
-    <section class="tiles" id="tiles"></section>`;
-
+    <section class="panel" id="home-ask" hidden></section>`;
+  $("#q").focus();
   // 検索とおすすめ
   const input = $("#q"), sugg = $("#sugg");
   const items = [...secs.map(([k, l]) => ({ type: "ind", id: k, label: l, sub: "業界を日米で比べる", keys: [l] })),
@@ -194,6 +175,33 @@ function renderHome() {
     allPanel.send(q); el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
+}
+
+// ================================================================ 業界マップ
+function renderMap() {
+  clearCharts();
+  document.title = "業界マップ | 建設・住宅 企業分析";
+  const secs = Object.entries(INDEX.sectors).filter(([k]) => INDEX.companies.some(c => c.sector === k));
+  $("#app").innerHTML = `
+    <section class="hero">
+      <div class="chips">
+        ${secs.map(([k, l]) => `<a class="chip" href="#ind=${k}">${esc(l)}を日米で比べる</a>`).join("")}
+        <button type="button" class="chip warm" id="stars">伸びていて、利益率も高いのは？</button>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-head">
+        <div><h2>業界マップ</h2><p class="muted">右ほど売上が伸びていて、上ほど稼ぐ力が強い。円の大きさは売上の規模。</p></div>
+        <div class="chips" id="sec-chips">${[["all", "すべて"], ...secs].map(([k, l]) =>
+          `<button type="button" class="chip" data-sec="${k}" aria-pressed="${homeState.sector === k}">${esc(l)}</button>`).join("")}</div>
+      </div>
+      <div class="legend"><span><i class="dot jp"></i>日本</span><span><i class="dot us"></i>米国</span><span class="muted">円を押すと要点が出ます</span></div>
+      <div class="axis-y">↑ 稼ぐ力（税引前利益率）</div>
+      <div class="map" id="map"></div><div class="axis-x">売上の伸び（3年平均）→</div>
+      <div id="map-card"></div>
+      <p class="note">直近の通期決算。税引前利益率が無い会社は営業利益率で置いています。米国企業は円の大きさをそろえるためだけに 1ドル${USDJPY}円で換算。</p>
+    </section>
+    <section class="tiles" id="tiles"></section>`;
   $$("[data-sec]").forEach(b => b.onclick = () => { homeState.sector = b.dataset.sec; homeState.stars = false;
     $$("[data-sec]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawMap(); });
   $("#stars").onclick = () => { homeState.stars = !homeState.stars; homeState.sector = "all";
@@ -744,6 +752,7 @@ function route() {
   else if ((m = h.match(/^sec=(\d+)/))) renderSector(m[1]);
   else if (h === "all") renderAll();
   else if (h === "list") renderList();
+  else if (h === "map") renderMap();
   else renderHome();
 }
 
