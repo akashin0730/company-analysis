@@ -361,14 +361,15 @@ async function renderCompany(id) {
 // 事業ごとの売上と利益を、同じ並びの横棒で見せる
 function segChart(sg, m) {
   if (!sg?.items?.length) return "";
-  const smax = Math.max(...sg.items.map(x => x.sales)), pmax = Math.max(...sg.items.map(x => x.profit));
+  const hasP = sg.items.some(x => x.profit != null);
+  const smax = Math.max(...sg.items.map(x => x.sales)), pmax = Math.max(1, ...sg.items.map(x => x.profit ?? 0));
   const n = x => x.toLocaleString("ja-JP");
   return `<h3>どこで稼いでいるか <span class="muted small">${esc(sg.period)}・${esc(sg.unit)}</span></h3>
-    <div class="sgc"><div class="seg-h"><span></span><span>売上</span><span>${esc(sg.profit_label)}</span><span>利益率</span></div>
+    <div class="sgc${hasP ? "" : " nop"}"><div class="seg-h"><span></span><span>売上</span>${hasP ? `<span>${esc(sg.profit_label)}</span><span>利益率</span>` : ""}</div>
     ${sg.items.map(x => `<div class="seg-r"><b>${esc(x.name)}</b>
       <span class="bar"><span class="${m}" style="width:${x.sales / smax * 100}%"></span><i>${n(x.sales)}</i></span>
-      <span class="bar"><span class="pf" style="width:${Math.max(0, x.profit) / pmax * 100}%"></span><i>${n(x.profit)}</i></span>
-      <em>${(x.profit / x.sales * 100).toFixed(1)}%</em></div>`).join("")}</div>
+      ${hasP ? (x.profit == null ? "<span></span><em></em>" : `<span class="bar"><span class="pf" style="width:${Math.max(0, x.profit) / pmax * 100}%"></span><i>${n(x.profit)}</i></span>
+      <em>${(x.profit / x.sales * 100).toFixed(1)}%</em>`) : ""}</div>`).join("")}</div>
     ${sg.note ? `<p class="note">${esc(sg.note)}</p>` : ""}`;
 }
 function regionChart(rg, m) {

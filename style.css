@@ -248,6 +248,7 @@ label.ctl { display: inline-flex; gap: 6px; align-items: center; font-size: 14px
 .sgc { display: flex; flex-direction: column; gap: 8px; }
 .seg-h, .seg-r { display: grid; grid-template-columns: minmax(90px, 1.1fr) 2fr 2fr 52px; gap: 10px; align-items: center; }
 .sgc.reg .seg-r { grid-template-columns: minmax(90px, 1.3fr) 3fr 76px; }
+.sgc.nop .seg-h, .sgc.nop .seg-r { grid-template-columns: minmax(90px, 1.1fr) 4fr; }
 .seg-h { font-size: 12px; color: var(--text-2); }
 .seg-r b { font-size: 13px; font-weight: 600; line-height: 1.35; }
 .seg-r .bar { position: relative; display: block; height: 24px; background: var(--grid); border-radius: 6px; overflow: hidden; }
@@ -260,6 +261,7 @@ label.ctl { display: inline-flex; gap: 6px; align-items: center; font-size: 14px
   .seg-h { display: none; }
   .seg-r, .sgc.reg .seg-r { grid-template-columns: 1fr 1fr 52px; }
   .sgc.reg .seg-r { grid-template-columns: 1fr 76px; }
+  .sgc.nop .seg-r { grid-template-columns: 1fr; }
   .seg-r b { grid-column: 1 / -1; }
 }
 
