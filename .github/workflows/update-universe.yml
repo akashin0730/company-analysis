@@ -47,5 +47,11 @@ jobs:
           git add data/u
           if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
           git commit -q -m "全業種データ更新 $(date -u +%Y-%m-%d)"
-          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 10; done
+          # 途中で main に別の更新が入っても、この実行で取ったデータを優先して重ねる
+          for i in 1 2 3; do
+            if git pull -q --rebase -X theirs; then git push -q && exit 0; else git rebase --abort || true; fi
+            sleep 10
+          done
+          # それでも入らなければ、取ったデータを失わないよう別ブランチに残す
+          git push -q origin "HEAD:refs/heads/data-${GITHUB_RUN_ID}" && echo "::warning::main に入らなかったので data-${GITHUB_RUN_ID} に保存"
           exit 1
