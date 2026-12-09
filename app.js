@@ -279,8 +279,9 @@ async function renderCompany(id) {
   if (!v) { $("#app").innerHTML = '<p>この企業のデータはまだありません。 <a href="#">入口へ戻る</a></p>'; return; }
   document.title = `${v.name} | 企業分析`;
   let c = INDEX.companies.find(x => x.id === id), peerRows = INDEX.companies.filter(x => x.sector === v.sector);
+  let uS = null;
   if (uni) {
-    const S = await getJSON(`data/u/sector/${v.sector}.json`), all = S?.companies || [];
+    uS = await getJSON(`data/u/sector/${v.sector}.json`); const all = uS?.companies || [];
     c = all.find(x => x.id === id) || {};
     // 同じ業種・同じ国で、売上の規模が近い会社
     const same = all.filter(x => x.market === v.market && x.revenue != null).sort((a, b) => b.revenue - a.revenue);
@@ -288,6 +289,9 @@ async function renderCompany(id) {
     peerRows = same.slice(Math.max(0, i - 7), i + 8);
   }
   c ||= {};
+  const [UI, P] = await Promise.all([uni ? loadUni() : null, loadPrices()]);
+  const auto = uni ? autoCard(v, c, uS, UI, ex, P) : null;
+  const val = auto?.val || valuation(v, P);
   const SECT = v.market === "us"
     ? { business: "Item 1. Business", risks: "Item 1A. Risk Factors", mdna: "Item 7. MD&A" }
     : { business: "事業の内容", policy: "経営方針・対処すべき課題", risks: "事業等のリスク", mdna: "経営者による分析",
@@ -296,9 +300,11 @@ async function renderCompany(id) {
   const tags = ins?.tags?.length ? ins.tags : [
     c.revenue != null && `売上 ${moneyU(c.revenue, c.currency)}`, c.rev_cagr3 != null && `売上の伸び 年${signPct(c.rev_cagr3)}`,
     c.roe != null && `ROE ${pct(c.roe)}`].filter(Boolean);
+  if (val?.per != null) tags.push(`PER ${val.per.toFixed(1)}倍`);
+  if (val?.cap != null) tags.push(`時価総額 ${capTxt(val.cap, val.cur)}`);
   const kpi = [["売上の伸び（3年平均）", signPct(c.rev_cagr3)], [c.pretax_margin != null ? "税引前利益率" : "営業利益率", pct(margin(c))],
     ["ROE", pct(c.roe)], ["自己資本比率", pct(c.equity_ratio)]];
-  const TABS = uni ? [...(ex ? [["ex", "事業とDX（原文）"]] : []), ["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
+  const TABS = uni ? [["auto", "ひと目で"], ...(ex ? [["ex", "事業とDX（原文）"]] : []), ["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
   if (!TABS.some(([k]) => k === coState.tab) || coState.id !== id) coState.tab = TABS[0][0];
   coState.id = id;
 
@@ -309,7 +315,7 @@ async function renderCompany(id) {
         <div class="co-meta"><span class="badge ${v.market}">${mkt(v.market)} ${esc(v.code)}</span>
           <span class="muted small">${esc(txt?.desc || v.segment || "")}${v.accounting ? `・${esc(v.accounting)}` : ""}</span></div>
         <h1>${esc(v.name)}</h1>
-        <p class="lead">${esc(ins?.one_liner || `${mkt(v.market)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}。`)}</p>
+        <p class="lead">${esc(ins?.one_liner || auto?.lead || `${mkt(v.market)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}。`)}</p>
         <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
       </div>
       <div class="kpis">${kpi.map(([l, x]) => `<div><span>${esc(l)}</span><b>${x}</b></div>`).join("")}</div>
@@ -335,6 +341,11 @@ async function renderCompany(id) {
       <h3>DX・デジタル・AI に触れた文</h3>${ex.dx?.length ? `<ul class="quotes">${ex.dx.map(q => `<li>${esc(q)}</li>`).join("")}</ul>`
         : '<p class="muted">年次報告書の本文に、DX・デジタル・AI などに触れた文は見つかりませんでした。</p>'}
       <p class="note">要約ではなく、${esc(ex.desc || "年次報告書")}の本文から機械的に抜き出した原文です${v.market === "us" ? "（英語のまま）" : ""}。<a href="${esc(ex.url)}" target="_blank" rel="noopener">原文を開く</a></p>`;
+    if (t === "auto") body.innerHTML = `<h2>ひと目でつかむ</h2>
+      ${ex?.business ? `<p>${esc(ex.business.split(/(?<=。)|(?<=\.)\s/)[0].slice(0, 220))}</p>` : ""}
+      <div class="facts">${auto.facts.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>
+      ${pointList(auto.points)}
+      <p class="note">決算の数字と年次報告書の本文から、決まった手順で自動で作った要点です（人や AI が読んでまとめたものではありません）。中央値は同じ国・同じ業種で売上100億円以上の会社。${val?.cap != null ? "時価総額は 株価 × 純利益 ÷ 1株利益 で求めた概算です。" : ""}${PRICES?.source ? `株価: ${esc(PRICES.source)}（${esc(PRICES.updated || "")}）。` : ""}</p>`;
     if (t === "sum") body.innerHTML = `<h2>ひと目でつかむ</h2>
       <div class="facts">${ins.facts.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>
       ${segChart(ins.segments, v.market)}${regionChart(ins.regions, v.market)}
@@ -441,6 +452,74 @@ function baseOptions(fmtTick, extra = {}) {
     },
     ...extra,
   };
+}
+
+// ================================================================ 自動の特徴（38社以外。数字と原文から機械的に作る）
+let PRICES;
+const loadPrices = async () => PRICES ??= (await getJSON("data/u/prices.json")) || { p: {} };
+// 株価から PER と時価総額（概算）。米国上場の外国企業は株価と決算の通貨が違うので出さない
+function valuation(v, P) {
+  const pr = P?.p?.[v.id]; if (!pr) return null;
+  const a = [...(v.annual || [])].reverse().find(r => r.eps != null && r.net_income != null);
+  const same = v.market === "jp" ? v.currency === "JPY" : v.currency === "USD";
+  if (!a || !same) return { price: pr[0], date: pr[1], cur: v.market === "jp" ? "JPY" : "USD" };
+  const shares = a.eps ? a.net_income / a.eps : null;
+  return { price: pr[0], date: pr[1], cur: v.currency, per: a.eps > 0 ? pr[0] / a.eps : null,
+    cap: shares > 0 ? pr[0] * shares : null };
+}
+const priceTxt = (x, cur) => cur === "JPY" ? Math.round(x).toLocaleString("ja-JP") + "円" : "$" + x.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const capTxt = (x, cur) => moneyU(x, cur);
+
+function autoCard(v, c, S, U, ex, P) {
+  const m = v.market, rows = (S?.companies || []).filter(x => x.market === m);
+  const ranked = rows.filter(x => x.revenue != null).sort((a, b) => yenSize(b) - yenSize(a));
+  const rank = ranked.findIndex(x => x.id === v.id) + 1;
+  const st = U?.stats?.[v.sector]?.[m] || {};
+  const facts = [], points = [];
+  const cmp = (x, md, fmt, hi, lo) => x == null || md == null ? "" : x >= md + 0.01 ? `${hi}（中央値 ${fmt(md)}）` : x <= md - 0.01 ? `${lo}（中央値 ${fmt(md)}）` : `業種の中ほど（中央値 ${fmt(md)}）`;
+  if (rank) facts.push({ label: "業種内の売上順位", value: `${rank}位`, note: `${mkt(m)}の${v.sector_name} ${ranked.length}社中` });
+  if (margin(c) != null) facts.push({ label: c.pretax_margin != null ? "税引前利益率" : "営業利益率", value: pct(margin(c)), note: cmp(margin(c), st.margin, pct, "業種の中で高い", "業種の中で低い") });
+  if (c.rev_cagr3 != null) facts.push({ label: "売上の伸び（3年平均）", value: signPct(c.rev_cagr3), note: cmp(c.rev_cagr3, st.growth, signPct, "業種より速い", "業種より遅い") });
+  if (c.roe != null) facts.push({ label: "ROE", value: pct(c.roe), note: cmp(c.roe, st.roe, pct, "業種の中で高い", "業種の中で低い") });
+  const val = valuation(v, P);
+  if (val?.per != null) facts.push({ label: "PER（概算）", value: val.per.toFixed(1) + "倍", note: `株価 ${priceTxt(val.price, val.cur)}（${val.date}）` });
+  if (val?.cap != null) facts.push({ label: "時価総額（概算）", value: capTxt(val.cap, val.cur), note: "株価 × 純利益 ÷ 1株利益" });
+  // 直近の流れ
+  const A = (v.annual || []).filter(r => r.revenue != null || r.net_income != null), a1 = A[A.length - 1], a0 = A[A.length - 2];
+  if (a1 && a0) {
+    const up = (x, y) => x != null && y != null ? (x >= y ? "増" : "減") : null;
+    const r = up(a1.revenue, a0.revenue), n = up(a1.net_income, a0.net_income);
+    const loss = a1.net_income != null && a1.net_income < 0;
+    const t = loss ? (a0.net_income < 0 ? "赤字が続いています" : "赤字に転落しました") : (a0.net_income != null && a0.net_income < 0 ? "黒字に戻りました" : null);
+    points.push({ title: "直近の決算", detail: `${a1.end.slice(0, 7)}期は${r ? r + "収" : ""}${n && !loss ? n + "益" : ""}${t ? "。純利益は" + t : ""}。売上 ${moneyU(a1.revenue, v.currency)}、純利益 ${moneyU(a1.net_income, v.currency)}。` });
+  }
+  // 連続増収
+  let k = 0; for (let i = A.length - 1; i > 0 && A[i].revenue != null && A[i - 1].revenue != null && A[i].revenue > A[i - 1].revenue; i--) k++;
+  if (k >= 3) points.push({ title: `${k}期連続の増収`, detail: `取れている${A.length}期のうち、直近${k}期続けて売上が増えています。` });
+  if (c.equity_ratio != null) points.push({ title: "財務の厚さ", detail: `自己資本比率 ${pct(c.equity_ratio)}。${c.equity_ratio >= 0.6 ? "借入に頼らない厚い財務です。" : c.equity_ratio < 0.2 && !U?.financial?.includes(v.sector) ? "自己資本が薄めです。" : ""}` });
+  if (c.latest_interim_yoy != null) points.push({ title: "直近の半期・四半期", detail: `${c.latest_interim_end || ""}までの${c.latest_interim_months || ""}か月の売上は前年同期比 ${signPct(c.latest_interim_yoy)}。` });
+  if (ex) points.push({ title: "DX・デジタル・AI", detail: ex.dx?.length ? `年次報告書の本文で ${ex.dx.length}${ex.dx.length >= 8 ? "文以上" : "文"}が DX・デジタル・AI などに触れています（「事業とDX（原文）」で読めます）。` : "年次報告書の本文に、DX・デジタル・AI などに触れた文は見つかりませんでした。" });
+  const lead = `${mkt(m)}の${v.sector_name}${rank ? `で売上${rank}位（${ranked.length}社中）` : ""}。` +
+    (margin(c) != null && st.margin != null ? (margin(c) >= st.margin + 0.01 ? "業種の中で稼ぐ力が強く、" : margin(c) <= st.margin - 0.01 ? "業種の中で利益率は低めで、" : "利益率は業種並みで、") : "") +
+    (c.rev_cagr3 != null ? (c.rev_cagr3 >= 0.1 ? "売上が年10%以上伸びています。" : c.rev_cagr3 < 0 ? "売上は減っています。" : "売上は緩やかに伸びています。") : "");
+  return { lead, facts, points, val };
+}
+
+// 業種の数字から見えること（自動）
+function sectorPoints(S, st, rows) {
+  const out = [], j = st.jp || {}, u = st.us || {};
+  const diff = (a, b, l, fm, hi) => a != null && b != null && Math.abs(a - b) >= 0.01 && out.push({ title: `${l}は${a > b ? "日本" : "米国"}が上`, detail: `中央値で日本 ${fm(a)}、米国 ${fm(b)}${hi ? "。" + hi : "。"}` });
+  diff(j.margin, u.margin, "稼ぐ力（税引前利益率）", pct);
+  diff(j.growth, u.growth, "売上の伸び（3年平均）", signPct);
+  diff(j.roe, u.roe, "ROE", pct);
+  for (const m of ["jp", "us"]) {
+    const r = rows.filter(c => c.market === m), loss = r.filter(c => c.margin != null && c.margin < 0).length;
+    const big = r.filter(c => c.revenue_y).sort((a, b) => b.revenue_y - a.revenue_y);
+    if (!r.length) continue;
+    const top3 = big.slice(0, 3), sum = big.reduce((t, c) => t + c.revenue_y, 0), share = sum ? top3.reduce((t, c) => t + c.revenue_y, 0) / sum : null;
+    out.push({ title: `${mkt(m)}の上位3社`, detail: `${top3.map(c => short(c.name)).join("、")}。${share != null && big.length > 5 ? `この3社で${mkt(m)}の業種全体の売上の${Math.round(share * 100)}%を占めます。` : ""}${loss ? `赤字の会社は${r.length}社中${loss}社。` : ""}` });
+  }
+  return out;
 }
 
 // ================================================================ 業界で比べる
@@ -584,6 +663,7 @@ async function renderSector(sec) {
     <nav class="crumb"><a href="#">← 入口</a><span>/ <a href="#all">全業種</a> /</span><span>${esc(S.name)}</span></nav>
     <section class="ind-hero"><h1>${esc(S.name)}</h1>
       <p class="lead">日本 ${by("jp").length}社・米国 ${by("us").length}社。直近の通期決算から。${fin ? "金融業は売上高の考え方が違うため、利益率は参考程度にご覧ください。" : ""}</p></section>
+    ${(() => { const ps = sectorPoints(S, st, rows); return ps.length ? `<section class="panel"><h2 class="h-sm">数字から見えること</h2><ul class="points">${ps.map(p => `<li><b>${esc(p.title)}</b><span>${esc(p.detail)}</span></li>`).join("")}</ul><p class="note">直近の通期決算から自動で作った要点です。中央値は売上100億円以上の会社。</p></section>` : ""; })()}
     <section class="cmp">${Object.entries(UNI_K).map(([k, [l, fm]]) => `<div class="panel"><span class="muted small">${l}の中央値（売上100億円以上 日本${st.jp?.nc ?? 0}社・米国${st.us?.nc ?? 0}社）</span>
       <div class="vs"><span class="jp">日本 <b>${fm(st.jp?.[k])}</b></span><span class="us">米国 <b>${fm(st.us?.[k])}</b></span></div></div>`).join("")}</section>
     <section class="panel">
