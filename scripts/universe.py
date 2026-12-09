@@ -41,6 +41,11 @@ SECTORS = {
     "7200": "その他金融業", "8050": "不動産業", "9050": "サービス業",
 }
 SECTOR_BY_NAME = {v: k for k, v in SECTORS.items()}
+# 規模をそろえるためだけの目安の為替（1単位あたりの円）。画面側 app.js の FX と同じ値
+FX_JPY = {"JPY": 1, "USD": 150, "EUR": 162, "GBP": 190, "CHF": 170, "CAD": 108, "AUD": 98, "NZD": 89, "TWD": 4.7,
+          "CNY": 21, "HKD": 19, "KRW": 0.108, "INR": 1.75, "SGD": 112, "BRL": 27, "MXN": 8, "ARS": 0.15, "CLP": 0.16,
+          "COP": 0.037, "PEN": 40, "ZAR": 8.2, "ILS": 40, "SEK": 14, "NOK": 14, "DKK": 21.7, "PLN": 38, "TRY": 3.8,
+          "IDR": 0.0093, "PHP": 2.6, "THB": 4.3, "MYR": 34, "RUB": 1.6}
 FINANCIAL = {"7050", "7100", "7150", "7200"}  # 売上高の考え方が違う業種
 
 # 米国 SIC → 東証33業種。上から順に最初に当てはまったものを使う（範囲は両端を含む）
@@ -148,12 +153,12 @@ def us_list(st: dict) -> list[dict]:
     t0 = time.time()
     for i, (cik, r) in enumerate(by_cik.items()):
         info = sic_cache.get(str(cik))
-        if info is None:
+        if info is None or "f40" not in info:
             try:
                 sub = F.sec_json(f"https://data.sec.gov/submissions/CIK{cik:010d}.json")
                 forms = sub.get("filings", {}).get("recent", {}).get("form", [])
                 info = {"sic": sub.get("sic"), "fye": sub.get("fiscalYearEnd"),
-                        "k": "10-K" in forms, "f": "20-F" in forms}
+                        "k": "10-K" in forms, "f": "20-F" in forms, "f40": "40-F" in forms}
             except Exception as e:
                 log(f"[名簿] CIK {cik} 失敗: {e}")
                 continue
@@ -161,8 +166,8 @@ def us_list(st: dict) -> list[dict]:
         if i % 500 == 0:
             log(f"[名簿] 米国 {i}/{len(by_cik)} 社 ({time.time() - t0:.0f}秒)")
         sec = sic_sector(info.get("sic"))
-        if not sec or not info.get("k"):
-            continue  # 年次報告書（10-K）を出していない会社（外国企業・ファンド等）は対象外
+        if not sec or not (info.get("k") or info.get("f") or info.get("f40")):
+            continue  # 年次報告書（10-K・20-F・40-F）を出していない会社（ファンド等）は対象外
         out.append({"id": f"US_{r['ticker'].upper().replace('-', '.')}", "market": "us", "ticker": r["ticker"].upper(),
                     "cik": cik, "name": r["name"], "sector": sec, "sic": info.get("sic"), "exchange": r["exchange"]})
     log(f"[名簿] 米国 {len(out)} 社（候補 {len(by_cik)}）")
@@ -242,6 +247,12 @@ def step_jp(minutes: float, backfill_days: int):
     st["jp_scanned_until"] = (today - dt.timedelta(days=1)).isoformat()
     save_state(st)
 
+    # 本文の抜き出しを始めた（版を上げた）ときは、有報を全部読み直す
+    if st.get("jp_text_v") != TEXT_V:
+        for slot in docs.values():
+            if "120" in slot:
+                slot["120"]["done"] = False
+        st["jp_text_v"] = TEXT_V
     # 有報を先に（5年分の数字が入っている）、そのあと半期報告書
     todo = [(code, t) for t in ("120", "160") for code, slot in docs.items() if t in slot and not slot[t]["done"]]
     log(f"[EDINET] 未処理 {len(todo)} 件")
@@ -256,7 +267,7 @@ def step_jp(minutes: float, backfill_days: int):
             continue
         try:
             rows = F.edinet_csv_rows(meta["doc"])
-            out, _texts, dei = F.jp_parse_doc(rows, t)
+            out, texts, dei = F.jp_parse_doc(rows, t)
         except Exception as e:
             log(f"[EDINET] {code} {meta['doc']} 失敗: {e}")
             meta["fail"] = meta.get("fail", 0) + 1
@@ -272,6 +283,11 @@ def step_jp(minutes: float, backfill_days: int):
         add_src(store, {"doc": meta["doc"], "desc": meta.get("desc"), "filed": filed,
                         "url": f"https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?{meta['doc']}"})
         F.write_json(p, store, compact=True)
+        if texts:
+            write_excerpt(c["id"], texts.get("business", ""),
+                          [texts.get(k, "") for k in ("policy", "mdna", "rnd", "sustainability", "business")],
+                          {"doc": meta["doc"], "filed": filed, "desc": meta.get("desc"),
+                           "url": f"https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?{meta['doc']}"}, "jp")
         meta["done"] = True
         done += 1
         if done % 100 == 0:
@@ -280,6 +296,107 @@ def step_jp(minutes: float, backfill_days: int):
         time.sleep(0.3)
     save_state(st)
     log(f"[EDINET] 今回 {done} 件")
+
+
+# ============================================================== 本文の抜き出し（要約ではなく原文の一部）
+# data/u/text/<id>.json = {"business": 事業の説明の冒頭, "dx": [DX・デジタル・AIに触れた文], "doc", "filed", "desc", "url"}
+
+TEXT_V = 1
+DX_JP = re.compile(r"DX|ＤＸ|デジタル|生成AI|生成ＡＩ|AI|ＡＩ|人工知能|IoT|ＩｏＴ|ロボット|自動化|データ活用|クラウド|BIM|ＢＩＭ")
+DX_EN = re.compile(r"\bdigital|artificial intelligence|\bAI\b|machine learning|automation|generative|data analytics|"
+                   r"cloud-based|digitiz|digitaliz|robotic", re.I)
+
+
+def _sentences(text: str, market: str) -> list[str]:
+    text = re.sub(r"\s+", " ", text)
+    text = re.sub(r"\d+ Table of Contents", " ", text)  # 10-K のページ区切り
+    parts = re.split(r"(?<=。)" if market == "jp" else r"(?<=[.!?])\s+(?=[A-Z])", text)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def _head(text: str, market: str, limit: int = 700) -> str:
+    """事業の説明の冒頭。見出しや注記を飛ばし、文の切れ目で止める。"""
+    out = ""
+    text = re.sub(r"^\s*[\d０-９]*\s*【[^】]*】", "", text)  # 見出し「３ 【事業の内容】」
+    text = re.sub(r"(?i)^\s*(part i\s*)?item\s*(1|4)\.?\s*(business|information on the company)\s*", "", text)
+    for sent in _sentences(text, market):
+        if len(out) + len(sent) > limit and out:
+            break
+        out += sent + ("" if market == "jp" else " ")
+    return out.strip()[:limit + 200]
+
+
+def write_excerpt(cid: str, business: str, sources: list[str], meta: dict, market: str):
+    rx = DX_JP if market == "jp" else DX_EN
+    seen, dx = set(), []
+    for text in sources:
+        for sent in _sentences(text or "", market):
+            # 景気の話（「世界経済は…AI投資が…」）は会社の取り組みではないので除く
+            if not (25 <= len(sent) <= 320) or not rx.search(sent) or re.search(r"世界経済|景気|economy|economic conditions", sent):
+                continue
+            key = sent[:40]
+            if key in seen:
+                continue
+            seen.add(key)
+            dx.append(sent)
+            if len(dx) >= 8:
+                break
+        if len(dx) >= 8:
+            break
+    F.write_json(U / "text" / f"{cid}.json", {**meta, "business": _head(business or "", market), "dx": dx}, compact=True)
+
+
+def step_ustext(minutes: float):
+    """米国: 各社の最新の年次報告書（10-K・20-F）の本文から、事業の説明の冒頭とDXに触れた文を抜き出す。"""
+    deadline = time.time() + minutes * 60
+    comp = F.read_json(U / "companies.json", None)
+    st = load_state()
+    seen = st.setdefault("us_text", {})
+    n = 0
+    for c in comp["companies"]:
+        if c["market"] != "us" or not (U / "view" / f"{c['id']}.json").exists():
+            continue
+        if time.time() > deadline:
+            log("[SEC本文] 時間切れ。続きは次回")
+            break
+        try:
+            sub = F.sec_json(f"https://data.sec.gov/submissions/CIK{c['cik']:010d}.json")
+            rec = sub["filings"]["recent"]
+            i = next((i for i, f in enumerate(rec["form"]) if f in ("10-K", "20-F")), None)
+            if i is None:
+                continue
+            accn = rec["accessionNumber"][i]
+            if seen.get(c["id"]) == f"{accn}:{TEXT_V}":
+                continue
+            url = f"https://www.sec.gov/Archives/edgar/data/{c['cik']}/{accn.replace('-', '')}/{rec['primaryDocument'][i]}"
+            raw = F.http_get(url, F.sec_headers(), timeout=120).decode("utf-8", errors="replace")
+            time.sleep(0.15)
+            text = F.html_to_text(raw)
+            if rec["form"][i] == "20-F":
+                secs = {"business": _longest(text, r"item\s*4\.?\s*information\s+on\s+the\s+company", r"item\s*4a\.?|item\s*5\.?\s*operating"),
+                        "mdna": _longest(text, r"item\s*5\.?\s*operating\s+and\s+financial", r"item\s*6\.?\s*directors")}
+            else:
+                secs = F._10k_sections(text)
+            write_excerpt(c["id"], secs.get("business", ""), [secs.get("business", ""), secs.get("mdna", "")],
+                          {"doc": accn, "filed": rec["filingDate"][i], "desc": f"{rec['form'][i]}（期末 {rec['reportDate'][i]}）", "url": url}, "us")
+            seen[c["id"]] = f"{accn}:{TEXT_V}"
+            n += 1
+            if n % 200 == 0:
+                log(f"[SEC本文] {n} 社")
+                save_state(st)
+        except Exception as e:
+            log(f"[SEC本文] {c['ticker']} 失敗: {e}")
+    save_state(st)
+    log(f"[SEC本文] 今回 {n} 社")
+
+
+def _longest(text, start, end):
+    best = ""
+    for m in re.finditer(start, text, re.I):
+        n = re.compile(end, re.I).search(text, m.end())
+        if n and n.start() - m.start() > len(best):
+            best = text[m.start():n.start()]
+    return best.strip()[:F.TEXT_LIMIT]
 
 
 # ============================================================== 米国
@@ -309,16 +426,19 @@ def step_us():
                 c = want[int(m.group(1))]
                 try:
                     cf = json.loads(z.read(name))
-                    facts, _ = F.us_facts(cf)
+                    facts, extra = F.us_facts(cf)
                 except Exception as e:
                     log(f"[SEC] {c['ticker']} 失敗: {e}")
                     continue
                 store = {"facts": {k: {"_f": max((v["filed"] for v in ms.values()), default=""),
                                        **{mm: v["v"] for mm, v in ms.items()}} for k, ms in facts.items()},
-                         "name_en": cf.get("entityName"), "accounting": "US GAAP", "src": []}
+                         "name_en": cf.get("entityName"), "currency": extra["currency"],
+                         "accounting": "IFRS" if extra["ifrs"] else "US GAAP", "src": []}
+                if extra["currency"] == "JPY":
+                    continue  # 日本企業の米国上場分（トヨタ・ソニー等）は日本側のデータを使う
                 latest = max(((v["filed"], v["src"]) for ms in facts.values() for v in ms.values()), default=None)
                 if latest:
-                    store["src"] = [{"doc": latest[1], "filed": latest[0], "desc": "SEC XBRL（10-K・10-Q）",
+                    store["src"] = [{"doc": latest[1], "filed": latest[0], "desc": "SEC XBRL（10-K・10-Q・20-F・40-F）",
                                      "url": f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={c['cik']}&type=10-K"}]
                 F.write_json(U / "co" / f"{c['id']}.json", store, compact=True)
                 n += 1
@@ -348,6 +468,26 @@ def _med(xs):
     return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
 
 
+def _bank_revenue(facts: dict) -> dict:
+    """銀行・保険の有報では「経常収益」（売上にあたる）が OrdinaryIncome という要素名で出るため、
+    経常利益の欄に入ってしまう。売上がどの期にも無く、その値が利益よりずっと大きい会社は、全期を売上として扱う。"""
+    if any(ms.get("revenue") is not None for ms in facts.values()):
+        return facts
+    def big(ms):
+        oi = ms.get("ordinary_income")
+        ref = ms.get("pretax_income") if ms.get("pretax_income") is not None else ms.get("net_income")
+        return oi is not None and ref is not None and oi > 1.5 * abs(ref)
+    if not any(big(ms) for ms in facts.values()):
+        return facts
+    out = {}
+    for k, ms in facts.items():
+        ms = dict(ms)
+        if ms.get("ordinary_income") is not None:
+            ms["revenue"] = ms.pop("ordinary_income")
+        out[k] = ms
+    return out
+
+
 def step_views():
     """data/u/view/<id>.json（会社ごと）と data/u/sector/<業種>.json（業種ごとの一覧）、data/u/index.json（検索用）を作る。"""
     comp = F.read_json(U / "companies.json", None)
@@ -359,13 +499,16 @@ def step_views():
         store = F.read_json(U / "co" / f"{c['id']}.json", None)
         if not store:
             continue
-        annual, interim = F.rows_from_facts(store.get("facts", {}), c["market"])
+        facts = store.get("facts", {})
+        if c["market"] == "jp":
+            facts = _bank_revenue(facts)
+        annual, interim = F.rows_from_facts(facts, c["market"])
         if not annual:
             continue
         view = {"id": c["id"], "name": c["name"], "name_en": store.get("name_en"), "market": c["market"],
                 "code": c.get("code") or c.get("ticker"), "sector": c["sector"], "sector_name": SECTORS[c["sector"]],
                 "segment": c.get("segment") or c.get("exchange"),
-                "currency": "JPY" if c["market"] == "jp" else "USD", "accounting": store.get("accounting"),
+                "currency": "JPY" if c["market"] == "jp" else store.get("currency") or "USD", "accounting": store.get("accounting"),
                 "annual": annual, "interim": interim,
                 "sources": [{"type": "", "desc": s.get("desc"), "filed": s.get("filed"), "url": s.get("url")} for s in store.get("src", [])]}
         view["interim"] = view["interim"][-8:]
@@ -381,7 +524,7 @@ def step_views():
         for m in ("jp", "us"):
             # 米国は赤字の小さな新興企業が多く中央値が下がるので、売上100億円（米国は1ドル150円換算）以上の会社で比べる
             allm = [r for r in rows if r["market"] == m]
-            rs = [r for r in allm if (r.get("revenue") or 0) * (1 if m == "jp" else 150) >= 1e10]
+            rs = [r for r in allm if (r.get("revenue") or 0) * FX_JPY.get(r.get("currency"), 0) >= 1e10]
             st[m] = {"n": len(allm), "nc": len(rs), "margin": _med([r.get("pretax_margin", r.get("op_margin")) for r in rs]),
                      "growth": _med([r.get("rev_cagr3") for r in rs]), "roe": _med([r.get("roe") for r in rs])}
         stats[sec] = _round(st)
@@ -393,7 +536,7 @@ def step_views():
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["list", "jp", "us", "views", "all"])
+    ap.add_argument("step", choices=["list", "jp", "us", "ustext", "views", "all"])
     ap.add_argument("--minutes", type=float, default=float(os.environ.get("MINUTES") or 240))
     ap.add_argument("--backfill-days", type=int, default=400)
     a = ap.parse_args(argv)
@@ -405,6 +548,8 @@ def main(argv=None):
             step_us()
         if a.step in ("jp", "all"):
             step_jp(a.minutes - (time.time() - t0) / 60, a.backfill_days)
+        if a.step in ("ustext", "all"):
+            step_ustext(a.minutes - (time.time() - t0) / 60)
     finally:
         if a.step != "list":
             step_views()

@@ -424,6 +424,23 @@ US_CONCEPTS = {
                   "NetCashProvidedByUsedInFinancingActivitiesContinuingOperations"], "D"),
     "capex": (["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"], "D"),
 }
+# 米国に上場する外国企業（20-F・40-F）は国際会計基準（IFRS）の要素名で出すことが多い
+IFRS_CONCEPTS = {
+    "revenue": (["Revenue", "RevenueFromContractsWithCustomers", "RevenueFromSaleOfGoods"], "D"),
+    "operating_income": (["ProfitLossFromOperatingActivities"], "D"),
+    "pretax_income": (["ProfitLossBeforeTax"], "D"),
+    "net_income": (["ProfitLossAttributableToOwnersOfParent", "ProfitLoss"], "D"),
+    "eps": (["BasicEarningsLossPerShare", "DilutedEarningsLossPerShare"], "D"),
+    "equity": (["EquityAttributableToOwnersOfParent", "Equity"], "I"),
+    "total_assets": (["Assets"], "I"),
+    "cash": (["CashAndCashEquivalents"], "I"),
+    "ocf": (["CashFlowsFromUsedInOperatingActivities"], "D"),
+    "icf": (["CashFlowsFromUsedInInvestingActivities"], "D"),
+    "fcf_ffcf": (["CashFlowsFromUsedInFinancingActivities"], "D"),
+    "capex": (["PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",
+               "PurchaseOfPropertyPlantAndEquipment"], "D"),
+}
+ANNUAL_FORMS = ("10-K", "20-F", "40-F")
 CUMULATIVE_CF = {"ocf", "icf", "fcf_ffcf", "capex"}  # 10-Q では期首からの累計で開示される
 
 
@@ -431,23 +448,38 @@ def _days(x):
     return (dt.date.fromisoformat(x["end"]) - dt.date.fromisoformat(x["start"])).days
 
 
+def _currency(tax: dict) -> str:
+    """報告に使っている通貨（売上・総資産の単位で一番多いもの）。"""
+    cnt: dict[str, int] = {}
+    for tag in ("Revenues", "Revenue", "RevenueFromContractWithCustomerExcludingAssessedTax",
+                "RevenueFromContractsWithCustomers", "Assets"):
+        for u, arr in tax.get(tag, {}).get("units", {}).items():
+            if re.fullmatch(r"[A-Z]{3}", u):
+                cnt[u] = cnt.get(u, 0) + len(arr)
+    return max(cnt, key=cnt.get) if cnt else "USD"
+
+
 def us_facts(cf: dict) -> tuple[dict, dict]:
-    gaap = cf.get("facts", {}).get("us-gaap", {})
+    allf = cf.get("facts", {})
+    gaap, ifrs = allf.get("us-gaap", {}), allf.get("ifrs-full", {})
+    use_ifrs = len(ifrs) > len(gaap)
+    gaap, concepts = (ifrs, IFRS_CONCEPTS) if use_ifrs else (gaap, US_CONCEPTS)
+    ccy = _currency(gaap)
     facts: dict = {}
     fy_ends: set[str] = set()
     def last_end(tag):
         units = gaap.get(tag, {}).get("units", {})
         return max((x["end"] for arr in units.values() for x in arr
-                    if str(x.get("form", "")).startswith("10-K")), default="")
-    for metric, (tags, kind) in US_CONCEPTS.items():
+                    if str(x.get("form", "")).startswith(ANNUAL_FORMS)), default="")
+    for metric, (tags, kind) in concepts.items():
         # 途中でタグを乗り換える企業があるので、最近まで使われているタグを優先
         order = sorted(tags, key=lambda t: (last_end(t)[:4], -tags.index(t)), reverse=True)
         for tag in order:
             units = gaap.get(tag, {}).get("units", {})
-            arr = units.get("USD") or units.get("USD/shares") or next(iter(units.values()), [])
+            arr = units.get(ccy) or units.get(ccy + "/shares") or next(iter(units.values()), [])
             for x in arr:
                 form = str(x.get("form", ""))
-                if not form.startswith(("10-K", "10-Q")):
+                if not form.startswith(("10-K", "10-Q", "20-F", "40-F")):
                     continue
                 filed, src, end = x.get("filed", ""), x.get("accn", ""), x["end"]
                 if kind == "I":
@@ -457,7 +489,7 @@ def us_facts(cf: dict) -> tuple[dict, dict]:
                         continue
                     d = _days(x)
                     if 330 <= d <= 400:
-                        if not form.startswith("10-K"):
+                        if not form.startswith(ANNUAL_FORMS):
                             continue  # 10-Q に紛れ込む通期値（誤タグが多い）は使わない
                         key = f"FY:{end}"
                         fy_ends.add(end)
@@ -482,7 +514,7 @@ def us_facts(cf: dict) -> tuple[dict, dict]:
     for k in facts:
         for m in facts[k]:
             facts[k][m].pop("tag", None)
-    return facts, {"fy_ends": sorted(fy_ends)}
+    return facts, {"fy_ends": sorted(fy_ends), "currency": ccy, "ifrs": use_ifrs}
 
 
 def _10k_sections(text: str) -> dict:

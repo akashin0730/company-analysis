@@ -17,15 +17,19 @@ const pct = v => v == null || !isFinite(v) ? "—" : (v * 100).toFixed(1) + "%";
 const signPct = v => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : "") + (v * 100).toFixed(1) + "%";
 const cls = v => v == null ? "" : v > 0 ? "pos" : v < 0 ? "neg" : "";
 const scale = cur => cur === "JPY" ? 1e8 : 1e6;
-const unitName = cur => cur === "JPY" ? "億円" : "百万USD";
+const unitName = cur => cur === "JPY" ? "億円" : "百万" + (cur || "USD");
 const money = (v, cur) => v == null ? "—" : Math.round(v / scale(cur)).toLocaleString("ja-JP");
-const moneyU = (v, cur) => v == null ? "—" : cur === "JPY" ? bigYen(v) : "$" + money(v, cur) + "M";
+const moneyU = (v, cur) => v == null ? "—" : cur === "JPY" ? bigYen(v) : cur === "USD" || !cur ? "$" + money(v, cur) + "M" : money(v, cur) + "百万" + cur;
 const bigYen = v => { const oku = Math.round(v / 1e8); return oku >= 10000 ? `${Math.floor(oku / 10000)}兆${(oku % 10000).toLocaleString("ja-JP")}億円` : `${oku.toLocaleString("ja-JP")}億円`; };
 const num = (v, d = 2) => v == null ? "—" : v.toLocaleString("ja-JP", { maximumFractionDigits: d });
 const ym = s => s ? s.slice(0, 7) : "—";
 const mkt = m => m === "jp" ? "日本" : "米国";
 const USDJPY = 150; // 円の大きさをそろえるためだけに使う目安
-const yenSize = c => c.revenue == null ? null : c.currency === "JPY" ? c.revenue : c.revenue * USDJPY;
+// 規模をそろえるためだけの目安の為替（1単位あたりの円）。scripts/universe.py の FX_JPY と同じ値
+const FX = { JPY: 1, USD: USDJPY, EUR: 162, GBP: 190, CHF: 170, CAD: 108, AUD: 98, NZD: 89, TWD: 4.7, CNY: 21, HKD: 19, KRW: 0.108,
+  INR: 1.75, SGD: 112, BRL: 27, MXN: 8, ARS: 0.15, CLP: 0.16, COP: 0.037, PEN: 40, ZAR: 8.2, ILS: 40, SEK: 14, NOK: 14, DKK: 21.7,
+  PLN: 38, TRY: 3.8, IDR: 0.0093, PHP: 2.6, THB: 4.3, MYR: 34, RUB: 1.6 };
+const yenSize = c => c.revenue == null ? null : c.revenue * (FX[c.currency] ?? USDJPY);
 const margin = c => c.pretax_margin ?? c.op_margin;
 const median = a => { const s = a.filter(x => x != null).sort((x, y) => x - y); const n = s.length; return !n ? null : n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 
@@ -263,6 +267,7 @@ async function renderCompany(id) {
     getJSON(`data/text/${encodeURIComponent(id)}.json`), getJSON(`data/insight/${encodeURIComponent(id)}.json`)]);
   // 詳しく見る38社以外は、全業種のデータ（数字だけ）で表示する
   const uni = !v && !!(v = await getJSON(`data/u/view/${encodeURIComponent(id)}.json`));
+  const ex = uni ? await getJSON(`data/u/text/${encodeURIComponent(id)}.json`) : null;
   if (!v) { $("#app").innerHTML = '<p>この企業のデータはまだありません。 <a href="#">入口へ戻る</a></p>'; return; }
   document.title = `${v.name} | 企業分析`;
   let c = INDEX.companies.find(x => x.id === id), peerRows = INDEX.companies.filter(x => x.sector === v.sector);
@@ -285,7 +290,7 @@ async function renderCompany(id) {
     c.roe != null && `ROE ${pct(c.roe)}`].filter(Boolean);
   const kpi = [["売上の伸び（3年平均）", signPct(c.rev_cagr3)], [c.pretax_margin != null ? "税引前利益率" : "営業利益率", pct(margin(c))],
     ["ROE", pct(c.roe)], ["自己資本比率", pct(c.equity_ratio)]];
-  const TABS = uni ? [["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
+  const TABS = uni ? [...(ex ? [["ex", "事業とDX（原文）"]] : []), ["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
   if (!TABS.some(([k]) => k === coState.tab) || coState.id !== id) coState.tab = TABS[0][0];
   coState.id = id;
 
@@ -318,6 +323,10 @@ async function renderCompany(id) {
     clearCharts();
     $$("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === coState.tab));
     const t = coState.tab;
+    if (t === "ex") body.innerHTML = `<h2>事業の内容</h2><p>${esc(ex.business || "—")}</p>
+      <h3>DX・デジタル・AI に触れた文</h3>${ex.dx?.length ? `<ul class="quotes">${ex.dx.map(q => `<li>${esc(q)}</li>`).join("")}</ul>`
+        : '<p class="muted">年次報告書の本文に、DX・デジタル・AI などに触れた文は見つかりませんでした。</p>'}
+      <p class="note">要約ではなく、${esc(ex.desc || "年次報告書")}の本文から機械的に抜き出した原文です${v.market === "us" ? "（英語のまま）" : ""}。<a href="${esc(ex.url)}" target="_blank" rel="noopener">原文を開く</a></p>`;
     if (t === "sum") body.innerHTML = `<h2>ひと目でつかむ</h2>
       <div class="facts">${ins.facts.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>
       ${segChart(ins.segments, v.market)}${regionChart(ins.regions, v.market)}
@@ -514,12 +523,12 @@ async function renderAll() {
   $("#app").innerHTML = `
     <nav class="crumb"><a href="#">← 入口</a><span>/ 全業種</span></nav>
     <section class="ind-hero"><h1>33業種を、日米で並べる。</h1>
-      <p class="lead">日本 ${nj.toLocaleString("ja-JP")}社・米国 ${nu.toLocaleString("ja-JP")}社の直近の通期決算から、業種ごとの「真ん中の会社」を比べます。比べるのは売上100億円以上（米国は1ドル150円で換算）の会社です。業種名を押すと、その業種の全社が見られます。</p></section>
+      <p class="lead">日本 ${nj.toLocaleString("ja-JP")}社・米国 ${nu.toLocaleString("ja-JP")}社の直近の通期決算から、業種ごとの「真ん中の会社」を比べます。比べるのは売上100億円以上（外貨は目安の為替で円に換算）の会社です。米国に上場する外国企業は「米国」に含めています。業種名を押すと、その業種の全社が見られます。</p></section>
     <section class="panel">
       <div class="panel-head"><div><h2>業種ごとの中央値</h2><p class="muted"><i class="dot jp"></i>日本 <i class="dot us"></i>米国。線が長いほど日米の差が大きい。</p></div>
         <div class="chips">${Object.entries(UNI_K).map(([k, [l]]) => `<button type="button" class="chip" data-uk="${k}" aria-pressed="${uniState.k === k}">${l.replace(/（.*）/, "")}</button>`).join("")}</div></div>
       <div id="dumb"></div>
-      <p class="note">※ 銀行・証券・保険・その他金融は売上高の考え方が違うため、利益率は参考程度に（日本の銀行は売上高にあたる数字を取れていません）。点が端にある業種は、軸の範囲の外の値です（右の数字が実際の値）。3社未満の業種は中央値を出していません。米国は SEC の業種コード（SIC）を東証33業種に読み替えています。</p>
+      <p class="note">※ 銀行・証券・保険・その他金融は売上高の考え方が違うため、利益率は参考程度に（銀行・保険の売上は「経常収益」です）。点が端にある業種は、軸の範囲の外の値です（右の数字が実際の値）。3社未満の業種は中央値を出していません。米国は SEC の業種コード（SIC）を東証33業種に読み替えています。</p>
     </section>`;
   const draw = () => {
     const [label, fm] = UNI_K[uniState.k];
