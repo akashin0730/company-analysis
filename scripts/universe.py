@@ -302,7 +302,7 @@ def step_jp(minutes: float, backfill_days: int):
 # data/u/text/<id>.json = {"business": 事業の説明の冒頭, "dx": [DX・デジタル・AIに触れた文], "doc", "filed", "desc", "url"}
 
 TEXT_V = 1
-US_TEXT_V = 2  # 米国の抜き出しを変えたら上げる（2: 本文中の参照を見出しと取り違えない）
+US_TEXT_V = 3  # 米国の抜き出しを変えたら上げる（2: 本文中の参照を見出しと取り違えない、3: 「—B. Business Overview」のような参照も除く）
 DX_JP = re.compile(r"DX|ＤＸ|デジタル|生成AI|生成ＡＩ|AI|ＡＩ|人工知能|IoT|ＩｏＴ|ロボット|自動化|データ活用|クラウド|BIM|ＢＩＭ")
 DX_EN = re.compile(r"\bdigital|artificial intelligence|\bAI\b|machine learning|automation|generative|data analytics|"
                    r"cloud-based|digitiz|digitaliz|robotic", re.I)

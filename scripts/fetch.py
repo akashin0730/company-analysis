@@ -518,7 +518,7 @@ def us_facts(cf: dict) -> tuple[dict, dict]:
 
 
 # 本文中の参照（"see Item 1. Business in Part I of this report"）を見出しと取り違えないための目印
-_XREF = re.compile(r"""\s*(?:[a-z,;:)\]"'”’]|(?:in|of|and|or|under|as|to|for|herein)\b)""")
+_XREF = re.compile(r"""\s*(?:[a-z,;:)\]\u2014\u2013\-"'”’]|(?:in|of|and|or|under|as|to|for|herein)\b)""")
 
 
 def longest_section(text: str, start: str, end: str) -> str:
