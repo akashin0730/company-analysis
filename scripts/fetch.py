@@ -242,7 +242,7 @@ JP_TEXT = {
     "rnd": "jpcrp_cor:ResearchAndDevelopmentActivitiesTextBlock",
 }
 CTX_RE = re.compile(r"^(Current|Prior(\d+))?(Year|YTD|Quarter|Interim|AccumulatedQ\d)?(Duration|Instant)$")
-PARSER_VERSION = 3  # 解析ロジックを変えたら上げる → 次回実行で既存書類を読み直す
+PARSER_VERSION = 4  # 解析ロジックを変えたら上げる → 次回実行で既存書類を読み直す
 US_PARSER_VERSION = 4  # 米国側の解析を変えたら上げる → 全社取り直す
 
 
@@ -517,19 +517,30 @@ def us_facts(cf: dict) -> tuple[dict, dict]:
     return facts, {"fy_ends": sorted(fy_ends), "currency": ccy, "ifrs": use_ifrs}
 
 
+# 本文中の参照（"see Item 1. Business in Part I of this report"）を見出しと取り違えないための目印
+_XREF = re.compile(r"""\s*(?:[a-z,;:)\]"'”’]|(?:in|of|and|or|under|as|to|for|herein)\b)""")
+
+
+def longest_section(text: str, start: str, end: str) -> str:
+    """見出し start から次の end までのうち最も長い範囲。本文中の参照から始まる範囲は除く。"""
+    best = ""
+    end_rx = re.compile(end, re.I)
+    for m in re.finditer(start, text, re.I):
+        if _XREF.match(text, m.end()):
+            continue
+        n = end_rx.search(text, m.end())
+        if n and n.start() - m.start() > len(best):
+            best = text[m.start():n.start()]
+    return best.strip()[:TEXT_LIMIT]
+
+
 def _10k_sections(text: str) -> dict:
-    def longest(start, end):
-        best = ""
-        for m in re.finditer(start, text, re.I):
-            n = re.compile(end, re.I).search(text, m.end())
-            if n and n.start() - m.start() > len(best):
-                best = text[m.start():n.start()]
-        return best.strip()[:TEXT_LIMIT]
-    return {"business": longest(r"item\s*1\.?\s*business", r"item\s*1a\.?\s*risk\s+factors"),
-            "risks": longest(r"item\s*1a\.?\s*risk\s+factors",
-                             r"item\s*1b\.?\s*unresolved|item\s*1c\.?\s*cybersecurity|item\s*2\.?\s*properties"),
-            "mdna": longest(r"item\s*7\.?\s*management.s\s+discussion",
-                            r"item\s*7a\.?\s*quantitative|item\s*8\.?\s*financial\s+statements")}
+    return {"business": longest_section(text, r"items?\s*1\.?\s*(?:(?:and|&)\s*2\.?\s*)?business(?:\s*(?:and|&)\s*properties)?",
+                                        r"item\s*1a\.?\s*risk\s+factors"),
+            "risks": longest_section(text, r"item\s*1a\.?\s*risk\s+factors",
+                                     r"item\s*1b\.?\s*unresolved|item\s*1c\.?\s*cybersecurity|item\s*2\.?\s*properties"),
+            "mdna": longest_section(text, r"item\s*7\.?\s*management.s\s+discussion",
+                                    r"item\s*7a\.?\s*quantitative|item\s*8\.?\s*financial\s+statements")}
 
 
 def run_us(watch: list[dict], state: dict):

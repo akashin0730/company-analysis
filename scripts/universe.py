@@ -302,6 +302,7 @@ def step_jp(minutes: float, backfill_days: int):
 # data/u/text/<id>.json = {"business": 事業の説明の冒頭, "dx": [DX・デジタル・AIに触れた文], "doc", "filed", "desc", "url"}
 
 TEXT_V = 1
+US_TEXT_V = 2  # 米国の抜き出しを変えたら上げる（2: 本文中の参照を見出しと取り違えない）
 DX_JP = re.compile(r"DX|ＤＸ|デジタル|生成AI|生成ＡＩ|AI|ＡＩ|人工知能|IoT|ＩｏＴ|ロボット|自動化|データ活用|クラウド|BIM|ＢＩＭ")
 DX_EN = re.compile(r"\bdigital|artificial intelligence|\bAI\b|machine learning|automation|generative|data analytics|"
                    r"cloud-based|digitiz|digitaliz|robotic", re.I)
@@ -318,7 +319,7 @@ def _head(text: str, market: str, limit: int = 700) -> str:
     """事業の説明の冒頭。見出しや注記を飛ばし、文の切れ目で止める。"""
     out = ""
     text = re.sub(r"^\s*[\d０-９]*\s*【[^】]*】", "", text)  # 見出し「３ 【事業の内容】」
-    text = re.sub(r"(?i)^\s*(part i\s*)?item\s*(1|4)\.?\s*(business|information on the company)\s*", "", text)
+    text = re.sub(r"(?i)^\s*(part i\s*)?items?\s*(1|4)\.?\s*((and|&)\s*2\.?\s*)?(business(\s*(and|&)\s*properties)?|information on the company)\s*", "", text)
     for sent in _sentences(text, market):
         if len(out) + len(sent) > limit and out:
             break
@@ -366,7 +367,7 @@ def step_ustext(minutes: float):
             if i is None:
                 continue
             accn = rec["accessionNumber"][i]
-            if seen.get(c["id"]) == f"{accn}:{TEXT_V}":
+            if seen.get(c["id"]) == f"{accn}:{US_TEXT_V}":
                 continue
             url = f"https://www.sec.gov/Archives/edgar/data/{c['cik']}/{accn.replace('-', '')}/{rec['primaryDocument'][i]}"
             raw = F.http_get(url, F.sec_headers(), timeout=120).decode("utf-8", errors="replace")
@@ -379,7 +380,7 @@ def step_ustext(minutes: float):
                 secs = F._10k_sections(text)
             write_excerpt(c["id"], secs.get("business", ""), [secs.get("business", ""), secs.get("mdna", "")],
                           {"doc": accn, "filed": rec["filingDate"][i], "desc": f"{rec['form'][i]}（期末 {rec['reportDate'][i]}）", "url": url}, "us")
-            seen[c["id"]] = f"{accn}:{TEXT_V}"
+            seen[c["id"]] = f"{accn}:{US_TEXT_V}"
             n += 1
             if n % 200 == 0:
                 log(f"[SEC本文] {n} 社")
@@ -391,12 +392,7 @@ def step_ustext(minutes: float):
 
 
 def _longest(text, start, end):
-    best = ""
-    for m in re.finditer(start, text, re.I):
-        n = re.compile(end, re.I).search(text, m.end())
-        if n and n.start() - m.start() > len(best):
-            best = text[m.start():n.start()]
-    return best.strip()[:F.TEXT_LIMIT]
+    return F.longest_section(text, start, end)
 
 
 # ============================================================== 米国
