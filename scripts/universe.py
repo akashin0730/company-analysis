@@ -679,13 +679,36 @@ def step_jpold(minutes: float):
     log(f"[EDINET過去] 今回 {done} 件")
 
 
+def step_probe():
+    """有報の要素名を確かめる（取れていない項目の要素名を探すための調査用）。"""
+    st = load_state()
+    rx = re.compile(r"Employees|Shareholder|SharePrice|Childcare|Wage|Salary|Female|Return", re.I)
+    for code in ("1812", "7203", "9984"):
+        d = (st["jp_docs"].get(code) or {}).get("120")
+        if not d:
+            continue
+        seen = set()
+        for r in F.edinet_csv_rows(d["doc"]):
+            local = r["要素ID"].split(":")[-1]
+            if local.endswith("TextBlock") or not rx.search(local):
+                continue
+            k = (r["要素ID"], r.get("コンテキストID", ""), r.get("ユニットID", ""))
+            if k in seen:
+                continue
+            seen.add(k)
+            log(f"[調査] {code} {k[0]} | {k[1]} | {k[2]} | {(r.get('値') or '')[:20]}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("step", choices=["list", "jp", "us", "ustext", "jpold", "prices", "views", "all"])
+    ap.add_argument("step", choices=["list", "jp", "us", "ustext", "jpold", "prices", "views", "probe", "all"])
     ap.add_argument("--minutes", type=float, default=float(os.environ.get("MINUTES") or 240))
     ap.add_argument("--backfill-days", type=int, default=400)
     a = ap.parse_args(argv)
     t0 = time.time()
+    if a.step == "probe":
+        step_probe()
+        return
     try:
         if a.step in ("list", "all"):
             step_list()
