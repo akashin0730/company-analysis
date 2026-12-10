@@ -143,16 +143,28 @@ function renderHome() {
     Object.entries(U.sectors).forEach(([k, l]) => items.push({ type: "sec", id: k, label: l, sub: `全業種・日米 ${(U.stats[k]?.jp?.n || 0) + (U.stats[k]?.us?.n || 0)}社`, keys: [l] }));
     U.companies.forEach(([id, name, en, code, sec]) => have.has(id) || items.push({ type: "co", id, label: name,
       sub: `${id.startsWith("JP_") ? "日本" : "米国"}・${U.sectors[sec]}`, keys: [name, code, en] }));
+    const O = await loadOnto();
+    if (O) for (const kind of ["sub", "biz", "theme"]) {
+      const src = kind === "sub" ? O.subs : kind === "biz" ? O.business_types : O.themes;
+      Object.entries(src).forEach(([k, l]) => items.push({ type: "rel", id: `${kind}:${k}`, label: l, sub: `${REL_KIND[kind]}・建設業の会社を探す`, keys: [l, ...l.split(/[・（）、/]/).filter(w => w.length >= 2)] }));
+    }
     if (input.value) input.oninput();
   };
+  input.onfocus(); // 入口を開いた時点で検索欄にフォーカスがあるので、ここで読み込みを始める
   const match = q => {
     if (!q) return [];
+    // 「住宅 ゼネコン」「AI×ハウスメーカー」のような掛け合わせ
+    const parts = q.split(/[\s×*＋+]+/).filter(Boolean);
+    if (parts.length > 1) {
+      const rel = parts.map(p => items.find(it => it.type === "rel" && it.keys.some(k => norm(k).includes(norm(p)))));
+      if (rel.every(Boolean)) return [{ type: "rel", id: rel.map(r => r.id).join("+"), label: rel.map(r => r.label).join(" × "), sub: "つながりを掛け合わせて探す", keys: [q] }];
+    }
     const n = norm(q), hit = items.filter(it => it.keys.some(k => norm(k).includes(n)));
     // 完全一致・前方一致を先に
     const rank = it => it.keys.some(k => norm(k) === n) ? 0 : it.keys.some(k => norm(k).startsWith(n)) ? 1 : 2;
     return hit.sort((a, b) => rank(a) - rank(b)).slice(0, 8);
   };
-  const go = it => location.hash = (it.type === "co" ? "co=" : it.type === "sec" ? "sec=" : "ind=") + it.id;
+  const go = it => location.hash = (it.type === "co" ? "co=" : it.type === "sec" ? "sec=" : it.type === "rel" ? "rel=" : "ind=") + it.id;
   input.oninput = () => {
     const q = input.value.trim(), hits = match(q);
     sugg.innerHTML = hits.map((it, i) => `<li role="option" data-i="${i}"><b>${esc(it.label)}</b><span>${esc(it.sub)}</span></li>`).join("") +
@@ -165,7 +177,7 @@ function renderHome() {
     e.preventDefault();
     const q = input.value.trim(); if (!q) return;
     const hits = match(q);
-    if (hits.length && hits[0].keys.some(k => norm(k) === norm(q) || (q.length >= 2 && hits.length === 1))) go(hits[0]); else askAll(q);
+    if (hits.length && (hits[0].type === "rel" && hits.length === 1 || hits[0].keys.some(k => norm(k) === norm(q) || (q.length >= 2 && hits.length === 1)))) go(hits[0]); else askAll(q);
   };
   let allPanel = null;
   function askAll(q) {
@@ -304,7 +316,9 @@ async function renderCompany(id) {
   if (val?.cap != null) tags.push(`時価総額 ${capTxt(val.cap, val.cur)}`);
   const kpi = [["売上の伸び（3年平均）", signPct(c.rev_cagr3)], [c.pretax_margin != null ? "税引前利益率" : "営業利益率", pct(margin(c))],
     ["ROE", pct(c.roe)], ["自己資本比率", pct(c.equity_ratio)]];
-  const TABS = uni ? [["auto", "ひと目で"], ...(ex ? [["ex", "事業とDX（原文）"]] : []), ["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
+  const O = await loadOnto(), on = O?.byId[id];
+  const TABS0 = uni ? [["auto", "ひと目で"], ...(ex ? [["ex", "事業とDX（原文）"]] : []), ["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
+  const TABS = on ? [TABS0[0], ["rel", "つながり"], ...TABS0.slice(1)] : TABS0;
   if (!TABS.some(([k]) => k === coState.tab) || coState.id !== id) coState.tab = TABS[0][0];
   coState.id = id;
 
@@ -354,6 +368,7 @@ async function renderCompany(id) {
     if (t === "biz") body.innerHTML = `<h2>事業の柱</h2>` + (ins ? `<p>${esc(ins.business.summary)}</p><div class="pillars">${ins.business.pillars.map(p => `<div><b>${esc(p.name)}</b><span>${esc(p.detail)}</span></div>`).join("")}</div>` : noCard("business"));
     if (t === "strat") body.innerHTML = `<h2>戦略と課題</h2>` + (ins ? `<p>${esc(ins.strategy.summary)}</p>${pointList(ins.strategy.points)}` : noCard(v.market === "jp" ? "policy" : "mdna"));
     if (t === "risk") body.innerHTML = `<h2>主なリスク</h2>` + (ins ? pointList(ins.risks) : noCard("risks"));
+    if (t === "rel") body.innerHTML = relTab(O, on);
     if (t === "num") drawNumbers(body, v, ins);
     if (t === "raw") body.innerHTML = `<h2>開示の原文</h2>` + (txt && Object.values(txt.sections || {}).some(Boolean)
       ? `<p class="note">${esc(txt.desc || "")}（提出 ${esc(txt.filed)}） <a href="${esc(txt.source)}" target="_blank" rel="noopener">原文を開く</a></p>
@@ -847,6 +862,82 @@ function renderTable() {
   $$("tr.link", t).forEach(tr => tr.onclick = () => location.hash = "co=" + tr.dataset.id);
 }
 
+// ================================================================ つながり（オントロジー）
+let ONTO = null;
+async function loadOnto() {
+  if (ONTO) return ONTO;
+  const d = await getJSON("data/onto/construction.json");
+  if (!d) return null;
+  d.byId = Object.fromEntries(d.companies.map(c => [c.id, c]));
+  d.label = (kind, k) => kind === "sub" ? d.subs[k] : kind === "biz" ? d.business_types[k] : d.themes[k];
+  return ONTO = d;
+}
+const REL_KIND = { sub: "細分類", biz: "事業の種類", theme: "取り組みテーマ" };
+const relLink = (O, kind, k, n) => `<a class="chip" href="#rel=${kind}:${k}">${esc(O.label(kind, k))}${n != null ? ` <span class="muted">${n}</span>` : ""}</a>`;
+
+function relTab(O, n) {
+  const BASIS = { hand: "手で決めた分類", sic: "SEC の業種コードから", text: "事業の内容の言葉から自動で推定" };
+  const segs = n.segments || [];
+  const coLink = c => `<a class="chip" href="#co=${c.id}"><i class="dot ${c.market}"></i>${esc(short(c.name))}</a>`;
+  return `<h2>つながり</h2>
+    <p>この会社が「何に属し、何を営み、何に取り組み、誰に似ているか」を、開示の原文から決まった手順で取り出してつないだものです。チップを押すと、同じつながりを持つ会社の一覧へ移ります。</p>
+    <h3>業種</h3><p class="chips"><a class="chip" href="#sec=${n.sector}">建設業</a> › ${relLink(O, "sub", n.sub)}</p>
+    <p class="note">細分類は${BASIS[n.sub_basis] || ""}。</p>
+    <h3>営んでいる事業</h3>${n.business_ev.length ? `<ul class="points">${n.business_ev.map(b => `<li><b>${relLink(O, "biz", b.id)}</b><span>${esc(b.quote || "")}</span>${b.n ? `<em>事業の内容に関連する言葉が ${b.n} 回</em>` : ""}</li>`).join("")}</ul>`
+      : '<p class="muted">事業の内容の抜き出しが短く、判定できませんでした。</p>'}
+    ${segs.length ? `<h3>事業セグメント（${esc(n.segment_period || "")}・${esc(segs[0].unit || "")}）</h3>
+      <div class="tbl-wrap"><table><thead><tr><th class="l">セグメント</th><th>売上</th><th>利益</th><th class="l">事業の種類</th></tr></thead><tbody>
+      ${segs.map(s => `<tr><td class="l">${esc(s.name)}</td><td>${num(s.sales, 0)}</td><td>${num(s.profit, 0)}</td><td class="l">${s.types.map(k => relLink(O, "biz", k)).join(" ") || "—"}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    <h3>取り組みテーマ</h3>${n.themes.length ? `<ul class="points">${n.themes.map(t => `<li><b>${relLink(O, "theme", t.id)}</b><span>${esc(t.quote || "")}</span><em>${t.by === "card" ? "特徴カードと原文から" : "原文から"}・言及 ${t.n} 回</em></li>`).join("")}</ul>`
+      : '<p class="muted">年次報告書の抜き出しの中に、決まったテーマの言葉は見つかりませんでした。</p>'}
+    <h3>似ている会社</h3>
+    <p class="chips">${n.similar.filter(c => !c.cross).map(coLink).join("")}</p>
+    <p class="chips"><span class="muted small">${n.market === "jp" ? "米国で近い会社" : "日本で近い会社"}</span>${n.similar.filter(c => c.cross).map(coLink).join("")}</p>
+    <p class="note">売上の規模・税引前利益率・ROE・自己資本比率・売上の伸び・細分類・事業の種類の重なりが近い順です。</p>
+    ${n.doc?.url ? `<h3>出典</h3><p><a href="${esc(n.doc.url)}" target="_blank" rel="noopener">${esc(n.doc.desc || "年次報告書")}</a> <span class="muted">提出 ${esc(n.doc.filed || "")}</span></p>` : ""}
+    <p class="note">事業の種類とテーマは、決まった言葉が原文に出てくるかで判定しています。言葉が出てくるだけで、主力とは限りません。根拠の文を確かめてください。</p>`;
+}
+
+// #rel=biz:housing+sub:gc のように、つながりを掛け合わせて会社を探す
+async function renderRel(q) {
+  clearCharts();
+  $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
+  const O = await loadOnto();
+  if (!O) { $("#app").innerHTML = '<p>つながりのデータはまだありません。 <a href="#">入口へ戻る</a></p>'; return; }
+  const conds = decodeURIComponent(q || "").split("+").map(x => x.split(":")).filter(([k, v]) => REL_KIND[k] && O.label(k, v));
+  const has = (c, [k, v]) => k === "sub" ? c.sub === v : k === "biz" ? c.business.includes(v) : c.themes.some(t => t.id === v);
+  const rows = O.companies.filter(c => conds.every(x => has(c, x)));
+  const key = conds.map(x => x.join(":"));
+  const toggle = (k, v) => { const id = `${k}:${v}`; const next = key.includes(id) ? key.filter(x => x !== id) : [...key.filter(x => k !== "sub" || !x.startsWith("sub:")), id]; return "#rel=" + next.join("+"); };
+  const count = (k, v) => rows.filter(c => has(c, [k, v])).length;
+  const title = conds.length ? conds.map(([k, v]) => O.label(k, v)).join(" × ") : "建設業のつながり";
+  document.title = `${title} | 企業分析`;
+  const m = c => c.metrics.pretax_margin ?? c.metrics.op_margin;
+  const yen = c => c.metrics.revenue == null ? null : c.metrics.revenue * (FX[c.currency] ?? USDJPY);
+  const list = mk => rows.filter(c => c.market === mk).sort((a, b) => (yen(b) ?? -1) - (yen(a) ?? -1));
+  const subCol = !key.some(x => x.startsWith("sub:"));
+  const table = mk => { const r = list(mk); return `<div class="panel"><h2 class="h-sm">${mkt(mk)} ${r.length}社</h2>${r.length ? `<div class="tbl-wrap"><table>
+    <thead><tr><th class="l">会社</th>${subCol ? '<th class="l">細分類</th>' : ""}<th>売上</th><th>${mk === "us" ? "税引前利益率" : "利益率"}</th><th>ROE</th></tr></thead><tbody>
+    ${r.map(c => `<tr class="link" data-id="${c.id}"><td class="l"><a href="#co=${c.id}">${esc(short(c.name))}</a></td>${subCol ? `<td class="l">${esc(O.subs[c.sub])}</td>` : ""}
+      <td>${moneyU(c.metrics.revenue, c.currency)}</td><td>${pct(m(c))}</td><td>${pct(c.metrics.roe)}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">該当なし</p>'}</div>`; };
+  const facet = kind => { const src = kind === "sub" ? O.subs : kind === "biz" ? O.business_types : O.themes;
+    return `<div class="facet"><span class="muted small">${REL_KIND[kind]}</span><p class="chips">${Object.keys(src).map(k => { const on = key.includes(`${kind}:${k}`), n = count(kind, k);
+      return n || on ? `<a class="chip${on ? " on" : ""}" href="${toggle(kind, k)}" aria-pressed="${on}">${esc(src[k])} <span class="muted">${n}</span></a>` : ""; }).join("")}</p></div>`; };
+  const medians = mk => { const r = list(mk); return [median(r.map(m)), median(r.map(c => c.metrics.roe))]; };
+  const [jm, jr] = medians("jp"), [um, ur] = medians("us");
+  $("#app").innerHTML = `
+    <nav class="crumb"><a href="#">← 入口</a><span>/ <a href="#rel=">つながり</a> /</span><span>${esc(title)}</span></nav>
+    <section class="ind-hero"><h1>${esc(title)}</h1>
+      <p class="lead">日米の建設業 ${O.companies.length}社のうち ${rows.length}社。チップを押して条件を足したり外したりできます。</p></section>
+    <section class="panel">${facet("sub")}${facet("biz")}${facet("theme")}</section>
+    ${rows.length ? `<section class="cmp"><div class="panel"><span class="muted small">利益率の中央値</span><div class="vs"><span class="jp">日本 <b>${pct(jm)}</b></span><span class="us">米国 <b>${pct(um)}</b></span></div></div>
+      <div class="panel"><span class="muted small">ROE の中央値</span><div class="vs"><span class="jp">日本 <b>${pct(jr)}</b></span><span class="us">米国 <b>${pct(ur)}</b></span></div></div></section>` : ""}
+    <section class="ranks two">${table("jp")}${table("us")}</section>
+    <p class="note">細分類・事業の種類・テーマは、年次報告書の原文に決まった言葉が出てくるかで自動判定しています（重点38社のハウスメーカー・プラントは手で分類）。利益率は日本が営業利益率（無ければ税引前）、米国は税引前利益率。辞書は <a href="data/onto/schema.json" target="_blank">schema.json</a>、知識グラフは <a href="data/onto/graph.jsonld" target="_blank">graph.jsonld</a>（JSON-LD）。</p>`;
+  $$("tr.link").forEach(tr => tr.onclick = e => { if (e.target.tagName !== "A") location.hash = "co=" + tr.dataset.id; });
+  window.scrollTo(0, 0);
+}
+
 // ================================================================ 起動
 function route() {
   const h = location.hash.slice(1);
@@ -854,6 +945,7 @@ function route() {
   if ((m = h.match(/^co=([\w.-]+)/))) renderCompany(m[1]);
   else if ((m = h.match(/^ind=(\w+)/))) renderIndustry(m[1]);
   else if ((m = h.match(/^sec=(\d+)/))) renderSector(m[1]);
+  else if ((m = h.match(/^rel=(.*)/))) renderRel(m[1]);
   else if (h === "all") renderAll();
   else if (h === "list") renderList();
   else if (h === "map") renderMap();
