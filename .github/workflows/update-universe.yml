@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       step:
-        description: "all / list / jp / us / jpold / ustext / prices / views"
+        description: "all / list / jp / us / jpold / ustext / prices / views / segments / segprobe"
         required: false
         default: "all"
       minutes:
@@ -38,8 +38,20 @@ jobs:
           MINUTES: ${{ github.event.inputs.minutes }}
         run: |
           pip install --quiet "xlrd==2.0.1"
-          python scripts/universe.py "${{ github.event.inputs.step || 'all' }}"
+          STEP="${{ github.event.inputs.step || 'all' }}"
+          if [ "$STEP" != "segments" ] && [ "$STEP" != "segprobe" ]; then python scripts/universe.py "$STEP"; fi
+      - name: Segments
+        # 事業セグメント（建設業）を年次報告書の XBRL から。読んだ書類は読み直さない
+        if: always()
+        env:
+          EDINET_API_KEY: ${{ secrets.EDINET_API_KEY }}
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: |
+          STEP="${{ github.event.inputs.step || 'all' }}"
+          if [ "$STEP" = "segprobe" ]; then python scripts/segments.py --probe JP_1812 JP_1925 JP_1963 US_DHI US_PWR US_FLR; exit 0; fi
+          if [ "$STEP" = "all" ] || [ "$STEP" = "segments" ]; then python scripts/segments.py --minutes 60; fi
       - name: Ontology
+        if: always()
         # 集めたデータから「つながり」（会社・業種・事業・テーマ・似ている会社）を組み立て直す。通信なし
         run: python scripts/onto.py
       - name: Commit
