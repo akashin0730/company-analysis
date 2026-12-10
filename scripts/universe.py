@@ -617,17 +617,18 @@ def step_prices(minutes: float):
                                          "source": source, "p": p}, compact=True)
 
 
-def step_jpold(minutes: float):
+def step_jpold(minutes: float, key: str = "jp_old", days: tuple = (1790, 1460), tag: str = "EDINET過去"):
     """日本: 4〜5年前の有報も読み、5年分の数字をさかのぼって足す（最新の有報と合わせて最大10年）。
-    EDINET の書類は5年で見られなくなるので、それより前には戻れない。"""
+    EDINET の書類は5年で見られなくなるので、それより前には戻れない。
+    key="jp_mid" では約2年前の有報を読み、主要な経営指標に無い項目（CF・売上総利益など）の抜けを埋める。"""
     deadline = time.time() + minutes * 60
     comp = F.read_json(U / "companies.json", None)
     codes = {c["code"]: c for c in comp["companies"] if c["market"] == "jp"}
     st = load_state()
-    old = st.setdefault("jp_old", {})
+    old = st.setdefault(key, {})
     today = dt.date.today()
-    start, end = today - dt.timedelta(days=1790), today - dt.timedelta(days=1460)
-    last = st.get("jp_old_scanned_until")
+    start, end = today - dt.timedelta(days=days[0]), today - dt.timedelta(days=days[1])
+    last = st.get(f"{key}_scanned_until")
     day = max(start, dt.date.fromisoformat(last) + dt.timedelta(days=1)) if last else start
     n = 0
     while day <= end and time.time() < deadline:
@@ -644,27 +645,27 @@ def step_jpold(minutes: float):
                 if not cur or sub < cur["submitted"]:
                     old[code] = {"doc": d["docID"], "submitted": sub, "done": False}
         except SystemExit as e:
-            log(f"[EDINET過去] {day} 一覧なし: {e}")
-        st["jp_old_scanned_until"] = day.isoformat()
+            log(f"[{tag}] {day} 一覧なし: {e}")
+        st[f"{key}_scanned_until"] = day.isoformat()
         n += 1
         if n % 60 == 0:
-            log(f"[EDINET過去] {day} まで確認")
+            log(f"[{tag}] {day} まで確認")
             save_state(st)
         time.sleep(0.2)
         day += dt.timedelta(days=1)
     save_state(st)
     todo = [code for code, m in old.items() if not m["done"]]
-    log(f"[EDINET過去] 未処理 {len(todo)} 件")
+    log(f"[{tag}] 未処理 {len(todo)} 件")
     done = 0
     for code in todo:
         if time.time() > deadline:
-            log(f"[EDINET過去] 時間切れ。残り {len(todo) - done} 件は次回")
+            log(f"[{tag}] 時間切れ。残り {len(todo) - done} 件は次回")
             break
         meta, c = old[code], codes[code]
         try:
             out, _, _ = F.jp_parse_doc(F.edinet_csv_rows(meta["doc"]), "120")
         except Exception as e:
-            log(f"[EDINET過去] {code} {meta['doc']} 失敗: {e}")
+            log(f"[{tag}] {code} {meta['doc']} 失敗: {e}")
             meta["fail"] = meta.get("fail", 0) + 1
             meta["done"] = meta["fail"] >= 3
             continue
@@ -675,11 +676,11 @@ def step_jpold(minutes: float):
         meta["done"] = True
         done += 1
         if done % 100 == 0:
-            log(f"[EDINET過去] {done} 件処理")
+            log(f"[{tag}] {done} 件処理")
             save_state(st)
         time.sleep(0.3)
     save_state(st)
-    log(f"[EDINET過去] 今回 {done} 件")
+    log(f"[{tag}] 今回 {done} 件")
 
 
 def step_probe():
@@ -734,6 +735,7 @@ def main(argv=None):
             step_jp(a.minutes - (time.time() - t0) / 60, a.backfill_days)
         if a.step in ("jpold", "all"):
             step_jpold(a.minutes - (time.time() - t0) / 60)
+            step_jpold(a.minutes - (time.time() - t0) / 60, "jp_mid", (1075, 700), "EDINET2年前")
         if a.step in ("ustext", "all"):
             step_ustext(a.minutes - (time.time() - t0) / 60)
         if a.step in ("prices", "all"):
