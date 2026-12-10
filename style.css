@@ -297,3 +297,12 @@ label.ctl { display: inline-flex; gap: 6px; align-items: center; font-size: 14px
 label.ctl input { min-height: 40px; border-radius: 999px; border: 1px solid var(--chip); padding: 0 14px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; width: 200px; max-width: 100%; }
 .quotes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .quotes li { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; font-size: 14px; line-height: 1.7; }
+
+/* つながり */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border: 1px solid var(--chip); border-radius: 999px; padding: 5px 12px; background: var(--surface); color: var(--text); text-decoration: none; }
+.chip:hover { background: var(--hover); }
+.chip.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.chip.on .muted { color: inherit; opacity: .7; }
+.facet + .facet { margin-top: 10px; }
+.ranks.two { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }

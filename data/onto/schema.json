@@ -1,0 +1,696 @@
+{
+ "updated": "2026-12-10",
+ "about": "企業データのオントロジー（第1段階）。もの（classes）と関係（relations）、指標・業種・事業の種類・テーマの定義。",
+ "base": "https://akashin0730.github.io/company-analysis/onto#",
+ "classes": {
+  "Company": {
+   "label": "会社",
+   "comment": "上場している会社。日本は証券コード、米国はティッカーで識別する。"
+  },
+  "Industry": {
+   "label": "業種",
+   "comment": "東証33業種と、その下の細分類（建設業ではゼネコン・ハウスメーカーなど）。"
+  },
+  "BusinessType": {
+   "label": "事業の種類",
+   "comment": "会社をまたいで比べるための共通の言葉（建築・土木・住宅など）。"
+  },
+  "Segment": {
+   "label": "事業セグメント",
+   "comment": "会社が開示している事業の区分。売上・利益を持つ。"
+  },
+  "Theme": {
+   "label": "取り組みテーマ",
+   "comment": "DX・脱炭素など、会社が開示の中で触れている取り組み。"
+  },
+  "Metric": {
+   "label": "指標",
+   "comment": "売上高・ROE・平均年収など。定義・単位・分類を持つ。"
+  },
+  "FiscalPeriod": {
+   "label": "決算期",
+   "comment": "通期・半期・四半期。終了日で識別する。"
+  },
+  "Document": {
+   "label": "書類",
+   "comment": "有価証券報告書・10-K など、数字や文章の出典。"
+  },
+  "Observation": {
+   "label": "観測値",
+   "comment": "ある会社・ある決算期・ある指標の値と、その出典。"
+  }
+ },
+ "relations": {
+  "inIndustry": {
+   "label": "属する",
+   "from": "Company",
+   "to": "Industry"
+  },
+  "broader": {
+   "label": "の一部",
+   "from": "Industry",
+   "to": "Industry"
+  },
+  "hasBusiness": {
+   "label": "営む",
+   "from": "Company",
+   "to": "BusinessType"
+  },
+  "hasSegment": {
+   "label": "持つ",
+   "from": "Company",
+   "to": "Segment"
+  },
+  "segmentType": {
+   "label": "種類は",
+   "from": "Segment",
+   "to": "BusinessType"
+  },
+  "pursues": {
+   "label": "取り組む",
+   "from": "Company",
+   "to": "Theme"
+  },
+  "similarTo": {
+   "label": "似ている",
+   "from": "Company",
+   "to": "Company"
+  },
+  "observedFor": {
+   "label": "の値",
+   "from": "Observation",
+   "to": "Company"
+  },
+  "metric": {
+   "label": "指標は",
+   "from": "Observation",
+   "to": "Metric"
+  },
+  "period": {
+   "label": "決算期は",
+   "from": "Observation",
+   "to": "FiscalPeriod"
+  },
+  "source": {
+   "label": "出典は",
+   "from": "Observation",
+   "to": "Document"
+  }
+ },
+ "metrics": [
+  {
+   "id": "revenue",
+   "label": "売上高",
+   "unit": "通貨",
+   "group": "規模",
+   "note": "日本の銀行は経常収益"
+  },
+  {
+   "id": "operating_income",
+   "label": "営業利益",
+   "unit": "通貨",
+   "group": "稼ぐ力",
+   "note": "米国の住宅会社は出していないことが多い"
+  },
+  {
+   "id": "net_income",
+   "label": "純利益",
+   "unit": "通貨",
+   "group": "稼ぐ力",
+   "note": "親会社株主に帰属する当期純利益"
+  },
+  {
+   "id": "rev_growth",
+   "label": "売上の伸び（前期比）",
+   "unit": "比率",
+   "group": "成長",
+   "note": ""
+  },
+  {
+   "id": "rev_cagr3",
+   "label": "売上の伸び（3年平均）",
+   "unit": "比率",
+   "group": "成長",
+   "note": "3年前からの年平均成長率"
+  },
+  {
+   "id": "op_margin",
+   "label": "営業利益率",
+   "unit": "比率",
+   "group": "稼ぐ力",
+   "note": "営業利益 ÷ 売上高"
+  },
+  {
+   "id": "pretax_margin",
+   "label": "税引前利益率",
+   "unit": "比率",
+   "group": "稼ぐ力",
+   "note": "日米比較の基準"
+  },
+  {
+   "id": "net_margin",
+   "label": "純利益率",
+   "unit": "比率",
+   "group": "稼ぐ力",
+   "note": ""
+  },
+  {
+   "id": "gross_margin",
+   "label": "売上総利益率",
+   "unit": "比率",
+   "group": "稼ぐ力",
+   "note": ""
+  },
+  {
+   "id": "roe",
+   "label": "ROE",
+   "unit": "比率",
+   "group": "稼ぐ力",
+   "note": "純利益 ÷ 自己資本"
+  },
+  {
+   "id": "equity_ratio",
+   "label": "自己資本比率",
+   "unit": "比率",
+   "group": "安全性",
+   "note": ""
+  },
+  {
+   "id": "fcf",
+   "label": "フリーキャッシュフロー",
+   "unit": "通貨",
+   "group": "安全性",
+   "note": "営業CF＋投資CF"
+  },
+  {
+   "id": "rnd_ratio",
+   "label": "研究開発費の売上比",
+   "unit": "比率",
+   "group": "成長",
+   "note": ""
+  },
+  {
+   "id": "employees",
+   "label": "従業員数（連結）",
+   "unit": "人",
+   "group": "人",
+   "note": ""
+  },
+  {
+   "id": "avg_salary",
+   "label": "平均年間給与（単体）",
+   "unit": "円",
+   "group": "人",
+   "note": "日本のみ"
+  },
+  {
+   "id": "avg_age",
+   "label": "平均年齢（単体）",
+   "unit": "年",
+   "group": "人",
+   "note": "日本のみ"
+  },
+  {
+   "id": "female_mgr",
+   "label": "女性管理職比率",
+   "unit": "比率",
+   "group": "人",
+   "note": "日本のみ"
+  }
+ ],
+ "industries": [
+  {
+   "id": "0050",
+   "label": "水産・農林業"
+  },
+  {
+   "id": "1050",
+   "label": "鉱業"
+  },
+  {
+   "id": "2050",
+   "label": "建設業"
+  },
+  {
+   "id": "3050",
+   "label": "食料品"
+  },
+  {
+   "id": "3100",
+   "label": "繊維製品"
+  },
+  {
+   "id": "3150",
+   "label": "パルプ・紙"
+  },
+  {
+   "id": "3200",
+   "label": "化学"
+  },
+  {
+   "id": "3250",
+   "label": "医薬品"
+  },
+  {
+   "id": "3300",
+   "label": "石油・石炭製品"
+  },
+  {
+   "id": "3350",
+   "label": "ゴム製品"
+  },
+  {
+   "id": "3400",
+   "label": "ガラス・土石製品"
+  },
+  {
+   "id": "3450",
+   "label": "鉄鋼"
+  },
+  {
+   "id": "3500",
+   "label": "非鉄金属"
+  },
+  {
+   "id": "3550",
+   "label": "金属製品"
+  },
+  {
+   "id": "3600",
+   "label": "機械"
+  },
+  {
+   "id": "3650",
+   "label": "電気機器"
+  },
+  {
+   "id": "3700",
+   "label": "輸送用機器"
+  },
+  {
+   "id": "3750",
+   "label": "精密機器"
+  },
+  {
+   "id": "3800",
+   "label": "その他製品"
+  },
+  {
+   "id": "4050",
+   "label": "電気・ガス業"
+  },
+  {
+   "id": "5050",
+   "label": "陸運業"
+  },
+  {
+   "id": "5100",
+   "label": "海運業"
+  },
+  {
+   "id": "5150",
+   "label": "空運業"
+  },
+  {
+   "id": "5200",
+   "label": "倉庫・運輸関連業"
+  },
+  {
+   "id": "5250",
+   "label": "情報・通信業"
+  },
+  {
+   "id": "6050",
+   "label": "卸売業"
+  },
+  {
+   "id": "6100",
+   "label": "小売業"
+  },
+  {
+   "id": "7050",
+   "label": "銀行業"
+  },
+  {
+   "id": "7100",
+   "label": "証券、商品先物取引業"
+  },
+  {
+   "id": "7150",
+   "label": "保険業"
+  },
+  {
+   "id": "7200",
+   "label": "その他金融業"
+  },
+  {
+   "id": "8050",
+   "label": "不動産業"
+  },
+  {
+   "id": "9050",
+   "label": "サービス業"
+  },
+  {
+   "id": "2050.gc",
+   "label": "ゼネコン・総合建設",
+   "comment": "建築と土木をまとめて請け負う",
+   "broader": "2050"
+  },
+  {
+   "id": "2050.home",
+   "label": "ハウスメーカー・住宅",
+   "comment": "戸建て・分譲住宅を建てて売る",
+   "broader": "2050"
+  },
+  {
+   "id": "2050.plant",
+   "label": "プラント・エンジニアリング",
+   "comment": "発電所・化学プラントなどの設計・調達・建設",
+   "broader": "2050"
+  },
+  {
+   "id": "2050.mep",
+   "label": "設備工事（電気・空調・通信）",
+   "comment": "建物やインフラの電気・空調・通信の工事",
+   "broader": "2050"
+  },
+  {
+   "id": "2050.civil",
+   "label": "土木・道路・インフラ",
+   "comment": "道路・舗装・海洋・電力線・管路などの工事",
+   "broader": "2050"
+  },
+  {
+   "id": "2050.special",
+   "label": "専門工事・その他",
+   "comment": "上のどれにも入らない専門工事や新しい業態",
+   "broader": "2050"
+  }
+ ],
+ "business_types": [
+  {
+   "id": "building",
+   "label": "建築",
+   "words": [
+    "建築",
+    "建設事業",
+    "building construction",
+    "commercial construction",
+    "general contract"
+   ]
+  },
+  {
+   "id": "civil",
+   "label": "土木・インフラ",
+   "words": [
+    "土木",
+    "舗装",
+    "道路",
+    "トンネル",
+    "橋梁",
+    "ダム",
+    "civil",
+    "highway",
+    "bridges?",
+    "paving",
+    "infrastructure"
+   ]
+  },
+  {
+   "id": "housing",
+   "label": "住宅",
+   "words": [
+    "戸建",
+    "注文住宅",
+    "分譲住宅",
+    "住宅事業",
+    "賃貸住宅",
+    "homebuild",
+    "single-family",
+    "homes?"
+   ]
+  },
+  {
+   "id": "renovation",
+   "label": "リフォーム",
+   "words": [
+    "リフォーム",
+    "リノベーション",
+    "remodel",
+    "renovation"
+   ]
+  },
+  {
+   "id": "realestate",
+   "label": "不動産開発・賃貸",
+   "words": [
+    "不動産事業",
+    "開発事業",
+    "賃貸事業",
+    "建物賃貸",
+    "real estate development",
+    "land development",
+    "leasing"
+   ]
+  },
+  {
+   "id": "mep",
+   "label": "設備（電気・空調・通信）",
+   "words": [
+    "電気設備",
+    "空調",
+    "管工事",
+    "通信工事",
+    "衛生設備",
+    "電気工事",
+    "ICT",
+    "電話工事",
+    "electrical",
+    "mechanical",
+    "hvac",
+    "plumbing",
+    "telecommunication"
+   ]
+  },
+  {
+   "id": "energy",
+   "label": "エネルギー・プラント",
+   "words": [
+    "プラント",
+    "発電",
+    "エネルギー",
+    "再生可能",
+    "太陽光",
+    "エンジニアリング",
+    "engineering, procurement",
+    "EPC",
+    "power generation",
+    "renewable",
+    "solar",
+    "lng",
+    "refin",
+    "petrochemical",
+    "energy"
+   ]
+  },
+  {
+   "id": "materials",
+   "label": "建材・資材の製造",
+   "words": [
+    "建材",
+    "セメント",
+    "生コン",
+    "資材の製造",
+    "製造・販売",
+    "aggregates",
+    "asphalt",
+    "manufactur"
+   ]
+  },
+  {
+   "id": "services",
+   "label": "設計・コンサル・維持管理",
+   "words": [
+    "設計",
+    "コンサルタント",
+    "維持管理",
+    "点検",
+    "保守",
+    "engineering services",
+    "consulting",
+    "maintenance"
+   ]
+  },
+  {
+   "id": "finance",
+   "label": "住宅ローン・金融",
+   "words": [
+    "金融事業",
+    "ローン",
+    "mortgage",
+    "financial services"
+   ]
+  },
+  {
+   "id": "overseas",
+   "label": "海外事業",
+   "words": [
+    "海外",
+    "米国",
+    "アジア",
+    "international operations",
+    "outside the united states"
+   ]
+  }
+ ],
+ "themes": [
+  {
+   "id": "auto",
+   "label": "自動化施工・ロボット",
+   "words": [
+    "自動化",
+    "ロボット",
+    "自動施工",
+    "自律",
+    "automat",
+    "robot"
+   ]
+  },
+  {
+   "id": "bim",
+   "label": "BIM・CIM・3次元設計",
+   "words": [
+    "BIM",
+    "CIM",
+    "3次元",
+    "３次元",
+    "bim",
+    "3d model",
+    "building information model"
+   ]
+  },
+  {
+   "id": "twin",
+   "label": "デジタルツイン",
+   "words": [
+    "デジタルツイン",
+    "digital twin"
+   ]
+  },
+  {
+   "id": "ai",
+   "label": "AI 活用",
+   "words": [
+    "AI",
+    "人工知能",
+    "生成AI",
+    "ＡＩ",
+    "AI",
+    "artificial intelligence",
+    "machine learning"
+   ]
+  },
+  {
+   "id": "drone",
+   "label": "ドローン・測量",
+   "words": [
+    "ドローン",
+    "測量",
+    "drones?",
+    "uav"
+   ]
+  },
+  {
+   "id": "iot",
+   "label": "IoT・センサー",
+   "words": [
+    "IoT",
+    "センサ",
+    "ＩｏＴ",
+    "iot",
+    "sensors?",
+    "telematics"
+   ]
+  },
+  {
+   "id": "remote",
+   "label": "遠隔施工・遠隔管理",
+   "words": [
+    "遠隔",
+    "remote(ly)? (monitor|operat|manag)"
+   ]
+  },
+  {
+   "id": "cloud",
+   "label": "クラウド・データ基盤",
+   "words": [
+    "クラウド",
+    "データ基盤",
+    "データ活用",
+    "基幹システム",
+    "cloud",
+    "data analytics",
+    "erp"
+   ]
+  },
+  {
+   "id": "datacenter",
+   "label": "データセンター",
+   "words": [
+    "データセンター",
+    "data cent"
+   ]
+  },
+  {
+   "id": "labor",
+   "label": "省人化・人手不足対策",
+   "words": [
+    "省人化",
+    "省力化",
+    "人手不足",
+    "担い手",
+    "生産性向上",
+    "働き方改革",
+    "labor shortage",
+    "productivity",
+    "skilled labor"
+   ]
+  },
+  {
+   "id": "decarb",
+   "label": "脱炭素・ZEB/ZEH",
+   "words": [
+    "脱炭素",
+    "カーボンニュートラル",
+    "ZEB",
+    "ZEH",
+    "CO2",
+    "ＣＯ２",
+    "温室効果ガス",
+    "carbon",
+    "net[- ]zero",
+    "greenhouse gas",
+    "emissions"
+   ]
+  },
+  {
+   "id": "digitalsales",
+   "label": "デジタル営業・オンライン販売",
+   "words": [
+    "オンライン",
+    "Web",
+    "ＷＥＢ",
+    "デジタルマーケティング",
+    "digital marketing",
+    "online",
+    "website"
+   ]
+  }
+ ],
+ "notes": [
+  "細分類: 重点38社のハウスメーカー・プラントは手で決めた分類、米国は SEC の業種コード（SIC）、日本は事業の内容の言葉から自動で推定。",
+  "事業の種類とテーマ: 年次報告書の『事業の内容』と DX に触れた文に、決まった言葉が何回出てくるかで判定（一般的な言葉の種類は2回以上、ほかは1回以上）。根拠の文を残す。",
+  "似ている会社: 売上規模（対数）・税引前利益率・ROE・自己資本比率・売上の伸び・細分類・事業の種類の重なりの近さ。"
+ ]
+}

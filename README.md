@@ -21,6 +21,7 @@
 - 会社（`#co=JP_1812`）: 特徴カード、DX・事業・戦略・リスク・数字・原文のタブ、同業比較、質問欄
 - 業界（`#ind=home`）: 日米の中央値比較、1社ずつの並び、質問欄
 - 一覧表（`#list`）
+- つながり（`#rel=biz:housing+sub:gc` のように掛け合わせ）: 建設業の会社を細分類・事業の種類・取り組みテーマで絞り込む。会社ページの「つながり」タブ
 
 ## 初期設定
 1. Settings → Secrets and variables → Actions に次の2つを登録
@@ -40,6 +41,10 @@
 - `data/insight/<id>.json`, `sector_<業種>.json`, `digest.json`: 特徴カード（Claude が開示本文から作成）
 - `data/index.json`: 一覧・比較用の最新値
 - `data/state.json`: 取得済み書類と確認済み日付
+- `data/onto/`: オントロジー（`scripts/onto.py` が毎週の全業種更新の後に作る。通信なし）
+  - `schema.json`: 辞書（もの・関係・指標・業種の細分類・事業の種類・テーマの定義と判定に使う言葉）
+  - `construction.json`: 建設業の会社ごとのつながり（画面用）、`themes.json`: 逆引き
+  - `graph.jsonld`: 同じ内容を JSON-LD（知識グラフの標準形式）で。観測値は出典の書類につながる
 
 ## 注意
 - 日本は2024年に四半期報告書が廃止されたため、期中データは半期（それ以前は四半期）。
