@@ -588,11 +588,27 @@ def longest_section(text: str, start: str, end: str) -> str:
     return best.strip()[:TEXT_LIMIT]
 
 
+def overview_section(text: str) -> str:
+    """Item 見出しの無い年次報告書（統合報告書形式の 20-F など）: 「事業の概要」らしい見出しのうち、
+    後ろに文章がいちばん多く続くものから抜き出す。"""
+    rx = re.compile(r"\n\s*(business\s+overview|our\s+business(?:es)?|company\s+overview|who\s+we\s+are|"
+                    r"about\s+us|business\s+description|overview\s+of\s+the\s+business)\s*\n", re.I)
+    best, score = "", 0
+    for m in rx.finditer(text):
+        body = text[m.start():m.start() + 6000]
+        sc = len(re.findall(r"[a-z]{3}\.\s", body))
+        if sc > score:
+            best, score = body, sc
+    return best.strip()[:TEXT_LIMIT] if score >= 5 else ""
+
+
 def _10k_sections(text: str) -> dict:
-    biz = r"items?\s*1\.?\s*(?:(?:and|&)\s*2\.?\s*)?(?:description\s+of\s+(?:the\s+)?|our\s+)?business(?:\s*(?:and|&)\s*properties)?"
-    business = (longest_section(text, biz, r"item\s*1a\.?\s*risk\s+factors")
+    sep = r"\s*[.:\-\u2013\u2014]?\s*"  # "Item 1. Business" / "Item 1: Business" / "Item 1 - Business"
+    biz = (r"items?\s*1" + sep + r"(?:(?:and|&)\s*2" + sep + r")?(?:description\s+of\s+(?:the\s+)?|our\s+)?"
+           r"business(?:\s*(?:and|&)\s*properties)?")
+    business = (longest_section(text, biz, r"item\s*1a" + sep + r"risk\s+factors")
                 # リスク要因の項が無い小さな会社: 次の項目（1A・1B・2）まで
-                or longest_section(text, biz, r"item\s*(?:1a|1b|2)\b\.?"))
+                or longest_section(text, biz, r"item\s*(?:1a|1b|2)\b"))
     return {"business": business,
             "risks": longest_section(text, r"item\s*1a\.?\s*risk\s+factors",
                                      r"item\s*1b\.?\s*unresolved|item\s*1c\.?\s*cybersecurity|item\s*2\.?\s*properties"),

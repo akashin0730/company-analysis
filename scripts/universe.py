@@ -381,10 +381,12 @@ def step_ustext(minutes: float):
             time.sleep(0.15)
             text = F.html_to_text(raw)
             if rec["form"][i] == "20-F":
-                secs = {"business": _longest(text, r"item\s*4\.?\s*information\s+on\s+the\s+company", r"item\s*4a\.?|item\s*5\.?\s*operating"),
+                secs = {"business": _longest(text, r"item\s*4\s*[.:\-\u2013\u2014]?\s*information\s+on\s+the\s+company", r"item\s*4a\.?|item\s*5\.?\s*operating"),
                         "mdna": _longest(text, r"item\s*5\.?\s*operating\s+and\s+financial", r"item\s*6\.?\s*directors")}
             else:
                 secs = F._10k_sections(text)
+            if not secs.get("business"):
+                secs["business"] = F.overview_section(text)
             if not secs.get("business"):
                 # 見出しが見つからない書類は、経営者による分析（MD&A）の冒頭で代える
                 secs["business"] = re.sub(r"(?is)^.{0,200}?\b(overview|general)\b", r"\1", secs.get("mdna", ""), count=1)
