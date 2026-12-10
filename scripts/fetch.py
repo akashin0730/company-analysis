@@ -230,7 +230,7 @@ JP_PATTERNS = {
     "capex": [r"^(PurchaseOfPropertyPlantAndEquipmentInvCF|PurchaseOfPropertyPlantAndEquipmentInvCFIFRS|"
               r"PurchaseOfPropertyPlantAndEquipmentAndIntangibleAssetsInvCF)$"],
     "cash": [r"^CashAndCashEquivalents" + S],
-    "employees": [r"^NumberOfEmployees" + S],
+    "employees": [r"^NumberOfEmployees" + S, r"^NumberOfEmployees$"],
     # 損益計算書の内訳
     "gross_profit": [r"^GrossProfit(Loss)?" + S, r"^(GrossProfit|GrossProfitIFRS|GrossProfitOnCompletedConstructionContracts)$"],
     "sga": [r"^(SellingGeneralAndAdministrativeExpenses|SellingGeneralAndAdministrativeExpensesIFRS)$"],
@@ -239,22 +239,26 @@ JP_PATTERNS = {
     "shares": [r"^TotalNumberOfIssuedShares" + S, r"^NumberOfIssuedSharesAsOfFiscalYearEndIssuedSharesTotalNumberOfSharesEtc$"],
     "per": [r"^PriceEarningsRatio" + S],
     "payout": [r"^PayoutRatio" + S],
-    "tsr": [r"^TotalShareholderReturn" + S],
+    "tsr": [r"^TotalShareholderReturn" + S, r"^TotalShareholderReturn$"],
     "price_high": [r"^HighestSharePrice" + S],
     "price_low": [r"^LowestSharePrice" + S],
     # 従業員（提出会社）
-    "employees_parent": [r"^NumberOfEmployeesInformationAboutReportingCompanyInformationAboutEmployees$"],
+    "employees_parent": [r"^NumberOfEmployeesInformationAboutReportingCompanyInformationAboutEmployees$", r"^NumberOfEmployees$"],
     "avg_salary": [r"^AverageAnnualSalaryInformationAboutReportingCompanyInformationAboutEmployees$"],
     "avg_age": [r"^AverageAgeYearsInformationAboutReportingCompanyInformationAboutEmployees$"],
     "avg_tenure": [r"^AverageLengthOfServiceYearsInformationAboutReportingCompanyInformationAboutEmployees$"],
     # 人的資本の指標（提出会社）
     "female_mgr": [r"^RatioOfFemaleEmployeesInManagerialPositionsMetricsOfReportingCompany$"],
-    "male_leave": [r"^RateOfMaleEmployeesTakingChildcareLeaveMetricsOfReportingCompany$"],
-    "pay_gap": [r"^DifferencesInWagesBetweenMaleAndFemaleEmployeesAllWorkersMetricsOfReportingCompany$"],
+    "male_leave": [r"^AllEmployees\w*RatioOfMaleEmployeesTakingChildcareLeaveMetricsOfReportingCompany$",
+                   r"^RegularEmployees\w*RatioOfMaleEmployeesTakingChildcareLeaveMetricsOfReportingCompany$",
+                   r"^RatioOfMaleEmployeesTakingChildcareLeaveMetricsOfReportingCompany$"],
+    "pay_gap": [r"^AllEmployeesDifferencesInWagesBetweenMaleAndFemaleEmployeesMetricsOfReportingCompany$"],
 }
 JP_UNITS = {"equity_ratio": "pure", "roe": "pure", "employees": "pure", "employees_parent": "pure", "per": "pure",
             "payout": "pure", "tsr": "pure", "female_mgr": "pure", "male_leave": "pure", "pay_gap": "pure",
             "shares": "shares", "avg_age": "*", "avg_tenure": "*"}
+# 提出会社（個別）の値だけを使う項目
+JP_NONC_ONLY = {"employees_parent"}
 # 提出会社（個別）にしか無い項目。連結があっても個別の値を使う
 JP_NONC_OK = {"dps", "per", "payout", "tsr", "price_high", "price_low", "shares", "employees_parent", "avg_salary",
               "avg_age", "avg_tenure", "female_mgr", "male_leave", "pay_gap"}
@@ -267,7 +271,7 @@ JP_TEXT = {
     "rnd": "jpcrp_cor:ResearchAndDevelopmentActivitiesTextBlock",
 }
 CTX_RE = re.compile(r"^(Current|Prior(\d+))?(Year|YTD|Quarter|Interim|AccumulatedQ\d)?(Duration|Instant)$")
-PARSER_VERSION = 5  # 解析ロジックを変えたら上げる → 次回実行で既存書類を読み直す
+PARSER_VERSION = 6  # 解析ロジックを変えたら上げる → 次回実行で既存書類を読み直す
 US_PARSER_VERSION = 4  # 米国側の解析を変えたら上げる → 全社取り直す
 
 
@@ -343,6 +347,8 @@ def jp_parse_doc(rows: list[dict], doc_type: str):
                     if v is None or (need_unit and need_unit != "*" and unit.lower() != need_unit):
                         continue
                     if need_unit is None and metric not in ("eps", "dps", "price_high", "price_low") and unit.upper() != "JPY":
+                        continue
+                    if metric in JP_NONC_ONLY and not nonc:
                         continue
                     # 連結を優先。提出会社にしか無い項目は例外
                     if has_cons and nonc and metric not in JP_NONC_OK:

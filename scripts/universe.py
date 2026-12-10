@@ -248,10 +248,11 @@ def step_jp(minutes: float, backfill_days: int):
     save_state(st)
 
     # 本文の抜き出しを始めた（版を上げた）ときは、有報を全部読み直す
+    # 項目を足したときは有報だけ読み直す（半期報告書には人的資本などの項目が無い）
     if st.get("jp_fields_v") != F.PARSER_VERSION:
         for slot in docs.values():
-            for t in slot.values():
-                t["done"] = False
+            if "120" in slot:
+                slot["120"]["done"] = False
         st["jp_fields_v"] = F.PARSER_VERSION
     if st.get("jp_text_v") != TEXT_V:
         for slot in docs.values():
@@ -697,6 +698,19 @@ def step_probe():
                 continue
             seen.add(k)
             log(f"[調査] {code} {k[0]} | {k[1]} | {k[2]} | {(r.get('値') or '')[:20]}")
+    # 米国: 事業の説明が取れない書類の見出しを確かめる
+    for tid in ("ACI", "AMAT", "ADC", "AEG", "BHP", "ASML"):
+        t = F.read_json(U / "text" / f"US_{tid}.json", {}) or {}
+        if not t.get("url"):
+            continue
+        try:
+            text = F.html_to_text(F.http_get(t["url"], F.sec_headers(), timeout=120).decode("utf-8", errors="replace"))
+        except Exception as e:
+            log(f"[調査] {tid} 取得失敗: {e}"); continue
+        log(f"[調査] {tid} 文字数 {len(text)}")
+        for m in list(re.finditer(r"item\s*(1|4)\b", text, re.I))[:12]:
+            log(f"[調査] {tid} @{m.start()}: {text[max(0, m.start() - 20):m.start() + 90]!r}")
+        time.sleep(0.3)
 
 
 def main(argv=None):
