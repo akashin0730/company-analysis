@@ -33,7 +33,7 @@ import fetch as F  # noqa: E402
 U = F.DATA / "u"
 SEG = U / "seg"
 log = F.log
-SEG_V = 1
+SEG_V = 2
 
 XBRLI = "{http://www.xbrl.org/2003/instance}"
 XBRLDI = "{http://xbrl.org/2006/xbrldi}"
@@ -44,16 +44,18 @@ XLINK = "{http://www.w3.org/1999/xlink}"
 AXES = re.compile(r"(OperatingSegmentsAxis|StatementBusinessSegmentsAxis|SegmentsAxis)$")
 # 合計・調整・全社などはセグメントではない
 NOT_SEG = re.compile(r"^(ReportableSegments?Member|TotalReportableSegments\w*|OperatingSegmentsMember|BusinessSegmentsMember|"
-                     r"SegmentsTotal\w*|AllSegments\w*|EntityWide\w*|ConsolidatedEntit\w*)$|"
-                     r"Reconcil|Elimination|Intersegment|Adjustment|Corporate|Unallocated|ConsolidationItems", re.I)
+                     r"SegmentsTotal\w*|AllSegments\w*|EntityWide\w*|ConsolidatedEntit\w*|TotalOf\w*|Corporate\w*|Total\w*)$|"
+                     r"Reconcil|Elimination|Intersegment|Adjustment|Unallocated|ConsolidationItems", re.I)
+OTHER = re.compile(r"^(OperatingSegmentsNotIncludedInReportableSegments\w*|OtherSegments?Member|AllOtherSegments?Member|OtherMember)$")
 # 売上の要素（先に書いたものほど優先）。外部顧客への売上を採る
-REV = [r"RevenuesFromExternalCustomers|SalesToExternalCustomers|RevenueFromExternalCustomers|ExternalCustomers",
-       r"^(Revenues?|NetSales|OperatingRevenues?\d*|RevenueFromContractWithCustomer(Excluding|Including)AssessedTax|"
+REV = [r"^(NetSales|Revenues?|OperatingRevenues?\d*|RevenueFromContractWithCustomer(Excluding|Including)AssessedTax|"
        r"RevenueFromContractsWithCustomers|NetSalesOfCompletedConstructionContracts|SegmentReportingInformationRevenue|"
-       r"RevenueIFRS|NetSalesIFRS|HomebuildingRevenue|RealEstateRevenueNet)$"]
+       r"RevenueIFRS|NetSalesIFRS|HomebuildingRevenue|RealEstateRevenueNet)$",
+       r"RevenuesFromExternalCustomers|SalesToExternalCustomers|RevenueFromExternalCustomers|ExternalCustomers"]
 # 利益の要素
 PROFIT = [r"SegmentProfit|SegmentIncome|ProfitLossOfReportableSegment|SegmentReportingInformationOperatingIncomeLoss",
           r"^(OperatingIncomeLoss|OperatingIncome|OperatingProfitLoss|OperatingProfit|OperatingIncomeLossIFRS|OperatingProfitLossIFRS)$",
+          r"^OperatingIncomeLoss(?!Margin|Percentage|PerShare)\w*$",
           r"^(IncomeLossFromContinuingOperationsBeforeIncomeTaxes\w*|ProfitLossBeforeTax\w*|PretaxIncome)$",
           r"^(OrdinaryIncome|OrdinaryIncomeLoss)$"]
 BAD = re.compile(r"Intersegment|Transactions|Asset|Liabilit|Depreciation|Amortization|Impairment|Increase|Investment|"
@@ -102,8 +104,12 @@ def parse_instance(blob: bytes, labels: dict[str, str], probe: bool = False) -> 
     ctx: dict[str, tuple[str, str]] = {}  # id → (member, end)
     for c in root.iter(f"{XBRLI}context"):
         mems = list(c.iter(f"{XBRLDI}explicitMember"))
-        if len(mems) != 1 or not AXES.search(mems[0].get("dimension", "")):
+        seg = [m for m in mems if AXES.search(m.get("dimension", ""))]
+        rest = [m for m in mems if m not in seg]
+        # 米国では「連結の調整項目の軸＝事業セグメント」と組み合わせて付けることがある
+        if len(seg) != 1 or any(not (local(m.get("dimension", "")) == "ConsolidationItemsAxis" and local(m.text or "") == "OperatingSegmentsMember") for m in rest):
             continue
+        mems = seg
         p = c.find(f"{XBRLI}period")
         s, e = p.find(f"{XBRLI}startDate"), p.find(f"{XBRLI}endDate")
         if s is None or e is None:
@@ -121,7 +127,7 @@ def parse_instance(blob: bytes, labels: dict[str, str], probe: bool = False) -> 
         if m is not None:
             units[u.get("id")] = (m.text or "").split(":")[-1]
     facts: dict[str, dict[str, float]] = {}  # 要素 → {member: 値}
-    cur = None
+    unit_of: dict[str, str | None] = {}
     for el in root:
         cref = el.get("contextRef")
         if not cref or cref not in ctx or ctx[cref][1] != end or el.get(f"{{http://www.w3.org/2001/XMLSchema-instance}}nil") == "true":
@@ -132,7 +138,7 @@ def parse_instance(blob: bytes, labels: dict[str, str], probe: bool = False) -> 
             continue
         name = local(el.tag)
         facts.setdefault(name, {})[ctx[cref][0]] = v
-        cur = cur or units.get(el.get("unitRef"))
+        unit_of[name] = units.get(el.get("unitRef"))
     if probe:
         for k, d in facts.items():
             log(f"[調査] {k}: " + ", ".join(f"{local(m)}={v:,.0f}" for m, v in list(d.items())[:8]))
@@ -154,6 +160,8 @@ def parse_instance(blob: bytes, labels: dict[str, str], probe: bool = False) -> 
 
     def name_of(m: str) -> str:
         ln = local(m)
+        if OTHER.match(ln):
+            return "その他"
         if ln in labels:
             return re.sub(r"\s*\[(member|メンバー)\]$", "", labels[ln], flags=re.I).replace("（報告セグメント）", "")
         base = re.sub(r"(Reportable)?(Operating)?(Business)?Segments?Member$|Member$", "", ln)
@@ -161,6 +169,7 @@ def parse_instance(blob: bytes, labels: dict[str, str], probe: bool = False) -> 
 
     items = [{"name": name_of(m), "member": local(m), "sales": rev.get(m), "profit": prof.get(m)} for m in members]
     items.sort(key=lambda x: -(x["sales"] or 0))
+    cur = unit_of.get(rk or pk)
     plabel = next((ja for k, ja in PROFIT_JA.items() if pk and k in pk), "利益")
     return {"period_end": end, "currency": cur, "revenue_label": rk, "profit_label": plabel, "profit_element": pk, "items": items}
 
