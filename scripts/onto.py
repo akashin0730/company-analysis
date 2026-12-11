@@ -43,6 +43,7 @@ RELATIONS = {
     "inIndustry": ("属する", "Company", "Industry"),
     "broader": ("の一部", "Industry", "Industry"),
     "hasBusiness": ("営む", "Company", "BusinessType"),
+    "mainBusiness": ("主力は", "Company", "BusinessType"),
     "hasSegment": ("持つ", "Company", "Segment"),
     "segmentType": ("種類は", "Segment", "BusinessType"),
     "pursues": ("取り組む", "Company", "Theme"),
@@ -140,6 +141,28 @@ def sentences(text: str) -> list[str]:
     return [s.strip() for s in re.split(r"(?<=[。．])|(?<=\.)\s+", text or "") if len(s.strip()) > 8]
 
 
+SUB_MAIN = {"home": "housing", "gc": "building", "civil": "civil", "mep": "mep", "plant": "energy"}
+
+
+def clean_segments(segs: list[dict]) -> list[dict]:
+    """同じ数字の重複、他のセグメントの合計（小計）の行を除き、「Other」を「その他」にそろえる。"""
+    out, seen = [], set()
+    for x in segs:
+        key = (x.get("sales"), x.get("profit"))
+        if key in seen and key != (None, None):
+            continue
+        seen.add(key)
+        if re.fullmatch(r"(?i)other|all other|その他の事業", x["name"].strip()):
+            x = {**x, "name": "その他"}
+        x = {**x, "name": re.sub(r"^us-gaap_|Member$", "", x["name"])}
+        out.append(x)
+    for x in list(out):
+        rest = [y.get("sales") or 0 for y in out if y is not x]
+        if x.get("sales") and len(rest) >= 2 and abs(x["sales"] - sum(rest)) / abs(x["sales"]) < 0.08:
+            out.remove(x)  # 小計
+    return out
+
+
 def finder(ja: list[str], en: list[str]):
     pats = [re.compile(re.escape(w)) for w in ja] + [re.compile(p, 0 if p.startswith(r"\bAI") else re.I) for p in en]
 
@@ -234,6 +257,7 @@ def main() -> None:
         "themes": [{"id": k, "label": l, "words": j + [re.sub(r"\\b|\\", "", p) for p in e]} for k, (l, j, e) in THEMES.items()],
         "notes": [
             "細分類: 重点38社のハウスメーカー・プラントは手で決めた分類、米国は SEC の業種コード（SIC）、日本は事業の内容の言葉から自動で推定。",
+            "事業セグメント: 年次報告書の XBRL（日本は有報、米国は 10-K）からセグメントごとの売上（内部取引を含む）と利益を自動で取り出す。取れない会社（単一セグメントなど）は特徴カードの手書き。売上が最大のセグメントの種類を『主力』とする（地域別のセグメントなどで決まらないときは細分類から推定）。",
             "事業の種類とテーマ: 年次報告書の『事業の内容』と DX に触れた文に、決まった言葉が何回出てくるかで判定（一般的な言葉の種類は2回以上、ほかは1回以上）。根拠の文を残す。",
             "似ている会社: 売上規模（対数）・税引前利益率・ROE・自己資本比率・売上の伸び・細分類・事業の種類の重なりの近さ。",
         ],
@@ -261,21 +285,43 @@ def main() -> None:
                 biz.append({"id": k, "n": n, "quote": first(bsents)})
         biz.sort(key=lambda x: -x["n"])
 
-        segs = []
-        for it in (ins.get("segments") or {}).get("items", []):
-            types = [k for k, (count, _) in BIZ_F.items() if count(it["name"])]
-            segs.append({"name": it["name"], "sales": it.get("sales"), "profit": it.get("profit"), "types": types})
-        if segs:
-            unit = ins["segments"].get("unit")
-            for s in segs:
-                s["unit"] = unit
-            seg_period = ins["segments"].get("period")
-        else:
-            seg_period = None
+        segs, seg_period, seg_src = [], None, None
+        auto = load(DATA / "u" / "seg" / f"{cid}.json") or {}
+        if auto.get("items"):
+            # 年次報告書の XBRL から自動で取ったもの（内部取引を含むセグメント売上）
+            cur = auto.get("currency") or "JPY"
+            div, unit = (1e8, "億円") if cur == "JPY" else (1e6, f"百万{cur}")
+            r = lambda x: None if x is None else round(x / div)  # noqa: E731
+            segs = [{"name": it["name"], "sales": r(it.get("sales")), "profit": r(it.get("profit")), "unit": unit} for it in auto["items"]]
+            seg_period = f"{auto.get('period_end', '')[:7]} 期末・{auto.get('profit_label', '利益')}"
+            seg_src = {"by": "xbrl", "doc": auto.get("doc"), "url": auto.get("url"), "filed": auto.get("filed")}
+        elif (ins.get("segments") or {}).get("items"):
+            sg = ins["segments"]
+            segs = [{"name": it["name"], "sales": it.get("sales"), "profit": it.get("profit"), "unit": sg.get("unit")} for it in sg["items"]]
+            seg_period = f"{sg.get('period', '')}・{sg.get('profit_label') or '利益'}"
+            seg_src = {"by": "card"}
+        segs = clean_segments(segs)
+        for sg_ in segs:
+            sg_["types"] = [k for k, (count, _) in BIZ_F.items() if count(sg_["name"])]
+        # 売上がいちばん大きいセグメントの種類を「主力」とする
+        top = max(segs, key=lambda x: x.get("sales") or 0) if segs else None
+        main_types = set(top["types"]) if top else set()
+        main_by = "segment" if main_types else None
+        total = sum(max(0, x.get("sales") or 0) for x in segs)
+        for sg_ in segs:
+            sg_["share"] = round((sg_.get("sales") or 0) / total, 3) if total else None
         for s in segs:  # セグメントの種類は「営む」にも足す
             for k in s["types"]:
                 if not any(b["id"] == k for b in biz):
                     biz.append({"id": k, "n": 0, "quote": f"事業セグメント「{s['name']}」"})
+        if not main_types and biz:
+            # セグメントから決まらない（地域別のセグメント、単一セグメントなど）ときは細分類から推定
+            guess = SUB_MAIN.get(sub)
+            main_types = {guess} if guess and any(b["id"] == guess for b in biz) else {biz[0]["id"]} if biz[0]["n"] >= 3 else set()
+            main_by = "guess" if main_types else None
+        for b in biz:
+            b["main"] = b["id"] in main_types
+        biz.sort(key=lambda x: (not x["main"], -x["n"]))
 
         themes = []
         pool = ins_dx + dx + bsents
@@ -294,7 +340,8 @@ def main() -> None:
             "id": cid, "name": (view.get("name_en") if co["market"] == "us" else None) or view.get("name") or co["name"], "name_en": view.get("name_en"), "market": co["market"],
             "code": co.get("code") or co.get("ticker"), "sector": co["sector"], "sub": sub, "sub_basis": basis,
             "watch": cid in watch, "currency": m.get("currency"), "fy_end": m.get("fy_end"),
-            "business": [b["id"] for b in biz], "business_ev": biz, "segments": segs, "segment_period": seg_period,
+            "business": [b["id"] for b in biz], "business_ev": biz, "segments": segs, "segment_period": seg_period, "segment_src": seg_src,
+            "main_business": sorted(main_types), "main_by": main_by,
             "themes": themes, "metrics": metrics,
             "doc": {"desc": t.get("desc") or src.get("desc"), "url": t.get("url") or src.get("url"), "filed": t.get("filed") or src.get("filed")},
         }
@@ -307,11 +354,13 @@ def main() -> None:
         n.pop("_yen", None)
 
     # 逆引き: 事業の種類・テーマ・細分類 → 会社
-    rev = {"business": {k: [] for k in BIZ}, "themes": {k: [] for k in THEMES}, "subs": {k: [] for k in SUBS}}
+    rev = {"business": {k: [] for k in BIZ}, "main": {k: [] for k in BIZ}, "themes": {k: [] for k in THEMES}, "subs": {k: [] for k in SUBS}}
     for n in nodes:
         rev["subs"][n["sub"]].append(n["id"])
         for b in n["business"]:
             rev["business"][b].append(n["id"])
+        for b in n["main_business"]:
+            rev["main"][b].append(n["id"])
         for t in n["themes"]:
             rev["themes"][t["id"]].append(n["id"])
 
@@ -347,11 +396,12 @@ def jsonld(schema: dict, nodes: list[dict]) -> dict:
         co = {"@id": f"co:{n['id']}", "@type": "onto:Company", "rdfs:label": n["name"], "onto:market": n["market"], "onto:code": n["code"],
               "onto:inIndustry": [{"@id": f"ind:{n['sector']}"}, {"@id": f"ind:{n['sector']}.{n['sub']}"}],
               "onto:hasBusiness": [{"@id": f"biz:{b}"} for b in n["business"]],
+              "onto:mainBusiness": [{"@id": f"biz:{b}"} for b in n["main_business"]],
               "onto:pursues": [{"@id": f"theme:{t['id']}"} for t in n["themes"]],
               "onto:similarTo": [{"@id": f"co:{s['id']}"} for s in n["similar"]]}
         if n["segments"]:
             co["onto:hasSegment"] = [{"@id": f"co:{n['id']}/seg/{i}", "@type": "onto:Segment", "rdfs:label": s["name"],
-                                      "onto:sales": s["sales"], "onto:profit": s["profit"], "onto:unit": s["unit"],
+                                      "onto:sales": s["sales"], "onto:profit": s["profit"], "onto:unit": s["unit"], "onto:share": s.get("share"),
                                       "onto:segmentType": [{"@id": f"biz:{t}"} for t in s["types"]]} for i, s in enumerate(n["segments"])]
         g.append(co)
         doc = None

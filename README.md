@@ -44,6 +44,7 @@
 - `data/onto/`: オントロジー（`scripts/onto.py` が毎週の全業種更新の後に作る。通信なし）
   - `schema.json`: 辞書（もの・関係・指標・業種の細分類・事業の種類・テーマの定義と判定に使う言葉）
   - `construction.json`: 建設業の会社ごとのつながり（画面用）、`themes.json`: 逆引き
+  - `data/u/seg/<id>.json`: 事業セグメントごとの売上・利益（`scripts/segments.py` が有報・10-K の XBRL から取る。建設業。読んだ書類は読み直さない）
   - `graph.jsonld`: 同じ内容を JSON-LD（知識グラフの標準形式）で。観測値は出典の書類につながる
 
 ## 注意
