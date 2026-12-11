@@ -6,9 +6,10 @@
 
 出力（data/onto/）:
   schema.json        辞書: もの・関係・指標・業種の細分類・事業の種類・テーマの定義
-  construction.json  建設業（東証33業種 2050、日米）の会社ごとのつながり（画面が読む）
-  graph.jsonld       同じ内容を JSON-LD（知識グラフの標準形式）で
-  themes.json        テーマ・事業の種類 → 会社の逆引き（画面の一覧ページ用）
+  index.json         全業種（日米の上場企業）の会社ごとのつながりの要約（画面の「つながり」と質問欄が読む）
+  co/<id>.json       会社ごとのつながりの詳細（根拠の文・事業セグメント・似ている会社。会社ページが読む）
+  graph/<業種>.jsonld 同じ内容を JSON-LD（知識グラフの標準形式）で、東証33業種ごとに
+  themes.json        テーマ・事業の種類・業種 → 会社の逆引き
 
 使い方: python scripts/onto.py
 """
@@ -22,7 +23,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 OUT = DATA / "onto"
-TARGET_SECTORS = ["2050"]  # 第1段階は建設業。仕組みは業種によらない
 BASE = "https://akashin0730.github.io/company-analysis/onto#"
 
 FX = {"JPY": 1, "USD": 150, "EUR": 162, "GBP": 190, "CAD": 108, "AUD": 98, "HKD": 19, "CNY": 21, "TWD": 4.7}
@@ -95,38 +95,90 @@ SUB_WORDS = {
     "gc": ["総合建設", "建築工事", "建設事業", "建築事業", "土木事業"],
 }
 
-# 事業の種類（日本語の言葉, 英語の言葉）
+# 事業の種類（日本語の言葉, 英語の言葉）。業種をまたいで共通の言葉。
+# 年次報告書の「事業の内容」（数百字の抜き出し）とセグメント名に出てくるかで判定する。
 BIZ = {
-    "building": ("建築", ["建築", "建設事業"], [r"\bbuilding construction", r"\bcommercial construction", r"\bgeneral contract"]),
-    "civil": ("土木・インフラ", ["土木", "舗装", "道路", "トンネル", "橋梁", "ダム"], [r"\bcivil\b", r"\bhighway", r"\bbridges?\b", r"\bpaving", r"\binfrastructure"]),
-    "housing": ("住宅", ["戸建", "注文住宅", "分譲住宅", "住宅事業", "賃貸住宅"], [r"\bhomebuild", r"\bsingle-family", r"\bhomes?\b"]),
+    # 建設・不動産
+    "building": ("建築", ["建築", "建設事業", "総合建設"], [r"\bbuilding construction", r"\bcommercial construction", r"\bgeneral contract"]),
+    "civil": ("土木・インフラ工事", ["土木", "舗装", "道路工事", "トンネル", "橋梁", "ダム"], [r"\bcivil\b", r"\bhighway", r"\bbridges?\b", r"\bpaving", r"\binfrastructure (construction|services)"]),
+    "housing": ("住宅", ["戸建", "注文住宅", "分譲住宅", "住宅事業", "賃貸住宅"], [r"\bhomebuild", r"\bsingle-family", r"\bhomes\b"]),
     "renovation": ("リフォーム", ["リフォーム", "リノベーション"], [r"\bremodel", r"\brenovation"]),
-    "realestate": ("不動産開発・賃貸", ["不動産事業", "開発事業", "賃貸事業", "建物賃貸"], [r"\breal estate development", r"\bland development", r"\bleasing"]),
-    "mep": ("設備（電気・空調・通信）", ["電気設備", "空調", "管工事", "通信工事", "衛生設備", "電気工事", "ICT", "電話工事"], [r"\belectrical", r"\bmechanical", r"\bhvac\b", r"\bplumbing", r"\btelecommunication"]),
-    "energy": ("エネルギー・プラント", ["プラント", "発電", "エネルギー", "再生可能", "太陽光", "エンジニアリング"], [r"\bengineering, procurement", r"\bEPC\b", r"\bpower generation", r"\brenewable", r"\bsolar", r"\blng\b", r"\brefin", r"\bpetrochemical", r"\benergy\b"]),
-    "materials": ("建材・資材の製造", ["建材", "セメント", "生コン", "資材の製造", "製造・販売"], [r"\baggregates", r"\basphalt", r"\bmanufactur"]),
-    "services": ("設計・コンサル・維持管理", ["設計", "コンサルタント", "維持管理", "点検", "保守"], [r"\bengineering services", r"\bconsulting", r"\bmaintenance"]),
-    "finance": ("住宅ローン・金融", ["金融事業", "ローン"], [r"\bmortgage", r"\bfinancial services"]),
-    "overseas": ("海外事業", ["海外", "米国", "アジア"], [r"\binternational operations", r"\boutside the united states"]),
+    "realestate": ("不動産開発・賃貸", ["不動産事業", "不動産賃貸", "不動産の賃貸", "開発事業", "賃貸事業", "建物賃貸", "オフィスビル", "分譲マンション"], [r"\breal estate", r"\bland development", r"\bREIT\b", r"\bleasing of (office|real)"]),
+    "mep": ("設備工事（電気・空調・通信）", ["電気設備", "空調", "管工事", "通信工事", "衛生設備", "電気工事", "電話工事"], [r"\belectrical contract", r"\bmechanical contract", r"\bhvac\b", r"\bplumbing"]),
+    "energy": ("プラント・エンジニアリング", ["プラント", "エンジニアリング事業", "ＥＰＣ", "EPC"], [r"\bengineering, procurement", r"\bEPC\b", r"\bplants? construction"]),
+    "materials": ("建材・セメント", ["建材", "セメント", "生コン", "住宅設備機器"], [r"\baggregates", r"\bcement", r"\bbuilding (products|materials)"]),
+    "services": ("設計・コンサル・保守", ["設計", "コンサルティング", "コンサルタント", "維持管理", "点検", "保守"], [r"\bconsulting", r"\bmaintenance services", r"\bengineering services"]),
+    # 資源・エネルギー
+    "agri": ("農林水産", ["農業", "水産", "漁業", "養殖", "種苗", "林業", "山林"], [r"\bagricultur", r"\bseafood", r"\bfarm", r"\bseeds?\b", r"\btimber"]),
+    "resources": ("資源開発（石油・ガス・鉱山）", ["石油", "天然ガス", "原油", "鉱山", "鉱物", "資源開発", "石炭"], [r"\boil and (natural )?gas", r"\bcrude oil", r"\bexploration and production", r"\bmining\b", r"\bminerals?\b", r"\bcoal\b"]),
+    "power": ("電力・ガス", ["電力", "発電", "ガス事業", "都市ガス", "電気事業", "送配電"], [r"\belectric utilit", r"\bpower generation", r"\bnatural gas distribution", r"\btransmission and distribution", r"\butility\b"]),
+    "renewable": ("再生可能エネルギー", ["再生可能エネルギー", "太陽光", "風力", "バイオマス", "地熱", "蓄電池"], [r"\brenewable (energy|power|electricity|generation)", r"\bsolar (energy|power|panels?|projects?|modules?|farms?)", r"\bwind (energy|power|farms?|turbines?)", r"\bbattery storage", r"\bgeothermal"]),
+    # ものづくり
+    "food": ("食品・飲料", ["食品", "飲料", "酒類", "乳製品", "調味料", "菓子", "食肉", "ビール"], [r"\bfood", r"\bbeverage", r"\bsnacks?\b", r"\bdairy", r"\bbrew"]),
+    "apparel": ("衣料・繊維", ["衣料", "アパレル", "繊維", "衣服", "靴"], [r"\bapparel", r"\bfootwear", r"\btextile", r"\bclothing"]),
+    "paper": ("紙・パルプ・包装", ["紙・パルプ", "製紙", "段ボール", "包装", "パッケージ"], [r"\bpaper\b", r"\bpulp", r"\bpackaging", r"\bcontainerboard"]),
+    "chemicals": ("化学品・素材", ["化学品", "樹脂", "化成品", "合成", "塗料", "化粧品", "フィルム", "接着剤"], [r"\bchemicals?\b", r"\bresins?\b", r"\bpolymers?", r"\bcoatings", r"\bcosmetics"]),
+    "pharma": ("医薬品・バイオ", ["医薬品", "新薬", "創薬", "バイオ", "ワクチン", "治験"], [r"\bpharmaceutical", r"\bdrug candidates?", r"\bclinical (trial|stage)", r"\bbiotech", r"\btherapeutics?", r"\bvaccines?"]),
+    "metals": ("鉄鋼・金属", ["鉄鋼", "鋼材", "非鉄", "アルミ", "銅", "金属製品", "特殊鋼", "電線"], [r"\bsteel", r"\baluminum", r"\bcopper", r"\bmetals?\b", r"\bwire and cable"]),
+    "machinery": ("機械・装置", ["機械", "工作機械", "産業機械", "建設機械", "装置", "ポンプ", "ベアリング"], [r"\bmachinery", r"\bindustrial equipment", r"\bmachine tools?", r"\bpumps?\b", r"\bcompressors?"]),
+    "semis": ("半導体・電子部品", ["半導体", "電子部品", "コンデンサ", "センサー", "液晶", "電子デバイス"], [r"\bsemiconductor", r"\bintegrated circuits?", r"\belectronic components", r"\bchips?\b", r"\bwafers?"]),
+    "electronics": ("電機・電子機器", ["電気機器", "電子機器", "家電", "電機", "通信機器", "情報機器", "空調機器"], [r"\bconsumer electronics", r"\belectronic (equipment|products)", r"\bappliances", r"\bnetworking equipment"]),
+    "auto": ("自動車・輸送機器", ["自動車", "二輪", "自動車部品", "車両", "造船", "航空機"], [r"\bautomotive", r"\bvehicles?\b", r"\baircraft", r"\baerospace", r"\bshipbuild"]),
+    "medical": ("医療機器", ["医療機器", "医療用機器", "診断機器", "医療器具"], [r"\bmedical devices?", r"\bdiagnostic", r"\bsurgical", r"\borthopedic"]),
+    # 流通・サービス
+    "wholesale": ("卸売・商社", ["卸売", "商社", "専門商社", "総合商社"], [r"\bwholesale", r"\bdistributor", r"\bdistribution of"]),
+    "retail": ("小売・店舗", ["小売", "店舗", "スーパーマーケット", "ドラッグストア", "コンビニエンスストア", "ホームセンター", "百貨店"], [r"\bretail", r"\bstores\b", r"\bsupermarkets?", r"\bdepartment stores?"]),
+    "ec": ("EC・通販", ["通信販売", "通販", "ＥＣ", "EC", "ネット販売", "オンラインショップ"], [r"\be-?commerce", r"\bonline marketplace", r"\bonline retail"]),
+    "restaurant": ("外食", ["飲食店", "外食", "レストラン", "居酒屋", "ファストフード"], [r"\brestaurants?", r"\bfranchise(d)? (restaurant|units)"]),
+    "logistics": ("物流・運輸", ["物流", "運送", "倉庫", "海運", "鉄道", "航空", "旅客", "貨物", "バス"], [r"\blogistics", r"\bfreight", r"\bshipping", r"\btrucking", r"\bairlines?", r"\brailroad", r"\bwarehous"]),
+    "hotel": ("ホテル・旅行・レジャー", ["ホテル", "旅行", "レジャー", "遊園地", "ゴルフ", "観光"], [r"\bhotels?", r"\bresorts?", r"\bcasinos?", r"\btravel", r"\bcruise"]),
+    "healthcare": ("医療・介護サービス", ["介護", "病院", "医療サービス", "調剤", "福祉", "保育"], [r"\bhealthcare services", r"\bhospitals?", r"\bhome health", r"\bsenior living", r"\bnursing"]),
+    "hr": ("人材サービス", ["人材派遣", "人材紹介", "人材サービス", "求人", "アウトソーシング"], [r"\bstaffing", r"\brecruit", r"\bhuman capital management", r"\boutsourcing"]),
+    "education": ("教育", ["教育", "学習塾", "スクール", "研修"], [r"\beducation", r"\blearning\b", r"\btraining services"]),
+    # IT・通信・メディア
+    "software": ("ソフトウェア・SaaS", ["ソフトウェア", "ＳａａＳ", "SaaS", "クラウドサービス", "パッケージソフト"], [r"\bsoftware", r"\bSaaS\b", r"\bsubscription", r"\bcloud-based platform"]),
+    "itservices": ("ITサービス・システム開発", ["システム開発", "システムインテグレーション", "受託開発", "情報処理", "ＩＴサービス", "ITサービス", "情報サービス"], [r"\bIT services", r"\bsystems integration", r"\bmanaged services", r"\bIT consulting"]),
+    "internet": ("ネットサービス・広告", ["インターネット", "広告", "ポータル", "マッチング", "プラットフォーム"], [r"\badvertising", r"\bonline platform", r"\bmarketplace", r"\bsocial media", r"\bsearch engine"]),
+    "telecom": ("通信", ["携帯電話", "移動通信", "通信事業", "通信サービス", "ブロードバンド", "固定通信"], [r"\bwireless", r"\btelecommunications services", r"\bbroadband", r"\bfiber"]),
+    "media": ("ゲーム・エンタメ・メディア", ["ゲーム", "エンタテインメント", "エンターテインメント", "アニメ", "映画", "音楽", "放送", "出版", "コンテンツ"], [r"\bvideo games?", r"\bentertainment", r"\bstreaming", r"\bbroadcast", r"\bpublishing", r"\bmedia\b"]),
+    # 金融
+    "banking": ("銀行・預金・貸出", ["銀行業", "預金", "貸出", "融資"], [r"\bbank holding", r"\bdeposits\b", r"\bcommercial bank", r"\bloans? (and|to) "]),
+    "securities": ("証券・資産運用", ["証券業", "証券事業", "証券会社", "金融商品取引業", "資産運用", "投資信託", "ファンド", "投資顧問"], [r"\basset management", r"\bbrokerage", r"\binvestment banking", r"\bwealth management", r"\bfunds?\b"]),
+    "insurance": ("保険", ["保険"], [r"\binsurance", r"\breinsurance", r"\bunderwrit"]),
+    "finance": ("ローン・リース・クレジット", ["ローン", "リース", "クレジット", "信販", "ファイナンス", "金融事業", "決済"], [r"\bmortgage", r"\bconsumer financ", r"\bleasing", r"\bcredit cards?", r"\bpayments?\b", r"\bfinancial services"]),
+    "overseas": ("海外事業", ["海外", "米国", "アジア", "欧州", "グローバル"], [r"\binternational operations", r"\boutside the united states", r"\binternationally"]),
 }
 
 # 一般的な言葉が多く、1回だけでは決めない種類
-BROAD = {"services", "overseas", "realestate", "energy", "materials"}
+BROAD = {"services", "overseas", "realestate", "machinery", "internet", "logistics", "education", "finance", "software", "chemicals", "food", "media", "securities", "power", "retail", "electronics", "hr"}
 
-# 取り組みテーマ
+# 東証33業種（米国は SIC からの読み替え）→ その業種なら当然営んでいる事業の種類
+SECTOR_BIZ = {
+    "0050": "agri", "1050": "resources", "2050": "building", "3050": "food", "3100": "apparel", "3150": "paper", "3200": "chemicals",
+    "3250": "pharma", "3300": "resources", "3400": "materials", "3450": "metals", "3500": "metals", "3550": "metals", "3600": "machinery",
+    "3650": "electronics", "3700": "auto", "3750": "medical", "4050": "power", "5050": "logistics", "5100": "logistics", "5150": "logistics",
+    "5200": "logistics", "6050": "wholesale", "6100": "retail", "7050": "banking", "7100": "securities", "7150": "insurance", "7200": "finance",
+    "8050": "realestate",
+}
+
+# 取り組みテーマ（業種によらない）
 THEMES = {
-    "auto": ("自動化施工・ロボット", ["自動化", "ロボット", "自動施工", "自律"], [r"\bautomat", r"\brobot"]),
-    "bim": ("BIM・CIM・3次元設計", ["BIM", "CIM", "3次元", "３次元"], [r"\bbim\b", r"\b3d model", r"\bbuilding information model"]),
-    "twin": ("デジタルツイン", ["デジタルツイン"], [r"\bdigital twin"]),
-    "ai": ("AI 活用", ["AI", "人工知能", "生成AI", "ＡＩ"], [r"\bAI\b", r"\bartificial intelligence", r"\bmachine learning"]),
+    "ai": ("AI 活用", ["AI", "人工知能", "生成AI", "ＡＩ", "機械学習"], [r"\bAI\b", r"\bartificial intelligence", r"\bmachine learning", r"\bgenerative AI"]),
+    "cloud": ("クラウド・データ基盤", ["クラウド", "データ基盤", "データ活用", "基幹システム", "ビッグデータ"], [r"\bcloud", r"\bdata analytics", r"\berp\b", r"\bbig data"]),
+    "auto": ("自動化・ロボット", ["自動化", "ロボット", "自動施工", "自律", "自動運転", "ＲＰＡ", "RPA"], [r"\bautomat", r"\brobot", r"\bautonomous"]),
+    "iot": ("IoT・センサー", ["IoT", "センサ", "ＩｏＴ"], [r"\biot\b", r"\bsensors?\b", r"\btelematics", r"\bconnected devices"]),
+    "twin": ("デジタルツイン・3次元", ["デジタルツイン", "BIM", "CIM", "3次元", "３次元", "メタバース"], [r"\bdigital twin", r"\bbim\b", r"\b3d model", r"\bbuilding information model", r"\bmetaverse"]),
     "drone": ("ドローン・測量", ["ドローン", "測量"], [r"\bdrones?\b", r"\buav\b"]),
-    "iot": ("IoT・センサー", ["IoT", "センサ", "ＩｏＴ"], [r"\biot\b", r"\bsensors?\b", r"\btelematics"]),
-    "remote": ("遠隔施工・遠隔管理", ["遠隔"], [r"\bremote(ly)? (monitor|operat|manag)"]),
-    "cloud": ("クラウド・データ基盤", ["クラウド", "データ基盤", "データ活用", "基幹システム"], [r"\bcloud", r"\bdata analytics", r"\berp\b"]),
+    "remote": ("遠隔・リモート", ["遠隔", "リモート"], [r"\bremote(ly)? (monitor|operat|manag|work)", r"\btelehealth", r"\btelemedicine"]),
     "datacenter": ("データセンター", ["データセンター"], [r"\bdata cent"]),
+    "security": ("サイバーセキュリティ", ["セキュリティ", "サイバー"], [r"\bcybersecurity", r"\bcyber[- ]attack", r"\binformation security"]),
+    "digitalsales": ("デジタル営業・EC・アプリ", ["オンライン", "Web", "ＷＥＢ", "デジタルマーケティング", "アプリ", "ＥＣ", "EC"], [r"\bdigital marketing", r"\bonline\b", r"\bmobile app", r"\be-?commerce"]),
+    "fintech": ("キャッシュレス・フィンテック", ["キャッシュレス", "フィンテック", "電子決済", "ＦｉｎＴｅｃｈ", "FinTech", "暗号資産"], [r"\bfintech", r"\bdigital payments?", r"\bmobile payments?", r"\bblockchain", r"\bcrypto"]),
+    "dxhr": ("DX人材・リスキリング", ["DX人材", "デジタル人材", "リスキリング", "ＤＸ人材"], [r"\breskill", r"\bupskill", r"\bdigital talent"]),
     "labor": ("省人化・人手不足対策", ["省人化", "省力化", "人手不足", "担い手", "生産性向上", "働き方改革"], [r"\blabor shortage", r"\bproductivity", r"\bskilled labor"]),
-    "decarb": ("脱炭素・ZEB/ZEH", ["脱炭素", "カーボンニュートラル", "ZEB", "ZEH", "CO2", "ＣＯ２", "温室効果ガス"], [r"\bcarbon", r"\bnet[- ]zero", r"\bgreenhouse gas", r"\bemissions"]),
-    "digitalsales": ("デジタル営業・オンライン販売", ["オンライン", "Web", "ＷＥＢ", "デジタルマーケティング"], [r"\bdigital marketing", r"\bonline\b", r"\bwebsite"]),
+    "decarb": ("脱炭素・省エネ", ["脱炭素", "カーボンニュートラル", "ZEB", "ZEH", "CO2", "ＣＯ２", "温室効果ガス", "省エネ"], [r"\bcarbon", r"\bnet[- ]zero", r"\bgreenhouse gas", r"\bemissions", r"\benergy efficien"]),
+    "ev": ("EV・電動化・水素", ["電動化", "電気自動車", "ＥＶ", "EV", "水素", "燃料電池"], [r"\belectric vehicles?", r"\bEVs?\b", r"\bhydrogen", r"\bfuel cells?", r"\belectrification"]),
+    "circular": ("リサイクル・循環", ["リサイクル", "循環型", "サーキュラー", "再資源化", "廃棄物削減"], [r"\brecycl", r"\bcircular economy", r"\bwaste reduction"]),
 }
 
 
@@ -164,7 +216,7 @@ def clean_segments(segs: list[dict]) -> list[dict]:
 
 
 def finder(ja: list[str], en: list[str]):
-    pats = [re.compile(re.escape(w)) for w in ja] + [re.compile(p, 0 if p.startswith(r"\bAI") else re.I) for p in en]
+    pats = [re.compile(re.escape(w)) for w in ja] + [re.compile(p, 0 if re.search(r"[A-Z]{2}", p) else re.I) for p in en]
 
     def count(text: str) -> int:
         return sum(len(p.findall(text)) for p in pats)
@@ -205,6 +257,7 @@ def guess_sub(co: dict, business: str, watch: dict) -> tuple[str, str]:
 
 
 def similar(nodes: list[dict]) -> None:
+    """同じ業種（東証33業種）の中で、数字と事業の中身が近い会社を探す。日米それぞれから。"""
     def vec(n):
         m = n["metrics"]
         size = n.get("_yen")
@@ -213,24 +266,32 @@ def similar(nodes: list[dict]) -> None:
             m.get("pretax_margin", m.get("op_margin")), m.get("roe"), m.get("equity_ratio"), m.get("rev_cagr3"),
         ]
     W = [1.0, 6.0, 3.0, 2.0, 3.0]
+    groups: dict[str, list[dict]] = {}
     for n in nodes:
         n["_v"] = vec(n)
+        n["_b"] = set(n["business"])
+        groups.setdefault(n["sector"], []).append(n)
     for n in nodes:
         if n["_v"][0] is None:
             n["similar"] = []
             continue
         scored = []
-        for o in nodes:
+        for o in groups[n["sector"]]:
             if o is n or o["_v"][0] is None:
                 continue
             d = 0.0
             for a, b, w in zip(n["_v"], o["_v"], W):
-                d += w * abs((a if a is not None else 0) - (b if b is not None else 0)) if (a is None) == (b is None) else w * 0.15
+                if a is None or b is None:
+                    d += 0 if a is None and b is None else w * 0.15
+                else:
+                    d += w * min(abs(a - b), 3)
             if o["sub"] != n["sub"]:
                 d += 2.0
-            bt = set(n["business"]), set(o["business"])
-            if bt[0] | bt[1]:
-                d += 1.0 * (1 - len(bt[0] & bt[1]) / len(bt[0] | bt[1]))
+            u = n["_b"] | o["_b"]
+            if u:
+                d += 1.5 * (1 - len(n["_b"] & o["_b"]) / len(u))
+            if set(n["main_business"]) != set(o["main_business"]):
+                d += 0.5
             scored.append((d, o))
         scored.sort(key=lambda x: x[0])
         same = [o for _, o in scored if o["market"] == n["market"]][:5]
@@ -246,29 +307,28 @@ def main() -> None:
 
     schema = {
         "updated": U.get("updated"),
-        "about": "企業データのオントロジー（第1段階）。もの（classes）と関係（relations）、指標・業種・事業の種類・テーマの定義。",
+        "about": "企業データのオントロジー。日米の上場企業（全業種）について、もの（classes）と関係（relations）、指標・業種・事業の種類・テーマの定義。",
         "base": BASE,
         "classes": {k: {"label": l, "comment": c} for k, (l, c) in CLASSES.items()},
         "relations": {k: {"label": l, "from": a, "to": b} for k, (l, a, b) in RELATIONS.items()},
         "metrics": [{"id": k, "label": l, "unit": u, "group": g, "note": n} for k, l, u, g, n in METRICS],
-        "industries": [{"id": k, "label": v} for k, v in sector_names.items()]
+        "industries": [{"id": k, "label": v, "business_type": SECTOR_BIZ.get(k)} for k, v in sector_names.items()]
         + [{"id": f"2050.{k}", "label": l, "comment": c, "broader": "2050"} for k, (l, c) in SUBS.items()],
         "business_types": [{"id": k, "label": l, "words": j + [re.sub(r"\\b|\\", "", p) for p in e]} for k, (l, j, e) in BIZ.items()],
         "themes": [{"id": k, "label": l, "words": j + [re.sub(r"\\b|\\", "", p) for p in e]} for k, (l, j, e) in THEMES.items()],
         "notes": [
-            "細分類: 重点38社のハウスメーカー・プラントは手で決めた分類、米国は SEC の業種コード（SIC）、日本は事業の内容の言葉から自動で推定。",
-            "事業セグメント: 年次報告書の XBRL（日本は有報、米国は 10-K）からセグメントごとの売上（内部取引を含む）と利益を自動で取り出す。取れない会社（単一セグメントなど）は特徴カードの手書き。売上が最大のセグメントの種類を『主力』とする（地域別のセグメントなどで決まらないときは細分類から推定）。",
-            "事業の種類とテーマ: 年次報告書の『事業の内容』と DX に触れた文に、決まった言葉が何回出てくるかで判定（一般的な言葉の種類は2回以上、ほかは1回以上）。根拠の文を残す。",
-            "似ている会社: 売上規模（対数）・税引前利益率・ROE・自己資本比率・売上の伸び・細分類・事業の種類の重なりの近さ。",
+            "対象: 日米の上場企業（日本は EDINET の上場企業、米国は NYSE/Nasdaq 等で年次報告書を出す会社）。業種は東証33業種（米国は SEC の業種コード SIC を読み替え）。",
+            "細分類: 建設業だけ。重点38社のハウスメーカー・プラントは手で決めた分類、米国は SIC、日本は事業の内容の言葉から自動で推定。",
+            "事業セグメント: 年次報告書の XBRL（日本は有報、米国は 10-K）からセグメントごとの売上（内部取引を含む）と利益を自動で取り出す。取れない会社（単一セグメントなど）は特徴カードの手書き。売上が最大のセグメントの種類を『主力』とする（決まらないときは業種から推定）。",
+            "事業の種類とテーマ: 年次報告書の『事業の内容』と DX に触れた文に、決まった言葉が何回出てくるかで判定（一般的な言葉の種類は2回以上、ほかは1回以上）。根拠の文を残す。業種から当然営む事業（銀行なら預金・貸出など）は『業種から』として足す。",
+            "似ている会社: 同じ業種の中で、売上規模（対数）・税引前利益率・ROE・自己資本比率・売上の伸び・細分類・事業の種類の重なりの近さ。",
         ],
     }
 
     nodes, secs = [], {}
     for co in U["companies"]:
-        if co["sector"] not in TARGET_SECTORS:
-            continue
         cid = co["id"]
-        sec = secs.setdefault(co["sector"], load(DATA / "u" / "sector" / f"{co['sector']}.json"))
+        sec = secs.setdefault(co["sector"], {x["id"]: x for x in (load(DATA / "u" / "sector" / f"{co['sector']}.json") or {}).get("companies", [])})
         t = load(DATA / "u" / "text" / f"{cid}.json") or {}
         ins = load(DATA / "insight" / f"{cid}.json") or {}
         view = load(DATA / "u" / "view" / f"{cid}.json") or {}
@@ -277,7 +337,7 @@ def main() -> None:
         ins_dx = [f"{p.get('title', '')}。{p.get('detail', '')}" for p in (ins.get("dx") or {}).get("points", [])]
         bsents = sentences(business)
 
-        sub, basis = guess_sub(co, business, watch)
+        sub, basis = guess_sub(co, business, watch) if co["sector"] == "2050" else (None, None)
         biz = []
         for k, (count, first) in BIZ_F.items():
             n = count(business)
@@ -302,7 +362,7 @@ def main() -> None:
             seg_src = {"by": "card"}
         segs = clean_segments(segs)
         for sg_ in segs:
-            sg_["types"] = [k for k, (count, _) in BIZ_F.items() if count(sg_["name"])]
+            sg_["types"] = [k for k, (count, _) in BIZ_F.items() if k != "overseas" and count(sg_["name"])]
         # 売上がいちばん大きいセグメントの種類を「主力」とする
         top = max(segs, key=lambda x: x.get("sales") or 0) if segs else None
         main_types = set(top["types"]) if top else set()
@@ -314,10 +374,21 @@ def main() -> None:
             for k in s["types"]:
                 if not any(b["id"] == k for b in biz):
                     biz.append({"id": k, "n": 0, "quote": f"事業セグメント「{s['name']}」"})
+        # 業種から当然営む事業（銀行なら預金・貸出）
+        sb = SECTOR_BIZ.get(co["sector"])
+        if sb and not any(b["id"] == sb for b in biz):
+            biz.append({"id": sb, "n": 0, "quote": f"業種（{sector_names.get(co['sector'], '')}）から", "by": "sector"})
         if not main_types and biz:
-            # セグメントから決まらない（地域別のセグメント、単一セグメントなど）ときは細分類から推定
-            guess = SUB_MAIN.get(sub)
-            main_types = {guess} if guess and any(b["id"] == guess for b in biz) else {biz[0]["id"]} if biz[0]["n"] >= 3 else set()
+            # セグメントから決まらない（地域別のセグメント、単一セグメントなど）ときは細分類・業種から推定
+            guess = SUB_MAIN.get(sub) if sub else None
+            strong = max((b for b in biz if b["id"] not in ("overseas", "services")), key=lambda b: b["n"], default=None)
+            sb_n = next((b["n"] for b in biz if b["id"] == sb), 0)
+            if guess and any(b["id"] == guess for b in biz):
+                main_types = {guess}
+            elif strong and strong["n"] >= 3 and strong["n"] > sb_n + 1:
+                main_types = {strong["id"]}  # 事業の内容で何度も出てくる（電気機器の業種で半導体を作る会社など）
+            elif sb:
+                main_types = {sb}
             main_by = "guess" if main_types else None
         for b in biz:
             b["main"] = b["id"] in main_types
@@ -331,14 +402,14 @@ def main() -> None:
                 themes.append({"id": k, "n": n, "quote": first(pool), "by": "card" if first(ins_dx) else "text"})
         themes.sort(key=lambda x: -x["n"])
 
-        m = next((x for x in (sec or {}).get("companies", []) if x["id"] == cid), {})
+        m = sec.get(cid, {})
         metrics = {k: m.get(k) for k, *_ in METRICS if m.get(k) is not None}
         src = view.get("sources") or {}
         if isinstance(src, list):
             src = src[0] if src else {}
         node = {
             "id": cid, "name": (view.get("name_en") if co["market"] == "us" else None) or view.get("name") or co["name"], "name_en": view.get("name_en"), "market": co["market"],
-            "code": co.get("code") or co.get("ticker"), "sector": co["sector"], "sub": sub, "sub_basis": basis,
+            "code": co.get("code") or co.get("ticker"), "sector": co["sector"], "sector_name": sector_names.get(co["sector"]), "sub": sub, "sub_basis": basis,
             "watch": cid in watch, "currency": m.get("currency"), "fy_end": m.get("fy_end"),
             "business": [b["id"] for b in biz], "business_ev": biz, "segments": segs, "segment_period": seg_period, "segment_src": seg_src,
             "main_business": sorted(main_types), "main_by": main_by,
@@ -350,13 +421,29 @@ def main() -> None:
 
     similar(nodes)
     for n in nodes:
-        n.pop("_v", None)
-        n.pop("_yen", None)
+        for k in ("_v", "_b"):
+            n.pop(k, None)
 
-    # 逆引き: 事業の種類・テーマ・細分類 → 会社
-    rev = {"business": {k: [] for k in BIZ}, "main": {k: [] for k in BIZ}, "themes": {k: [] for k in THEMES}, "subs": {k: [] for k in SUBS}}
+    # 画面の一覧・質問欄が読む要約（1社1行）
+    def brief(n):
+        m = n["metrics"]
+        mg = m.get("pretax_margin", m.get("op_margin"))
+        d = {"id": n["id"], "name": n["name"], "mk": n["market"], "s": n["sector"], "b": n["business"], "mb": n["main_business"],
+             "t": {t["id"]: t["n"] for t in n["themes"]}, "rev": m.get("revenue"), "cur": n["currency"],
+             "m": None if mg is None else round(mg, 4), "roe": None if m.get("roe") is None else round(m["roe"], 4)}
+        if n["sub"]:
+            d["sub"] = n["sub"]
+        if n["segments"]:
+            d["seg"] = len(n["segments"])
+        return {k: v for k, v in d.items() if v not in (None, [], {})}
+
+    # 逆引き: 事業の種類・テーマ・細分類・業種 → 会社
+    rev = {"business": {k: [] for k in BIZ}, "main": {k: [] for k in BIZ}, "themes": {k: [] for k in THEMES}, "subs": {k: [] for k in SUBS},
+           "sectors": {k: [] for k in sector_names}}
     for n in nodes:
-        rev["subs"][n["sub"]].append(n["id"])
+        rev["sectors"].setdefault(n["sector"], []).append(n["id"])
+        if n["sub"]:
+            rev["subs"][n["sub"]].append(n["id"])
         for b in n["business"]:
             rev["business"][b].append(n["id"])
         for b in n["main_business"]:
@@ -364,17 +451,74 @@ def main() -> None:
         for t in n["themes"]:
             rev["themes"][t["id"]].append(n["id"])
 
-    construction = {"updated": U.get("updated"), "sector": "2050", "subs": {k: v[0] for k, v in SUBS.items()},
-                    "business_types": {k: v[0] for k, v in BIZ.items()}, "themes": {k: v[0] for k, v in THEMES.items()},
-                    "companies": nodes}
+    index = {"updated": U.get("updated"), "sectors": sector_names, "subs": {k: v[0] for k, v in SUBS.items()},
+             "business_types": {k: v[0] for k, v in BIZ.items()}, "themes": {k: v[0] for k, v in THEMES.items()},
+             "companies": [brief(n) for n in nodes]}
+    # 前の版の出力（建設業だけの construction.json, 1つの graph.jsonld）は片付ける
+    for old in ("construction.json", "graph.jsonld"):
+        (OUT / old).unlink(missing_ok=True)
+    (OUT / "co").mkdir(exist_ok=True)
+    (OUT / "graph").mkdir(exist_ok=True)
+    keep = set()
+    for n in nodes:
+        n.pop("_yen", None)
+        keep.add(f"{n['id']}.json")
+        dump_if_changed(OUT / "co" / f"{n['id']}.json", n)
+    for p in (OUT / "co").glob("*.json"):
+        if p.name not in keep:
+            p.unlink()
     dump(OUT / "schema.json", schema)
-    dump(OUT / "construction.json", construction, compact=True)
+    dump(OUT / "graph" / "schema.jsonld", schema_jsonld(schema), compact=True)
+    dump(OUT / "index.json", index, compact=True)
     dump(OUT / "themes.json", {"updated": U.get("updated"), **rev}, compact=True)
-    dump(OUT / "graph.jsonld", jsonld(schema, nodes), compact=True)
-    print(f"建設業 {len(nodes)}社: " + ", ".join(f"{SUBS[k][0]} {len(v)}" for k, v in rev["subs"].items()))
+    by_sec: dict[str, list[dict]] = {}
+    for n in nodes:
+        by_sec.setdefault(n["sector"], []).append(n)
+    for code, ns in by_sec.items():
+        dump_if_changed(OUT / "graph" / f"{code}.jsonld", jsonld(schema, ns))
+    print(f"全業種 {len(nodes)}社（日本 {sum(n['market'] == 'jp' for n in nodes)}・米国 {sum(n['market'] == 'us' for n in nodes)}）")
+    print("建設業の細分類: " + ", ".join(f"{SUBS[k][0]} {len(v)}" for k, v in rev["subs"].items()))
+    print("事業の種類: " + ", ".join(f"{BIZ[k][0]} {len(v)}" for k, v in sorted(rev["business"].items(), key=lambda x: -len(x[1]))))
+    print("主力: " + ", ".join(f"{BIZ[k][0]} {len(v)}" for k, v in sorted(rev["main"].items(), key=lambda x: -len(x[1]))))
+    print("テーマ: " + ", ".join(f"{THEMES[k][0]} {len(v)}" for k, v in sorted(rev["themes"].items(), key=lambda x: -len(x[1]))))
+    print(f"セグメントあり {sum(bool(n['segments']) for n in nodes)}社")
 
 
 def jsonld(schema: dict, nodes: list[dict]) -> dict:
+    """業種ごとの知識グラフ（JSON-LD）。数字は観測値（Observation）として会社・指標・決算期・出典につなぐ。"""
+    g = []
+    for n in nodes:
+        co = {"@id": f"co:{n['id']}", "@type": "onto:Company", "rdfs:label": n["name"], "onto:market": n["market"], "onto:code": n["code"],
+              "onto:inIndustry": [{"@id": f"ind:{n['sector']}"}] + ([{"@id": f"ind:{n['sector']}.{n['sub']}"}] if n["sub"] else []),
+              "onto:hasBusiness": [{"@id": f"biz:{b}"} for b in n["business"]],
+              "onto:mainBusiness": [{"@id": f"biz:{b}"} for b in n["main_business"]],
+              "onto:pursues": [{"@id": f"theme:{t['id']}"} for t in n["themes"]],
+              "onto:similarTo": [{"@id": f"co:{s['id']}"} for s in n["similar"]]}
+        if n["segments"]:
+            co["onto:hasSegment"] = [{"@id": f"co:{n['id']}/seg/{i}", "@type": "onto:Segment", "rdfs:label": s["name"],
+                                      "onto:sales": s["sales"], "onto:profit": s["profit"], "onto:unit": s["unit"], "onto:share": s.get("share"),
+                                      "onto:segmentType": [{"@id": f"biz:{t}"} for t in s["types"]]} for i, s in enumerate(n["segments"])]
+        g.append(co)
+        doc = None
+        if n["doc"].get("url"):
+            doc = f"doc:{n['id']}/{n['fy_end'] or 'latest'}"
+            g.append({"@id": doc, "@type": "onto:Document", "rdfs:label": n["doc"].get("desc"), "onto:url": n["doc"]["url"], "onto:filed": n["doc"].get("filed")})
+        if n["fy_end"]:
+            # 数字は直近の通期の値を指標ごとのプロパティで持つ（観測値ノードに分けると業種ごとのファイルが倍になるため）
+            co["onto:fiscalPeriodEnd"] = n["fy_end"]
+            co["onto:currency"] = n["currency"]
+            for k, v in n["metrics"].items():
+                co[f"metric:{k}"] = v
+            if doc:
+                co["onto:source"] = {"@id": doc}
+    return {"@context": {"onto": BASE, "co": BASE + "co/", "ind": BASE + "ind/", "biz": BASE + "biz/", "theme": BASE + "theme/",
+                         "metric": BASE + "metric/", "period": BASE + "period/", "obs": BASE + "obs/", "doc": BASE + "doc/",
+                         "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#", "rdfs": "http://www.w3.org/2000/01/rdf-schema#"},
+            "@graph": g}
+
+
+def schema_jsonld(schema: dict) -> dict:
+    """辞書（クラス・関係・業種・事業の種類・テーマ・指標）の JSON-LD。"""
     g = []
     for k, c in schema["classes"].items():
         g.append({"@id": f"onto:{k}", "@type": "rdfs:Class", "rdfs:label": c["label"], "rdfs:comment": c["comment"]})
@@ -392,35 +536,19 @@ def jsonld(schema: dict, nodes: list[dict]) -> dict:
         g.append({"@id": f"theme:{t['id']}", "@type": "onto:Theme", "rdfs:label": t["label"]})
     for m in schema["metrics"]:
         g.append({"@id": f"metric:{m['id']}", "@type": "onto:Metric", "rdfs:label": m["label"], "onto:unit": m["unit"], "onto:group": m["group"]})
-    for n in nodes:
-        co = {"@id": f"co:{n['id']}", "@type": "onto:Company", "rdfs:label": n["name"], "onto:market": n["market"], "onto:code": n["code"],
-              "onto:inIndustry": [{"@id": f"ind:{n['sector']}"}, {"@id": f"ind:{n['sector']}.{n['sub']}"}],
-              "onto:hasBusiness": [{"@id": f"biz:{b}"} for b in n["business"]],
-              "onto:mainBusiness": [{"@id": f"biz:{b}"} for b in n["main_business"]],
-              "onto:pursues": [{"@id": f"theme:{t['id']}"} for t in n["themes"]],
-              "onto:similarTo": [{"@id": f"co:{s['id']}"} for s in n["similar"]]}
-        if n["segments"]:
-            co["onto:hasSegment"] = [{"@id": f"co:{n['id']}/seg/{i}", "@type": "onto:Segment", "rdfs:label": s["name"],
-                                      "onto:sales": s["sales"], "onto:profit": s["profit"], "onto:unit": s["unit"], "onto:share": s.get("share"),
-                                      "onto:segmentType": [{"@id": f"biz:{t}"} for t in s["types"]]} for i, s in enumerate(n["segments"])]
-        g.append(co)
-        doc = None
-        if n["doc"].get("url"):
-            doc = f"doc:{n['id']}/{n['fy_end'] or 'latest'}"
-            g.append({"@id": doc, "@type": "onto:Document", "rdfs:label": n["doc"].get("desc"), "onto:url": n["doc"]["url"], "onto:filed": n["doc"].get("filed")})
-        if n["fy_end"]:
-            per = f"period:{n['id']}/{n['fy_end']}"
-            g.append({"@id": per, "@type": "onto:FiscalPeriod", "onto:end": n["fy_end"], "onto:kind": "通期"})
-            for k, v in n["metrics"].items():
-                o = {"@id": f"obs:{n['id']}/{n['fy_end']}/{k}", "@type": "onto:Observation", "onto:observedFor": {"@id": f"co:{n['id']}"},
-                     "onto:metric": {"@id": f"metric:{k}"}, "onto:period": {"@id": per}, "onto:value": v}
-                if doc:
-                    o["onto:source"] = {"@id": doc}
-                g.append(o)
-    return {"@context": {"onto": BASE, "co": BASE + "co/", "ind": BASE + "ind/", "biz": BASE + "biz/", "theme": BASE + "theme/",
-                         "metric": BASE + "metric/", "period": BASE + "period/", "obs": BASE + "obs/", "doc": BASE + "doc/",
+    return {"@context": {"onto": BASE, "ind": BASE + "ind/", "biz": BASE + "biz/", "theme": BASE + "theme/", "metric": BASE + "metric/",
                          "rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#", "rdfs": "http://www.w3.org/2000/01/rdf-schema#"},
             "@graph": g}
+
+
+def dump_if_changed(p: Path, obj) -> None:
+    s = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+    try:
+        if p.read_text(encoding="utf-8") == s:
+            return
+    except OSError:
+        pass
+    p.write_text(s, encoding="utf-8")
 
 
 def dump(p: Path, obj, compact: bool = False) -> None:
