@@ -39,15 +39,16 @@ const ASK = (window.ASK_ENDPOINT || "").trim();
 
 // ================================================================ 問いかけ欄（会社・業界・全体で共通）
 const chats = {}; // target → [{q, a, pre}]
-function askPanel(el, { target, title, note, faq = [], placeholder, srcLabel = () => "" }) {
+function askPanel(el, { target, title, note, faq = [], placeholder, srcLabel = () => "", base = {} }) {
   const log = chats[target] ||= [];
+  const ctx = log.ctx ||= {}; // 前の質問の業界・国（「日本は？」のような続きの質問に使う）
   const draw = () => {
     el.innerHTML = `
       <div class="ask-head"><h2>${esc(title)}</h2><p>${esc(note)}</p></div>
       <div class="ask-log" aria-live="polite">${log.map(m => `
         <div class="bubble q">${esc(m.q)}</div>
-        <div class="bubble a">${fmtAnswer(m.a)}${m.src ? `<span class="src-line">出典 ${esc(m.src)}</span>` : ""}
-          ${m.pre ? '<span class="src-line">あらかじめ用意した回答</span>' : ""}</div>`).join("")}</div>
+        <div class="bubble a${m.html ? " wide" : ""}">${fmtAnswer(m.a)}${m.html || ""}${m.chips?.length ? `<div class="qa-next">${m.chips.map(c => `<button type="button" data-q="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : ""}${m.src ? `<span class="src-line">出典 ${esc(m.src)}</span>` : ""}
+          ${m.pre ? '<span class="src-line">あらかじめ用意した回答</span>' : ""}${m.calc ? '<span class="src-line">決算データ（有価証券報告書・10-K の XBRL）をその場で集計した回答</span>' : ""}</div>`).join("")}</div>
       ${faq.length ? `<div class="ask-faq"><span class="lbl">${log.length ? "ほかにも" : "よくある質問"}</span>
         ${faq.filter(f => !log.some(m => m.q === f.q)).slice(0, 4).map((f, i) => `<button type="button" data-faq="${faq.indexOf(f)}">${esc(f.q)}</button>`).join("")}</div>` : ""}
       <form class="ask-form">
@@ -55,12 +56,14 @@ function askPanel(el, { target, title, note, faq = [], placeholder, srcLabel = (
         <input id="ask-${esc(target)}" name="q" maxlength="500" autocomplete="off" placeholder="${esc(placeholder || "何でも聞いてください")}">
         <button type="submit" aria-label="送信"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
       </form>
-      <p class="ask-foot">${ASK ? "自由な質問には AI（Claude）が開示資料だけを根拠に答えます。誤りを含むことがあります。" : "言葉を入れると、用意してある回答から近いものを探します。ここにない質問は Claude のプロジェクトで聞いてください。"}</p>`;
+      <p class="ask-foot">${ASK ? "自由な質問には AI（Claude）が開示資料だけを根拠に答えます。誤りを含むことがあります。" : "質問の言葉から国・業種・会社・知りたいこと（売上、利益率、伸び、年収、DX など）を読み取り、決算データをその場で集計して答えます。"}</p>`;
     $$("[data-faq]", el).forEach(b => b.onclick = () => {
       const f = faq[+b.dataset.faq]; log.push({ q: f.q, a: f.a, src: srcLabel(f.source), pre: true }); draw();
     });
+    $$("[data-q]", el).forEach(b => b.onclick = () => send(b.dataset.q));
     $(".ask-form", el).onsubmit = e => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) send(q); };
-    const lg = $(".ask-log", el); lg.scrollTop = lg.scrollHeight;
+    // 最新の質問が欄の上に来るように（長い回答の頭から読めるように）
+    const lg = $(".ask-log", el), lq = $$(".bubble.q", el).at(-1); if (lq) lg.scrollTop = lq.offsetTop - lg.offsetTop - 4;
   };
   async function send(q) {
     const hit = faq.find(f => f.q === q);
@@ -71,9 +74,18 @@ function askPanel(el, { target, title, note, faq = [], placeholder, srcLabel = (
       const grams = t => { const g = new Set(); t.toLowerCase().split(/[^0-9a-z\u30a0-\u30ff\u4e00-\u9fff]+/).forEach(w => { for (let i = 0; i < w.length - 1; i++) g.add(w.slice(i, i + 2)); }); return g; };
       const qg = grams(q); let best = null, bs = 0;
       faq.forEach(f => { const fg = grams(f.q + " " + f.a); let n = 0; qg.forEach(g => fg.has(g) && n++); const sc = n / Math.max(1, qg.size); if (sc > bs) { bs = sc; best = f; } });
-      if (best && bs >= 0.5) log.push({ q, a: `近い質問「${best.q}」の回答です。\n${best.a}`, src: srcLabel(best.source), pre: true });
-      else log.push({ q, a: faq.length ? "この質問の答えはまだ用意していません。Claude のプロジェクトで同じ質問をすると、開示資料をもとに答えます。" : "この会社の回答はまだ用意していません。「開示の原文」をご覧いただくか、Claude のプロジェクトで聞いてください。" });
-      return draw();
+      if (best && bs >= 0.5) { log.push({ q, a: `近い質問「${best.q}」の回答です。\n${best.a}`, src: srcLabel(best.source), pre: true }); return draw(); }
+      // 用意した回答に無ければ、質問を読み取って決算データから組み立てる（ask.js）
+      const m = { q, a: "調べています…" }; log.push(m); draw();
+      try {
+        const r = await answerQuestion(q, ctx, base);
+        Object.assign(m, { a: r.a, html: r.html || "", chips: r.chips || [], calc: !!r.html });
+        if (r.st) Object.assign(ctx, r.st);
+      } catch (e) { console.error(e); m.a = "うまく集計できませんでした。言葉を変えてもう一度お試しください。"; m.chips = ["アメリカの住宅会社の決算状況は？"]; }
+      draw();
+      // 欄の中でスクロールしない（入口などの広い欄）ときは、ページごと質問の位置へ
+      const lg = $(".ask-log", el); if (lg.scrollHeight <= lg.clientHeight + 2) $$(".bubble.q", el).at(-1)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
     }
     let pass = store.get("pass", "");
     if (!pass) {
@@ -168,7 +180,7 @@ function renderHome() {
   input.oninput = () => {
     const q = input.value.trim(), hits = match(q);
     sugg.innerHTML = hits.map((it, i) => `<li role="option" data-i="${i}"><b>${esc(it.label)}</b><span>${esc(it.sub)}</span></li>`).join("") +
-      (q ? `<li role="option" data-ask="1"><b>「${esc(q)}」を聞く</b><span>日米${INDEX.companies.length}社の資料から答えます</span></li>` : "");
+      (q ? `<li role="option" data-ask="1"><b>「${esc(q)}」を聞く</b><span>日米の決算データから答えます</span></li>` : "");
     sugg.hidden = !q;
     $$("li", sugg).forEach(li => li.onmousedown = e => { e.preventDefault(); li.dataset.ask ? askAll(q) : go(hits[+li.dataset.i]); });
   };
@@ -182,8 +194,8 @@ function renderHome() {
   let allPanel = null;
   function askAll(q) {
     const el = $("#home-ask"); el.hidden = false; sugg.hidden = true;
-    allPanel ||= askPanel(el, { target: "all", title: "日米の全社に聞く", note: "各社の決算指標と特徴カードから答えます。",
-      faq: [], placeholder: "例：DXに力を入れている会社は？" });
+    allPanel ||= askPanel(el, { target: "all", title: "日米の全社に聞く", note: "国・業種・会社名と、知りたいこと（決算、売上、利益率、伸び、年収、DX など）を入れてください。決算データを集計して答えます。",
+      faq: [], placeholder: "例：アメリカの住宅会社の決算状況は？" });
     allPanel.send(q); el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -388,7 +400,7 @@ async function renderCompany(id) {
       <span class="bar"><span class="${p.market}" style="width:${Math.max(0, margin(p)) / mmax * 100}%"></span></span><b>${pct(margin(p))}</b></a>`).join("");
 
   askPanel($("#co-ask"), { target: id, title: `${v.name}に聞く`, note: "開示資料と決算データをもとに用意した回答です。出典つき。",
-    faq: ins?.faq || [], srcLabel, placeholder: "何でも聞いてください" });
+    faq: ins?.faq || [], srcLabel, placeholder: "何でも聞いてください", base: { co: id } });
   window.scrollTo(0, 0);
 }
 
@@ -628,7 +640,7 @@ async function renderIndustry(sec) {
   window.onresize = () => location.hash.startsWith("#ind=") && drawStrips();
   drawStrips();
   askPanel($("#ind-ask"), { target: "sector:" + sec, title: `${title}について聞く`, note: "日米各社の決算指標と特徴カードから答えます。",
-    faq: card?.faq || [], placeholder: "例：日本で利益率が高いのはなぜ？" });
+    faq: card?.faq || [], placeholder: "例：日本で利益率が高いのはなぜ？", base: { group: sec } });
   window.scrollTo(0, 0);
 }
 
