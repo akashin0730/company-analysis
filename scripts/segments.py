@@ -33,7 +33,7 @@ import fetch as F  # noqa: E402
 U = F.DATA / "u"
 SEG = U / "seg"
 log = F.log
-SEG_V = 2
+SEG_V = 3
 
 XBRLI = "{http://www.xbrl.org/2003/instance}"
 XBRLDI = "{http://xbrl.org/2006/xbrldi}"
@@ -41,7 +41,7 @@ LINK = "{http://www.xbrl.org/2003/linkbase}"
 XLINK = "{http://www.w3.org/1999/xlink}"
 
 # セグメントの軸（日本基準・IFRS・米国基準）
-AXES = re.compile(r"(OperatingSegmentsAxis|StatementBusinessSegmentsAxis|SegmentsAxis)$")
+AXES = re.compile(r"^[\w-]+:(OperatingSegmentsAxis|StatementBusinessSegmentsAxis|SegmentsAxis)$")
 # 合計・調整・全社などはセグメントではない
 NOT_SEG = re.compile(r"^(ReportableSegments?Member|TotalReportableSegments\w*|OperatingSegmentsMember|BusinessSegmentsMember|"
                      r"SegmentsTotal\w*|AllSegments\w*|EntityWide\w*|ConsolidatedEntit\w*|TotalOf\w*|Corporate\w*|Total\w*)$|"
@@ -159,15 +159,20 @@ def parse_instance(blob: bytes, labels: dict[str, str], probe: bool = False) -> 
         return None
 
     def name_of(m: str) -> str:
-        ln = local(m)
+        ln = re.sub(r"^.*_", "", local(m))
         if OTHER.match(ln):
             return "その他"
         if ln in labels:
-            return re.sub(r"\s*\[(member|メンバー)\]$", "", labels[ln], flags=re.I).replace("（報告セグメント）", "")
+            name = re.sub(r"\s*\[(member|メンバー)\]$", "", labels[ln], flags=re.I).replace("（報告セグメント）", "")
+            name = re.sub(r"\s+(Reportable\s+)?(Operating\s+)?Segment$", "", name.strip().rstrip("."), flags=re.I)
+            return "その他" if name.lower() in ("other", "all other", "corporate and other") else name
+        if ln in ("OtherMember",):
+            return "その他"
         base = re.sub(r"(Reportable)?(Operating)?(Business)?Segments?Member$|Member$", "", ln)
         return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", base).strip() or ln
 
     items = [{"name": name_of(m), "member": local(m), "sales": rev.get(m), "profit": prof.get(m)} for m in members]
+    items = [x for x in items if x["sales"] is not None or x["profit"] is not None]
     items.sort(key=lambda x: -(x["sales"] or 0))
     cur = unit_of.get(rk or pk)
     plabel = next((ja for k, ja in PROFIT_JA.items() if pk and k in pk), "利益")
