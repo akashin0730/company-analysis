@@ -152,6 +152,12 @@ BIZ = {
 # 一般的な言葉が多く、1回だけでは決めない種類
 BROAD = {"services", "overseas", "realestate", "machinery", "internet", "logistics", "education", "finance", "software", "chemicals", "food", "media", "securities", "power", "retail", "electronics", "hr"}
 
+# セグメント名は短いので、本文では一般的すぎて使えない言葉でも種類を決めてよい
+SEG_WORDS = {"金融": "finance", "Financial": "finance", "不動産": "realestate", "Real Estate": "realestate", "化学": "chemicals",
+             "エネルギー": "power", "Energy": "power", "情報通信": "itservices", "ＩＴ": "itservices", "物流": "logistics", "Logistics": "logistics",
+             "Cloud": "software", "Web Services": "software", "Software": "software", "医療": "healthcare", "Healthcare": "healthcare", "Health Care": "healthcare",
+             "Insurance": "insurance", "Bank": "banking", "メディア": "media", "Media": "media"}
+
 # 東証33業種（米国は SIC からの読み替え）→ その業種なら当然営んでいる事業の種類
 SECTOR_BIZ = {
     "0050": "agri", "1050": "resources", "2050": "building", "3050": "food", "3100": "apparel", "3150": "paper", "3200": "chemicals",
@@ -363,6 +369,7 @@ def main() -> None:
         segs = clean_segments(segs)
         for sg_ in segs:
             sg_["types"] = [k for k, (count, _) in BIZ_F.items() if k != "overseas" and count(sg_["name"])]
+            sg_["types"] += [k for w, k in SEG_WORDS.items() if w in sg_["name"] and k not in sg_["types"]]
         # 売上がいちばん大きいセグメントの種類を「主力」とする
         top = max(segs, key=lambda x: x.get("sales") or 0) if segs else None
         main_types = set(top["types"]) if top else set()
