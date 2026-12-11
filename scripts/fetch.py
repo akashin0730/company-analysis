@@ -271,7 +271,7 @@ JP_TEXT = {
     "rnd": "jpcrp_cor:ResearchAndDevelopmentActivitiesTextBlock",
 }
 CTX_RE = re.compile(r"^(Current|Prior(\d+))?(Year|YTD|Quarter|Interim|AccumulatedQ\d)?(Duration|Instant)$")
-PARSER_VERSION = 6  # 解析ロジックを変えたら上げる → 次回実行で既存書類を読み直す
+PARSER_VERSION = 6  # _derive の直しは画面の作り直しだけで反映される  # 解析ロジックを変えたら上げる → 次回実行で既存書類を読み直す
 US_PARSER_VERSION = 4  # 米国側の解析を変えたら上げる → 全社取り直す
 
 
@@ -347,6 +347,9 @@ def jp_parse_doc(rows: list[dict], doc_type: str):
                     if v is None or (need_unit and need_unit != "*" and unit.lower() != need_unit):
                         continue
                     if need_unit is None and metric not in ("eps", "dps", "price_high", "price_low") and unit.upper() != "JPY":
+                        continue
+                    # 1株あたりの値も円だけ（ドル建てで開示する会社の値が混ざらないように）
+                    if metric in ("eps", "dps", "price_high", "price_low") and not unit.upper().startswith("JPY"):
                         continue
                     if metric in JP_NONC_ONLY and not nonc:
                         continue
@@ -548,9 +551,19 @@ def us_facts(cf: dict) -> tuple[dict, dict]:
                 if cur is None or (cur["tag"] == tag and filed >= cur["filed"]):
                     facts[key][metric] = {"v": x["val"], "src": src, "filed": filed, "tag": tag}
     # 発行済株式数（表紙の値）を、その年次報告書の期末に付ける
+    # 種類株が複数ある会社は、同じ報告書・同じ日付の値を足す
+    sh_sum: dict = {}
     for x in allf.get("dei", {}).get("EntityCommonStockSharesOutstanding", {}).get("units", {}).get("shares", []):
         if not str(x.get("form", "")).startswith(ANNUAL_FORMS):
             continue
+        k = (x.get("accn"), x["end"])
+        if k in sh_sum:
+            if x["val"] not in sh_sum[k]["vals"]:
+                sh_sum[k]["vals"].append(x["val"])
+        else:
+            sh_sum[k] = {**x, "vals": [x["val"]]}
+    for x in sh_sum.values():
+        x = {**x, "val": sum(x["vals"])}
         d = dt.date.fromisoformat(x["end"])
         fy = max((e for e in fy_ends if 0 <= (d - dt.date.fromisoformat(e)).days <= 200), default=None)
         if fy:
@@ -702,8 +715,8 @@ def rows_from_facts(facts: dict, market: str) -> tuple[list, list]:
     interim = [r for r in sorted(interim, key=lambda r: r["end"]) if "revenue" in r or "net_income" in r]
     if market == "us":
         interim = _us_add_q4(annual, [r for r in interim if r["months"] == 3])
-    _derive(annual)
-    _derive(interim)
+    _derive(annual, market)
+    _derive(interim, market)
     return annual[-10:], interim[-12:]
 
 
@@ -728,7 +741,90 @@ def _us_add_q4(annual: list[dict], quarters: list[dict]) -> list[dict]:
     return sorted(qs.values(), key=lambda r: r["end"])
 
 
-def _derive(rows: list[dict]):
+_SPLITS = [2, 3, 4, 5, 10, 20, 25, 50, 100, 1000]
+_SPLITS = sorted(_SPLITS + [1 / x for x in _SPLITS])
+
+
+def split_factor(x: float | None, tol: float = 0.07):
+    """x が株式分割（併合）の倍率らしければその倍率、そうでなければ None。
+    大きな倍率（5倍以上）は、同じ年の自社株買いなどでずれやすいので許容幅を広げる。"""
+    if not x or x <= 0:
+        return None
+    for f in _SPLITS:
+        t = tol if 1 / 4 < f < 4 else max(tol, 0.12)
+        if abs(x / f - 1) <= t:
+            return f
+    return None
+
+
+def _implied_shares(r: dict):
+    eps, ni = r.get("eps"), r.get("net_income")
+    if not eps or not ni or (eps > 0) != (ni > 0) or abs(eps) < 0.01:
+        return None
+    return ni / eps
+
+
+def _clean(rows: list[dict], market: str = ""):
+    """開示の単位違い・入力の誤りと思われる値を直す（直せないものは外す）。"""
+    shares = None
+    for i, r in enumerate(rows):
+        shares = r.get("shares") or shares
+        # 日本の最新期: EPS が 純利益 ÷ 発行済株式数 と大きく食い違い、株式分割でも説明できないものは外す
+        # （PER・時価総額の計算に使うため。過去の期は分割前の株式数と比べることになるので見ない）
+        if market == "jp" and shares and "months" not in r and i == len(rows) - 1:
+            imp = _implied_shares(r)
+            if imp:
+                x = imp / shares
+                ok = 0.45 <= x <= 1.6 or any(0.8 <= x / f <= 1.07 for f in _SPLITS + [1 / f for f in _SPLITS])
+                if not ok:
+                    r["eps_dropped"] = r.pop("eps")
+        s = r.get("avg_salary")
+        if s is not None:
+            if s < 1e5:
+                s *= 1000  # 千円で入っている
+            r["avg_salary"] = s
+            if not (1.5e6 <= s <= 5e7):
+                r.pop("avg_salary")
+        for k in ("female_mgr", "pay_gap"):
+            if r.get(k) is not None and r[k] > 1.5:
+                r[k] /= 100  # % で入っている
+            if r.get(k) is not None and not (0 <= r[k] <= 1.5):
+                r.pop(k)
+        if r.get("male_leave") is not None:
+            if r["male_leave"] > 5:
+                r["male_leave"] /= 100
+            if not (0 <= r["male_leave"] <= 5):
+                r.pop("male_leave")
+        if r.get("tsr") is not None and r["tsr"] <= 0:
+            r.pop("tsr")
+        if r.get("avg_age") is not None and not (18 <= r["avg_age"] <= 75):
+            r.pop("avg_age")
+
+
+def _split_adjust(rows: list[dict]):
+    """株式分割の前後で1株あたり利益（EPS）の基準がばらばらになるのを、最新の期の基準にそろえる。
+    純利益 ÷ EPS（＝実質の株式数）が前の年から分割の倍率ほど変わっていたら分割とみなす。"""
+    cum, prev = 1.0, None
+    for r in reversed(rows):
+        s = _implied_shares(r)
+        if s is not None and prev is not None:
+            f = split_factor(prev / s)
+            if f and f != 1:
+                cum *= f
+        if s is not None:
+            prev = s  # 次の比較は、その年の（調整前の）株式数どうしで行う
+        if cum != 1:
+            if r.get("eps") is not None:
+                r["eps"] = r["eps"] / cum
+            r["split_adj"] = cum
+    # 配当は開示の実額のまま（分割後の基準に直していない）
+
+
+def _derive(rows: list[dict], market: str = ""):
+    _clean(rows, market)
+    # 米国の 10-K は分割を過去にさかのぼって直して開示するので、日本だけ
+    if market == "jp" and rows and "months" not in rows[-1]:
+        _split_adjust(rows)
     prev = None
     for r in rows:
         rev = r.get("revenue")

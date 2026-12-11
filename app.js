@@ -433,7 +433,7 @@ function drawNumbers(body, v, ins) {
     ["営業利益率", "op_margin", "p"], ["税引前利益率", "pretax_margin", "p"], ["純利益率", "net_margin", "p"], ["ROE", "roe", "p"],
     ["自己資本比率", "equity_ratio", "p"], ["自己資本（純資産）", "equity", "m"], ["総資産", "total_assets", "m"],
     ["営業CF", "ocf", "m"], ["投資CF", "icf", "m"], ["財務CF", "fcf_ffcf", "m"], ["FCF（営業CF＋投資CF）", "fcf", "m"],
-    ["設備投資", "capex", "m"], ["現金同等物", "cash", "m"], ["EPS（基本）", "eps", "n"], ["1株配当", "dps", "n"], ["従業員数", "employees", "i"],
+    ["設備投資", "capex", "m"], ["現金同等物", "cash", "m"], ["EPS（基本・分割調整後）", "eps", "n"], ["1株配当（実額）", "dps", "n"], ["従業員数", "employees", "i"],
     ["売上総利益", "gross_profit", "m"], ["売上総利益率", "gross_margin", "p"], ["販管費", "sga", "m"],
     ["研究開発費", "rnd", "m"], ["研究開発費の売上比", "rnd_ratio", "p"], ["長期借入・社債", "debt", "m"],
     ["自社株買い", "buyback", "m"], ["配当の支払い", "dividends_paid", "m"],
@@ -500,9 +500,26 @@ function valuation(v, P) {
   const same = v.market === "jp" ? v.currency === "JPY" : v.currency === "USD";
   if (!a || !same) return { price: pr[0], date: pr[1], cur: v.market === "jp" ? "JPY" : "USD" };
   const sh = [...(v.annual || [])].reverse().find(r => r.shares)?.shares;
-  const shares = sh || (a.eps ? a.net_income / a.eps : null);
+  const implied = a.eps ? a.net_income / a.eps : null;
+  let shares = sh || implied;
+  if (v.market === "jp" && sh && implied > 0) {
+    // 期末のあとに株式分割があると、EPS は分割後・株式数は分割前になる。倍率が分割らしければ株式数を合わせる
+    const k = splitFactor(implied / sh);
+    if (k) shares = sh * k;
+    else if (implied / sh < 0.45 || implied / sh > 1.6) {
+      // EPS と株式数がかみ合わない（開示の誤りなど）。どちらが正しいか分からないので出さない
+      return { price: pr[0], date: pr[1], cur: v.currency, mismatch: true };
+    }
+  }
   return { price: pr[0], date: pr[1], cur: v.currency, per: a.eps > 0 ? pr[0] / a.eps : null,
     cap: shares > 0 ? pr[0] * shares : null };
+}
+const SPLITS = [2, 3, 4, 5, 10, 20, 25, 50, 100, 1000].flatMap(f => [f, 1 / f]);
+// 純利益 ÷ EPS（期中平均・自己株式を除く）は発行済株式数より少し小さくなるので、下側を広めに見る
+function splitFactor(x) {
+  if (!(x > 0)) return null;
+  for (const f of SPLITS) if (x / f >= 0.8 && x / f <= 1.07) return f;
+  return null;
 }
 const priceTxt = (x, cur) => cur === "JPY" ? Math.round(x).toLocaleString("ja-JP") + "円" : "$" + x.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const capTxt = (x, cur) => moneyU(x, cur);

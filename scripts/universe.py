@@ -532,7 +532,10 @@ def step_views():
         for m in ("jp", "us"):
             # 米国は赤字の小さな新興企業が多く中央値が下がるので、売上100億円（米国は1ドル150円換算）以上の会社で比べる
             allm = [r for r in rows if r["market"] == m]
-            rs = [r for r in allm if (r.get("revenue") or 0) * FX_JPY.get(r.get("currency"), 0) >= 1e10]
+            # 決算が2年半以上前で止まっている会社（上場廃止・提出停止など）は比べる対象から外す
+            old = (dt.date.today() - dt.timedelta(days=913)).isoformat()
+            rs = [r for r in allm if (r.get("revenue") or 0) * FX_JPY.get(r.get("currency"), 0) >= 1e10
+                  and (r.get("end") or r.get("fy_end") or "9") >= old]
             st[m] = {"n": len(allm), "nc": len(rs), "margin": _med([r.get("pretax_margin", r.get("op_margin")) for r in rs]),
                      "growth": _med([r.get("rev_cagr3") for r in rs]), "roe": _med([r.get("roe") for r in rs])}
         stats[sec] = _round(st)
