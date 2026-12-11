@@ -121,7 +121,7 @@ async function scopeRows(sc, P) {
   return INDEX.companies.slice();
 }
 const scopeLabel = (sc, P) => sc.kind === "group" ? (P.O?.subs?.[sc.id] || P.V.groups[sc.id]?.label) : sc.kind === "sector" ? P.U.sectors[sc.id]
-  : sc.kind === "onto" ? "建設業" : sc.kind === "all" ? "全業種" : `重点${INDEX.companies.length}社（建設・住宅・プラント）`;
+  : sc.kind === "onto" ? "日米の上場企業" : sc.kind === "all" ? "全業種" : `重点${INDEX.companies.length}社（建設・住宅・プラント）`;
 const scopeLink = sc => sc.kind === "group" ? (GROUP_PAGE[sc.id] || `#rel=sub:${sc.id}`) : sc.kind === "sector" ? `#sec=${sc.id}` : sc.kind === "onto" ? "#rel=" : sc.kind === "all" ? "#all" : "#list";
 const isWide = sc => sc.kind === "sector" || sc.kind === "all" || sc.kind === "onto";
 
@@ -139,7 +139,7 @@ function qaBars(items, { cap, fmt }) {
 const qaTable = (rows, cols) => `<div class="tbl-wrap qa-tbl"><table><thead><tr>${cols.map(c => `<th${c.l ? ' class="l"' : ""}>${c.h}</th>`).join("")}</tr></thead>
   <tbody>${rows.map(r => `<tr>${cols.map(c => `<td${c.l ? ' class="l"' : ""}>${c.v(r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 const more = (href, label) => `<p class="qa-more"><a href="${href}">${esc(label)} →</a></p>`;
-const MARGIN_NOTE = "利益率は税引前利益率（無ければ営業利益率）。米国の住宅会社は営業利益を出さない社が多いため、日米とも税引前でそろえています。";
+const MARGIN_NOTE = "利益率は税引前利益率（無ければ営業利益率）。米国は営業利益を出さない会社が多いため、日米とも税引前でそろえています。";
 const marginNote = rows => rows.some(c => c.market === "us") ? MARGIN_NOTE : "利益率は税引前利益率（無ければ営業利益率）。";
 const growthWord = g => g == null ? "" : g > 0.05 ? "大きく伸びています" : g > 0.01 ? "伸びています" : g > -0.01 ? "ほぼ横ばいです" : g > -0.05 ? "減っています" : "大きく減っています";
 
@@ -188,7 +188,8 @@ function ansRank(rows, label, mks, met, P, sc) {
     note = `米国の年次報告書（10-K）には${met.label}の開示がないため、日本の会社だけで並べました。`;
     mks = ["jp"];
   }
-  let r = rows.filter(c => mks.includes(c.market) && sortVal(met, c) != null);
+  // 利益率が ±100% を超えるのは売上の取り方が合っていない会社（米国の銀行の一部など）なので並べない
+  let r = rows.filter(c => mks.includes(c.market) && sortVal(met, c) != null && !(met.key === "margin" && Math.abs(val(met, c)) > 1));
   if (isWide(sc) && met.fmt !== "money") r = r.filter(isBig);
   if (!r.length) return { a: `${label}では${met.label}のデータが見つかりませんでした。${note}` };
   const low = P.low;
@@ -223,7 +224,7 @@ function ansCompare(sides, met, title) {
     best && key.fmt !== "money" ? `${key.label}は**${best.s.label}**が高く、売上の伸びは**${g?.s.label}**が上です。` : "",
     key.key === "margin" ? marginNote(sides.flatMap(s => s.rows)) : ""].filter(Boolean).join("\n");
   const rowsT = CMP_ROWS.map(([l, f, fm]) => ({ l, vs: sides.map(s => f(s.rows)), fm })).filter(x => x.vs.some(v => v != null && v !== 0 || x.l === "社数"));
-  const all = sides.flatMap(s => s.rows).filter(c => val(key, c) != null).sort((a, b) => sortVal(key, b) - sortVal(key, a)).slice(0, 12);
+  const all = sides.flatMap(s => s.rows).filter(c => val(key, c) != null && !(key.key === "margin" && Math.abs(val(key, c)) > 1)).sort((a, b) => sortVal(key, b) - sortVal(key, a)).slice(0, 12);
   const html = qaTable(rowsT, [{ h: "中央値", l: 1, v: x => esc(x.l) }, ...sides.map((s, i) => ({ h: esc(s.label), v: x => x.vs[i] == null ? "—" : esc(x.fm(x.vs[i])) }))])
     + (key.fmt === "money" ? "" : qaBars(all.map(c => ({ c, v: val(key, c), signed: key.fmt === "signPct" })), { cap: `${key.label}の上位`, fmt: x => fmtM(key, x.c) }));
   return { a, html };
@@ -233,31 +234,58 @@ function ansCompare(sides, met, title) {
 async function ansThemes(rows, label, P, sc) {
   const O = P.O;
   if (!O) return null;
-  const inOnto = new Map(O.companies.map(c => [c.id, c]));
-  let r = rows.filter(c => inOnto.has(c.id)).map(c => ({ ...c, n: inOnto.get(c.id) }));
-  if (!r.length) return { a: `DX・取り組みテーマは、今のところ建設業（ゼネコン・ハウスメーカー・プラントなど）の会社だけ整理しています。${label}については、会社ページの「開示の原文」で事業の内容とDXの記述を読めます。`,
-    chips: ["DXに力を入れているゼネコンは？", "AIに取り組むハウスメーカーは？"] };
+  let r = rows.filter(c => O.byId[c.id]).map(c => ({ ...c, n: O.byId[c.id] }));
+  if (!r.length) return { a: `${label}の会社は、年次報告書の「事業の内容」がまだ取れておらず、事業やテーマを整理できていません。会社ページの「出典」から原文をご確認ください。`,
+    chips: ["AIに取り組む銀行は？", "DXに力を入れているゼネコンは？"] };
   if (P.biz.length) r = r.filter(c => P.biz.every(b => c.n.business.includes(b)));
-  const rel = [...P.themes.map(t => "theme:" + t), ...P.biz.map(b => "biz:" + b), ...(sc.kind === "group" && O.subs[sc.id] ? ["sub:" + sc.id] : [])].join("+");
+  const scRel = sc.kind === "group" && O.subs[sc.id] ? ["sub:" + sc.id] : sc.kind === "sector" ? ["sec:" + sc.id] : [];
+  const rel = [...P.themes.map(t => "theme:" + t), ...P.biz.map(b => "biz:" + b), ...scRel].join("+");
+  const big = (a, b) => (yenSize(b) ?? 0) - (yenSize(a) ?? 0);
+  const where = `${label}${P.markets.length === 1 ? `（${mkt(P.markets[0])}）` : ""}`;
   if (P.themes.length) {
-    const hit = r.filter(c => P.themes.every(t => c.n.themes.some(x => x.id === t))).sort((a, b) => (yenSize(b) ?? 0) - (yenSize(a) ?? 0));
+    const hit = r.filter(c => P.themes.every(t => t in c.n.t)).sort(big);
     const tl = P.themes.map(t => O.themes[t]).join("・");
-    const q = hit.slice(0, 4).map(c => { const th = c.n.themes.find(x => x.id === P.themes[0]); return `- **${nm(c)}**（${mkt(c.market)}）${th?.quote ? `「${th.quote.slice(0, 70)}${th.quote.length > 70 ? "…" : ""}」` : ""}`; });
-    return { a: [`${label}${P.markets.length === 1 ? `（${mkt(P.markets[0])}）` : ""}で「${tl}」に触れている会社は ${hit.length}社です（年次報告書の原文に関連する言葉が出てくるかで判定）。`, ...q,
+    // 根拠の文は会社ごとの詳細から
+    const top = hit.slice(0, 4), det = await Promise.all(top.map(c => ontoDetail(c.id)));
+    const q = top.map((c, i) => { const th = det[i]?.themes?.find(x => x.id === P.themes[0]); return `- **${nm(c)}**（${mkt(c.market)}）${th?.quote ? `「${th.quote.slice(0, 70)}${th.quote.length > 70 ? "…" : ""}」` : ""}`; });
+    return { a: [`${where}${P.biz.length ? `で${P.biz.map(b => O.business_types[b]).join("・")}を営み、` : "で"}「${tl}」に触れている会社は ${hit.length.toLocaleString()}社です（年次報告書の原文に関連する言葉が出てくるかで判定）。`, ...q,
         hit.length > 4 ? `ほかに ${hit.slice(4, 10).map(nm).join("、")}${hit.length > 10 ? " など" : ""}。` : ""].filter(Boolean).join("\n"),
-      html: qaTable(hit.slice(0, 15), [{ h: "会社", l: 1, v: coA }, { h: "売上", v: c => moneyU(c.revenue, c.currency) }, { h: "言及", v: c => (c.n.themes.find(x => x.id === P.themes[0])?.n ?? "—") + "回" }])
+      html: qaTable(hit.slice(0, 15), [{ h: "会社", l: 1, v: coA }, { h: "業種", l: 1, v: c => esc(O.sectors[c.n.s] || "") }, { h: "売上", v: c => moneyU(c.revenue, c.currency) },
+        { h: "言及", v: c => (c.n.t[P.themes[0]] ?? "—") + "回" }])
         + more(`#rel=${rel}`, "つながりで一覧を見る") };
   }
+  if (P.biz.length && P.met[0] && !P.dx) {
+    // 「再生可能エネルギーで利益率が高い会社は？」: 事業の種類で絞ってから指標で並べる
+    const bl = P.biz.map(b => O.business_types[b]).join("・");
+    const res = ansRank(r, `${label === "日米の上場企業" ? "" : label + "のうち"}${bl}を営む会社`, P.markets.length ? P.markets : ["jp", "us"], P.met[0], P, { kind: "all" });
+    return { ...res, html: (res.html || "") + more(`#rel=${rel}`, "つながりで一覧を見る") };
+  }
+  if (P.biz.length && !P.dx) {
+    // 「半導体を作っている会社は？」のような事業の種類だけの質問: 営む会社を売上の大きい順に、業種の内訳も
+    const hit = r.sort(big), bl = P.biz.map(b => O.business_types[b]).join("・");
+    const main = hit.filter(c => P.biz.some(b => c.n.main_business.includes(b)));
+    const secs = {}; hit.forEach(c => secs[c.n.s] = (secs[c.n.s] || 0) + 1);
+    const ts = Object.entries(secs).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    return { a: [`${where}で「${bl}」を営んでいる会社は ${hit.length.toLocaleString()}社、うち主力事業にしているのは ${main.length.toLocaleString()}社です。`,
+        `売上が大きいのは ${hit.slice(0, 5).map(c => `${nm(c)}（${mkt(c.market)}）`).join("、")}。`,
+        ts.length > 1 ? `業種の内訳は ${ts.map(([k, n]) => `${O.sectors[k]} ${n}社`).join("、")} など、業種をまたいでいます。` : ""].filter(Boolean).join("\n"),
+      html: qaTable(hit.slice(0, 15), [{ h: "会社", l: 1, v: coA }, { h: "業種", l: 1, v: c => esc(O.sectors[c.n.s] || "") }, { h: "売上", v: c => moneyU(c.revenue, c.currency) },
+        { h: "利益率", v: c => pct(margin(c)) }, { h: "主力", v: c => P.biz.some(b => c.n.main_business.includes(b)) ? "主力" : "" }])
+        + more(`#rel=${rel}`, "つながりで一覧を見る"),
+      chips: [`${bl}で利益率が高い会社は？`, `${bl}でAIに取り組む会社は？`] };
+  }
   // テーマの指定がない「DXは？」: どのテーマに触れる会社が多いか
-  const cnt = {}; r.forEach(c => c.n.themes.forEach(t => cnt[t.id] = (cnt[t.id] || 0) + 1));
+  const cnt = {}; r.forEach(c => Object.keys(c.n.t).forEach(t => cnt[t] = (cnt[t] || 0) + 1));
   const ts = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 8);
-  const lead = r.slice().sort((a, b) => b.n.themes.length - a.n.themes.length || (yenSize(b) ?? 0) - (yenSize(a) ?? 0)).slice(0, 5);
-  const dx = r.filter(c => DIGEST[c.id]?.dx).sort((a, b) => (yenSize(b) ?? 0) - (yenSize(a) ?? 0)).slice(0, 2);
-  const a = [`${label}（${r.length}社）のDX・取り組みでは、${ts.slice(0, 3).map(([k, n]) => `「${O.themes[k]}」（${n}社）`).join("、")}に触れる会社が多くなっています。`,
-    `取り組みの幅が広いのは ${lead.map(c => `${nm(c)}（${c.n.themes.length}テーマ）`).join("、")} です。`,
+  if (!ts.length) return null;
+  const nt = c => Object.keys(c.n.t).length;
+  const lead = r.slice().sort((a, b) => nt(b) - nt(a) || big(a, b)).slice(0, 5);
+  const dx = r.filter(c => DIGEST[c.id]?.dx).sort(big).slice(0, 2);
+  const a = [`${label}（${r.length.toLocaleString()}社）のDX・取り組みでは、${ts.slice(0, 3).map(([k, n]) => `「${O.themes[k]}」（${n.toLocaleString()}社）`).join("、")}に触れる会社が多くなっています。`,
+    `取り組みの幅が広いのは ${lead.map(c => `${nm(c)}（${nt(c)}テーマ）`).join("、")} です。`,
     ...dx.map(c => `- **${nm(c)}**: ${DIGEST[c.id].dx}`)].join("\n");
-  const html = qaBars(ts.map(([k, n]) => ({ label: O.themes[k], v: n })), { cap: "テーマに触れている会社の数", fmt: x => x.v + "社" })
-    + `<p class="qa-chips">${ts.map(([k]) => `<a class="chip" href="#rel=theme:${k}${sc.kind === "group" && O.subs[sc.id] ? "+sub:" + sc.id : ""}">${esc(O.themes[k])}</a>`).join("")}</p>`
+  const html = qaBars(ts.map(([k, n]) => ({ label: O.themes[k], v: n })), { cap: "テーマに触れている会社の数", fmt: x => x.v.toLocaleString() + "社" })
+    + `<p class="qa-chips">${ts.map(([k]) => `<a class="chip" href="#rel=${["theme:" + k, ...scRel].join("+")}">${esc(O.themes[k])}</a>`).join("")}</p>`
     + `<p class="qa-note">テーマは年次報告書の原文に決まった言葉が出てくるかで自動判定しています。言葉が出てくるだけで、力の入れ具合までは測れません。</p>`;
   return { a, html };
 }
@@ -279,8 +307,9 @@ async function ansCompany(c, P) {
   const lines = [`**${c.name}**（${mkt(c.market)}${peers ? "・" + peers.label : ""}、${ym(c.fy_end)}期）${d?.one_liner ? "\n" + d.one_liner : ""}`];
   if (P.dx || P.themes.length) {
     const n = P.O?.byId?.[c.id];
-    lines.push(d?.dx ? `DX: ${d.dx}` : "", n?.themes?.length ? `年次報告書で触れている取り組み: ${n.themes.map(t => P.O.themes[t.id]).join("、")}` : "",
-      !d?.dx && !n?.themes?.length ? "この会社のDXの記述はまだ整理できていません。会社ページの「開示の原文」で事業の内容を読めます。" : "");
+    const ts = Object.keys(n?.t || {});
+    lines.push(d?.dx ? `DX: ${d.dx}` : "", ts.length ? `年次報告書で触れている取り組み: ${ts.map(t => P.O.themes[t]).join("、")}` : "",
+      !d?.dx && !ts.length ? "年次報告書の抜き出しの中に、DX・デジタルの取り組みの言葉は見つかりませんでした。会社ページの「つながり」「出典」で原文を確認できます。" : "");
   }
   if (met) {
     if (met.jp_only && c.market === "us") lines.push(`米国の年次報告書（10-K）には${met.label}の開示がありません。`);
@@ -315,13 +344,12 @@ function ansCompanies(cs, P) {
 }
 
 // ---------------------------------------------------------------- 読み取れなかったとき
-const EXAMPLES = ["アメリカの住宅会社の決算状況は？", "日本のゼネコンで利益率が高いのは？", "日米のハウスメーカーを比べて", "プラント会社の直近の売上は？",
-  "AIに取り組んでいる建設会社は？", "銀行で売上が大きいのは？", "情報・通信業で年収が高い会社は？", "積水ハウスとD.R. Hortonを比べて"];
+const EXAMPLES = ["半導体の会社で利益率が高いのは？", "日米の銀行を比べて", "AIに取り組む小売の会社は？", "情報・通信業で年収が高い会社は？",
+  "トヨタとテスラを比べて", "アメリカの住宅会社の決算状況は？", "再生可能エネルギーを営む会社は？", "医薬品の決算状況は？"];
 function ansFallback(P) {
   return { a: "質問から、国・業種・会社名・知りたいこと（売上、利益率、伸び、年収、DX など）を読み取れませんでした。言葉を変えるか、次のような聞き方を試してください。",
     chips: EXAMPLES.slice(0, 6),
-    html: `<p class="qa-chips">${Object.entries(INDEX.sectors).filter(([k]) => INDEX.companies.some(c => c.sector === k)).map(([k, l]) => `<a class="chip" href="#ind=${k}">${esc(l)}</a>`).join("")}
-      <a class="chip" href="#all">全業種</a><a class="chip" href="#map">業界マップ</a></p>` };
+    html: `<p class="qa-chips"><a class="chip" href="#all">全業種を日米で比べる</a><a class="chip" href="#rel=">つながりで探す</a><a class="chip" href="#map">業界マップ</a></p>` };
 }
 
 // ---------------------------------------------------------------- 入口: 質問 → 回答
@@ -338,7 +366,7 @@ async function answerQuestion(q, st = {}, base = {}) {
     else if (base.co) P.cos = [base.co];
     else if (base.group) scopes = [{ kind: "group", id: base.group }];
     else if (P.themes.length || P.biz.length || P.dx) scopes = [{ kind: "onto" }];
-    else scopes = [{ kind: "focus" }];
+    else scopes = [{ kind: "all" }]; // 業種の指定がなければ日米の全業種から
     if (!P.markets.length && st.markets && !P.cmp) P.markets = st.markets;
   }
   // 会社

@@ -4,8 +4,8 @@
 日本: EDINET の有価証券報告書の XBRL 一式（type=1）。セグメントの名前は会社が付けた日本語のラベル。
 米国: SEC の 10-K の XBRL（iXBRL から EDGAR が作る *_htm.xml と *_lab.xml）。
 
-    python scripts/segments.py                 # 建設業（2050）の会社
-    python scripts/segments.py --sector all    # 全社（時間がかかる）
+    python scripts/segments.py                 # 全業種（建設業を先に。読んだ書類は飛ばすので、時間切れなら次回続きから）
+    python scripts/segments.py --sector 2050   # 建設業だけ
     python scripts/segments.py --probe JP_1812 US_DHI   # 取り出し結果を細かくログに出す（調査用）
 
 出力: data/u/seg/<id>.json = {"doc", "filed", "period_end", "currency", "unit", "revenue_label", "profit_label",
@@ -212,7 +212,7 @@ def us_segments(url: str, probe: bool) -> dict | None:
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--sector", default="2050", help="東証33業種コード（カンマ区切り）か all")
+    ap.add_argument("--sector", default="all", help="東証33業種コード（カンマ区切り）か all")
     ap.add_argument("--minutes", type=float, default=float(os.environ.get("MINUTES") or 120))
     ap.add_argument("--probe", nargs="*", help="会社ID（JP_1812 など）を指定して、取り出しの中身をログに出す")
     a = ap.parse_args(argv)
@@ -221,6 +221,8 @@ def main(argv=None):
     st = F.read_json(U / "state.json", {})
     secs = None if a.sector == "all" else set(a.sector.split(","))
     targets = [c for c in comp["companies"] if (a.probe and c["id"] in a.probe) or (not a.probe and (secs is None or c["sector"] in secs))]
+    # 建設業を先に、あとはまだ読んでいない会社から（時間切れで止まっても、次回は続きから）
+    targets.sort(key=lambda c: (c["sector"] != "2050", (SEG / f"{c['id']}.json").exists()))
     SEG.mkdir(parents=True, exist_ok=True)
     n = ok = 0
     for c in targets:

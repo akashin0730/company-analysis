@@ -1,6 +1,6 @@
 {
  "updated": "2026-12-10",
- "about": "企業データのオントロジー（第1段階）。もの（classes）と関係（relations）、指標・業種・事業の種類・テーマの定義。",
+ "about": "企業データのオントロジー。日米の上場企業（全業種）について、もの（classes）と関係（relations）、指標・業種・事業の種類・テーマの定義。",
  "base": "https://akashin0730.github.io/company-analysis/onto#",
  "classes": {
   "Company": {
@@ -226,135 +226,168 @@
  "industries": [
   {
    "id": "0050",
-   "label": "水産・農林業"
+   "label": "水産・農林業",
+   "business_type": "agri"
   },
   {
    "id": "1050",
-   "label": "鉱業"
+   "label": "鉱業",
+   "business_type": "resources"
   },
   {
    "id": "2050",
-   "label": "建設業"
+   "label": "建設業",
+   "business_type": "building"
   },
   {
    "id": "3050",
-   "label": "食料品"
+   "label": "食料品",
+   "business_type": "food"
   },
   {
    "id": "3100",
-   "label": "繊維製品"
+   "label": "繊維製品",
+   "business_type": "apparel"
   },
   {
    "id": "3150",
-   "label": "パルプ・紙"
+   "label": "パルプ・紙",
+   "business_type": "paper"
   },
   {
    "id": "3200",
-   "label": "化学"
+   "label": "化学",
+   "business_type": "chemicals"
   },
   {
    "id": "3250",
-   "label": "医薬品"
+   "label": "医薬品",
+   "business_type": "pharma"
   },
   {
    "id": "3300",
-   "label": "石油・石炭製品"
+   "label": "石油・石炭製品",
+   "business_type": "resources"
   },
   {
    "id": "3350",
-   "label": "ゴム製品"
+   "label": "ゴム製品",
+   "business_type": null
   },
   {
    "id": "3400",
-   "label": "ガラス・土石製品"
+   "label": "ガラス・土石製品",
+   "business_type": "materials"
   },
   {
    "id": "3450",
-   "label": "鉄鋼"
+   "label": "鉄鋼",
+   "business_type": "metals"
   },
   {
    "id": "3500",
-   "label": "非鉄金属"
+   "label": "非鉄金属",
+   "business_type": "metals"
   },
   {
    "id": "3550",
-   "label": "金属製品"
+   "label": "金属製品",
+   "business_type": "metals"
   },
   {
    "id": "3600",
-   "label": "機械"
+   "label": "機械",
+   "business_type": "machinery"
   },
   {
    "id": "3650",
-   "label": "電気機器"
+   "label": "電気機器",
+   "business_type": "electronics"
   },
   {
    "id": "3700",
-   "label": "輸送用機器"
+   "label": "輸送用機器",
+   "business_type": "auto"
   },
   {
    "id": "3750",
-   "label": "精密機器"
+   "label": "精密機器",
+   "business_type": "medical"
   },
   {
    "id": "3800",
-   "label": "その他製品"
+   "label": "その他製品",
+   "business_type": null
   },
   {
    "id": "4050",
-   "label": "電気・ガス業"
+   "label": "電気・ガス業",
+   "business_type": "power"
   },
   {
    "id": "5050",
-   "label": "陸運業"
+   "label": "陸運業",
+   "business_type": "logistics"
   },
   {
    "id": "5100",
-   "label": "海運業"
+   "label": "海運業",
+   "business_type": "logistics"
   },
   {
    "id": "5150",
-   "label": "空運業"
+   "label": "空運業",
+   "business_type": "logistics"
   },
   {
    "id": "5200",
-   "label": "倉庫・運輸関連業"
+   "label": "倉庫・運輸関連業",
+   "business_type": "logistics"
   },
   {
    "id": "5250",
-   "label": "情報・通信業"
+   "label": "情報・通信業",
+   "business_type": null
   },
   {
    "id": "6050",
-   "label": "卸売業"
+   "label": "卸売業",
+   "business_type": "wholesale"
   },
   {
    "id": "6100",
-   "label": "小売業"
+   "label": "小売業",
+   "business_type": "retail"
   },
   {
    "id": "7050",
-   "label": "銀行業"
+   "label": "銀行業",
+   "business_type": "banking"
   },
   {
    "id": "7100",
-   "label": "証券、商品先物取引業"
+   "label": "証券、商品先物取引業",
+   "business_type": "securities"
   },
   {
    "id": "7150",
-   "label": "保険業"
+   "label": "保険業",
+   "business_type": "insurance"
   },
   {
    "id": "7200",
-   "label": "その他金融業"
+   "label": "その他金融業",
+   "business_type": "finance"
   },
   {
    "id": "8050",
-   "label": "不動産業"
+   "label": "不動産業",
+   "business_type": "realestate"
   },
   {
    "id": "9050",
-   "label": "サービス業"
+   "label": "サービス業",
+   "business_type": null
   },
   {
    "id": "2050.gc",
@@ -400,6 +433,7 @@
    "words": [
     "建築",
     "建設事業",
+    "総合建設",
     "building construction",
     "commercial construction",
     "general contract"
@@ -407,11 +441,11 @@
   },
   {
    "id": "civil",
-   "label": "土木・インフラ",
+   "label": "土木・インフラ工事",
    "words": [
     "土木",
     "舗装",
-    "道路",
+    "道路工事",
     "トンネル",
     "橋梁",
     "ダム",
@@ -419,7 +453,7 @@
     "highway",
     "bridges?",
     "paving",
-    "infrastructure"
+    "infrastructure (construction|services)"
    ]
   },
   {
@@ -433,7 +467,7 @@
     "賃貸住宅",
     "homebuild",
     "single-family",
-    "homes?"
+    "homes"
    ]
   },
   {
@@ -451,17 +485,22 @@
    "label": "不動産開発・賃貸",
    "words": [
     "不動産事業",
+    "不動産賃貸",
+    "不動産の賃貸",
     "開発事業",
     "賃貸事業",
     "建物賃貸",
-    "real estate development",
+    "オフィスビル",
+    "分譲マンション",
+    "real estate",
     "land development",
-    "leasing"
+    "REIT",
+    "leasing of (office|real)"
    ]
   },
   {
    "id": "mep",
-   "label": "設備（電気・空調・通信）",
+   "label": "設備工事（電気・空調・通信）",
    "words": [
     "電気設備",
     "空調",
@@ -469,71 +508,599 @@
     "通信工事",
     "衛生設備",
     "電気工事",
-    "ICT",
     "電話工事",
-    "electrical",
-    "mechanical",
+    "electrical contract",
+    "mechanical contract",
     "hvac",
-    "plumbing",
-    "telecommunication"
+    "plumbing"
    ]
   },
   {
    "id": "energy",
-   "label": "エネルギー・プラント",
+   "label": "プラント・エンジニアリング",
    "words": [
     "プラント",
-    "発電",
-    "エネルギー",
-    "再生可能",
-    "太陽光",
-    "エンジニアリング",
+    "エンジニアリング事業",
+    "ＥＰＣ",
+    "EPC",
     "engineering, procurement",
     "EPC",
-    "power generation",
-    "renewable",
-    "solar",
-    "lng",
-    "refin",
-    "petrochemical",
-    "energy"
+    "plants? construction"
    ]
   },
   {
    "id": "materials",
-   "label": "建材・資材の製造",
+   "label": "建材・セメント",
    "words": [
     "建材",
     "セメント",
     "生コン",
-    "資材の製造",
-    "製造・販売",
+    "住宅設備機器",
     "aggregates",
-    "asphalt",
-    "manufactur"
+    "cement",
+    "building (products|materials)"
    ]
   },
   {
    "id": "services",
-   "label": "設計・コンサル・維持管理",
+   "label": "設計・コンサル・保守",
    "words": [
     "設計",
+    "コンサルティング",
     "コンサルタント",
     "維持管理",
     "点検",
     "保守",
-    "engineering services",
     "consulting",
-    "maintenance"
+    "maintenance services",
+    "engineering services"
+   ]
+  },
+  {
+   "id": "agri",
+   "label": "農林水産",
+   "words": [
+    "農業",
+    "水産",
+    "漁業",
+    "養殖",
+    "種苗",
+    "林業",
+    "山林",
+    "agricultur",
+    "seafood",
+    "farm",
+    "seeds?",
+    "timber"
+   ]
+  },
+  {
+   "id": "resources",
+   "label": "資源開発（石油・ガス・鉱山）",
+   "words": [
+    "石油",
+    "天然ガス",
+    "原油",
+    "鉱山",
+    "鉱物",
+    "資源開発",
+    "石炭",
+    "oil and (natural )?gas",
+    "crude oil",
+    "exploration and production",
+    "mining",
+    "minerals?",
+    "coal"
+   ]
+  },
+  {
+   "id": "power",
+   "label": "電力・ガス",
+   "words": [
+    "電力",
+    "発電",
+    "ガス事業",
+    "都市ガス",
+    "電気事業",
+    "送配電",
+    "electric utilit",
+    "power generation",
+    "natural gas distribution",
+    "transmission and distribution",
+    "utility"
+   ]
+  },
+  {
+   "id": "renewable",
+   "label": "再生可能エネルギー",
+   "words": [
+    "再生可能エネルギー",
+    "太陽光",
+    "風力",
+    "バイオマス",
+    "地熱",
+    "蓄電池",
+    "renewable (energy|power|electricity|generation)",
+    "solar (energy|power|panels?|projects?|modules?|farms?)",
+    "wind (energy|power|farms?|turbines?)",
+    "battery storage",
+    "geothermal"
+   ]
+  },
+  {
+   "id": "food",
+   "label": "食品・飲料",
+   "words": [
+    "食品",
+    "飲料",
+    "酒類",
+    "乳製品",
+    "調味料",
+    "菓子",
+    "食肉",
+    "ビール",
+    "food",
+    "beverage",
+    "snacks?",
+    "dairy",
+    "brew"
+   ]
+  },
+  {
+   "id": "apparel",
+   "label": "衣料・繊維",
+   "words": [
+    "衣料",
+    "アパレル",
+    "繊維",
+    "衣服",
+    "靴",
+    "apparel",
+    "footwear",
+    "textile",
+    "clothing"
+   ]
+  },
+  {
+   "id": "paper",
+   "label": "紙・パルプ・包装",
+   "words": [
+    "紙・パルプ",
+    "製紙",
+    "段ボール",
+    "包装",
+    "パッケージ",
+    "paper",
+    "pulp",
+    "packaging",
+    "containerboard"
+   ]
+  },
+  {
+   "id": "chemicals",
+   "label": "化学品・素材",
+   "words": [
+    "化学品",
+    "樹脂",
+    "化成品",
+    "合成",
+    "塗料",
+    "化粧品",
+    "フィルム",
+    "接着剤",
+    "chemicals?",
+    "resins?",
+    "polymers?",
+    "coatings",
+    "cosmetics"
+   ]
+  },
+  {
+   "id": "pharma",
+   "label": "医薬品・バイオ",
+   "words": [
+    "医薬品",
+    "新薬",
+    "創薬",
+    "バイオ",
+    "ワクチン",
+    "治験",
+    "pharmaceutical",
+    "drug candidates?",
+    "clinical (trial|stage)",
+    "biotech",
+    "therapeutics?",
+    "vaccines?"
+   ]
+  },
+  {
+   "id": "metals",
+   "label": "鉄鋼・金属",
+   "words": [
+    "鉄鋼",
+    "鋼材",
+    "非鉄",
+    "アルミ",
+    "銅",
+    "金属製品",
+    "特殊鋼",
+    "電線",
+    "steel",
+    "aluminum",
+    "copper",
+    "metals?",
+    "wire and cable"
+   ]
+  },
+  {
+   "id": "machinery",
+   "label": "機械・装置",
+   "words": [
+    "機械",
+    "工作機械",
+    "産業機械",
+    "建設機械",
+    "装置",
+    "ポンプ",
+    "ベアリング",
+    "machinery",
+    "industrial equipment",
+    "machine tools?",
+    "pumps?",
+    "compressors?"
+   ]
+  },
+  {
+   "id": "semis",
+   "label": "半導体・電子部品",
+   "words": [
+    "半導体",
+    "電子部品",
+    "コンデンサ",
+    "センサー",
+    "液晶",
+    "電子デバイス",
+    "semiconductor",
+    "integrated circuits?",
+    "electronic components",
+    "chips?",
+    "wafers?"
+   ]
+  },
+  {
+   "id": "electronics",
+   "label": "電機・電子機器",
+   "words": [
+    "電気機器",
+    "電子機器",
+    "家電",
+    "電機",
+    "通信機器",
+    "情報機器",
+    "空調機器",
+    "consumer electronics",
+    "electronic (equipment|products)",
+    "appliances",
+    "networking equipment"
+   ]
+  },
+  {
+   "id": "auto",
+   "label": "自動車・輸送機器",
+   "words": [
+    "自動車",
+    "二輪",
+    "自動車部品",
+    "車両",
+    "造船",
+    "航空機",
+    "automotive",
+    "vehicles?",
+    "aircraft",
+    "aerospace",
+    "shipbuild"
+   ]
+  },
+  {
+   "id": "medical",
+   "label": "医療機器",
+   "words": [
+    "医療機器",
+    "医療用機器",
+    "診断機器",
+    "医療器具",
+    "medical devices?",
+    "diagnostic",
+    "surgical",
+    "orthopedic"
+   ]
+  },
+  {
+   "id": "wholesale",
+   "label": "卸売・商社",
+   "words": [
+    "卸売",
+    "商社",
+    "専門商社",
+    "総合商社",
+    "wholesale",
+    "distributor",
+    "distribution of"
+   ]
+  },
+  {
+   "id": "retail",
+   "label": "小売・店舗",
+   "words": [
+    "小売",
+    "店舗",
+    "スーパーマーケット",
+    "ドラッグストア",
+    "コンビニエンスストア",
+    "ホームセンター",
+    "百貨店",
+    "retail",
+    "stores",
+    "supermarkets?",
+    "department stores?"
+   ]
+  },
+  {
+   "id": "ec",
+   "label": "EC・通販",
+   "words": [
+    "通信販売",
+    "通販",
+    "ＥＣ",
+    "EC",
+    "ネット販売",
+    "オンラインショップ",
+    "e-?commerce",
+    "online marketplace",
+    "online retail"
+   ]
+  },
+  {
+   "id": "restaurant",
+   "label": "外食",
+   "words": [
+    "飲食店",
+    "外食",
+    "レストラン",
+    "居酒屋",
+    "ファストフード",
+    "restaurants?",
+    "franchise(d)? (restaurant|units)"
+   ]
+  },
+  {
+   "id": "logistics",
+   "label": "物流・運輸",
+   "words": [
+    "物流",
+    "運送",
+    "倉庫",
+    "海運",
+    "鉄道",
+    "航空",
+    "旅客",
+    "貨物",
+    "バス",
+    "logistics",
+    "freight",
+    "shipping",
+    "trucking",
+    "airlines?",
+    "railroad",
+    "warehous"
+   ]
+  },
+  {
+   "id": "hotel",
+   "label": "ホテル・旅行・レジャー",
+   "words": [
+    "ホテル",
+    "旅行",
+    "レジャー",
+    "遊園地",
+    "ゴルフ",
+    "観光",
+    "hotels?",
+    "resorts?",
+    "casinos?",
+    "travel",
+    "cruise"
+   ]
+  },
+  {
+   "id": "healthcare",
+   "label": "医療・介護サービス",
+   "words": [
+    "介護",
+    "病院",
+    "医療サービス",
+    "調剤",
+    "福祉",
+    "保育",
+    "healthcare services",
+    "hospitals?",
+    "home health",
+    "senior living",
+    "nursing"
+   ]
+  },
+  {
+   "id": "hr",
+   "label": "人材サービス",
+   "words": [
+    "人材派遣",
+    "人材紹介",
+    "人材サービス",
+    "求人",
+    "アウトソーシング",
+    "staffing",
+    "recruit",
+    "human capital management",
+    "outsourcing"
+   ]
+  },
+  {
+   "id": "education",
+   "label": "教育",
+   "words": [
+    "教育",
+    "学習塾",
+    "スクール",
+    "研修",
+    "education",
+    "learning",
+    "training services"
+   ]
+  },
+  {
+   "id": "software",
+   "label": "ソフトウェア・SaaS",
+   "words": [
+    "ソフトウェア",
+    "ＳａａＳ",
+    "SaaS",
+    "クラウドサービス",
+    "パッケージソフト",
+    "software",
+    "SaaS",
+    "subscription",
+    "cloud-based platform"
+   ]
+  },
+  {
+   "id": "itservices",
+   "label": "ITサービス・システム開発",
+   "words": [
+    "システム開発",
+    "システムインテグレーション",
+    "受託開発",
+    "情報処理",
+    "ＩＴサービス",
+    "ITサービス",
+    "情報サービス",
+    "IT services",
+    "systems integration",
+    "managed services",
+    "IT consulting"
+   ]
+  },
+  {
+   "id": "internet",
+   "label": "ネットサービス・広告",
+   "words": [
+    "インターネット",
+    "広告",
+    "ポータル",
+    "マッチング",
+    "プラットフォーム",
+    "advertising",
+    "online platform",
+    "marketplace",
+    "social media",
+    "search engine"
+   ]
+  },
+  {
+   "id": "telecom",
+   "label": "通信",
+   "words": [
+    "携帯電話",
+    "移動通信",
+    "通信事業",
+    "通信サービス",
+    "ブロードバンド",
+    "固定通信",
+    "wireless",
+    "telecommunications services",
+    "broadband",
+    "fiber"
+   ]
+  },
+  {
+   "id": "media",
+   "label": "ゲーム・エンタメ・メディア",
+   "words": [
+    "ゲーム",
+    "エンタテインメント",
+    "エンターテインメント",
+    "アニメ",
+    "映画",
+    "音楽",
+    "放送",
+    "出版",
+    "コンテンツ",
+    "video games?",
+    "entertainment",
+    "streaming",
+    "broadcast",
+    "publishing",
+    "media"
+   ]
+  },
+  {
+   "id": "banking",
+   "label": "銀行・預金・貸出",
+   "words": [
+    "銀行業",
+    "預金",
+    "貸出",
+    "融資",
+    "bank holding",
+    "deposits",
+    "commercial bank",
+    "loans? (and|to) "
+   ]
+  },
+  {
+   "id": "securities",
+   "label": "証券・資産運用",
+   "words": [
+    "証券業",
+    "証券事業",
+    "証券会社",
+    "金融商品取引業",
+    "資産運用",
+    "投資信託",
+    "ファンド",
+    "投資顧問",
+    "asset management",
+    "brokerage",
+    "investment banking",
+    "wealth management",
+    "funds?"
+   ]
+  },
+  {
+   "id": "insurance",
+   "label": "保険",
+   "words": [
+    "保険",
+    "insurance",
+    "reinsurance",
+    "underwrit"
    ]
   },
   {
    "id": "finance",
-   "label": "住宅ローン・金融",
+   "label": "ローン・リース・クレジット",
    "words": [
-    "金融事業",
     "ローン",
+    "リース",
+    "クレジット",
+    "信販",
+    "ファイナンス",
+    "金融事業",
+    "決済",
     "mortgage",
+    "consumer financ",
+    "leasing",
+    "credit cards?",
+    "payments?",
     "financial services"
    ]
   },
@@ -544,45 +1111,15 @@
     "海外",
     "米国",
     "アジア",
+    "欧州",
+    "グローバル",
     "international operations",
-    "outside the united states"
+    "outside the united states",
+    "internationally"
    ]
   }
  ],
  "themes": [
-  {
-   "id": "auto",
-   "label": "自動化施工・ロボット",
-   "words": [
-    "自動化",
-    "ロボット",
-    "自動施工",
-    "自律",
-    "automat",
-    "robot"
-   ]
-  },
-  {
-   "id": "bim",
-   "label": "BIM・CIM・3次元設計",
-   "words": [
-    "BIM",
-    "CIM",
-    "3次元",
-    "３次元",
-    "bim",
-    "3d model",
-    "building information model"
-   ]
-  },
-  {
-   "id": "twin",
-   "label": "デジタルツイン",
-   "words": [
-    "デジタルツイン",
-    "digital twin"
-   ]
-  },
   {
    "id": "ai",
    "label": "AI 活用",
@@ -591,9 +1128,72 @@
     "人工知能",
     "生成AI",
     "ＡＩ",
+    "機械学習",
     "AI",
     "artificial intelligence",
-    "machine learning"
+    "machine learning",
+    "generative AI"
+   ]
+  },
+  {
+   "id": "cloud",
+   "label": "クラウド・データ基盤",
+   "words": [
+    "クラウド",
+    "データ基盤",
+    "データ活用",
+    "基幹システム",
+    "ビッグデータ",
+    "cloud",
+    "data analytics",
+    "erp",
+    "big data"
+   ]
+  },
+  {
+   "id": "auto",
+   "label": "自動化・ロボット",
+   "words": [
+    "自動化",
+    "ロボット",
+    "自動施工",
+    "自律",
+    "自動運転",
+    "ＲＰＡ",
+    "RPA",
+    "automat",
+    "robot",
+    "autonomous"
+   ]
+  },
+  {
+   "id": "iot",
+   "label": "IoT・センサー",
+   "words": [
+    "IoT",
+    "センサ",
+    "ＩｏＴ",
+    "iot",
+    "sensors?",
+    "telematics",
+    "connected devices"
+   ]
+  },
+  {
+   "id": "twin",
+   "label": "デジタルツイン・3次元",
+   "words": [
+    "デジタルツイン",
+    "BIM",
+    "CIM",
+    "3次元",
+    "３次元",
+    "メタバース",
+    "digital twin",
+    "bim",
+    "3d model",
+    "building information model",
+    "metaverse"
    ]
   },
   {
@@ -607,36 +1207,14 @@
    ]
   },
   {
-   "id": "iot",
-   "label": "IoT・センサー",
-   "words": [
-    "IoT",
-    "センサ",
-    "ＩｏＴ",
-    "iot",
-    "sensors?",
-    "telematics"
-   ]
-  },
-  {
    "id": "remote",
-   "label": "遠隔施工・遠隔管理",
+   "label": "遠隔・リモート",
    "words": [
     "遠隔",
-    "remote(ly)? (monitor|operat|manag)"
-   ]
-  },
-  {
-   "id": "cloud",
-   "label": "クラウド・データ基盤",
-   "words": [
-    "クラウド",
-    "データ基盤",
-    "データ活用",
-    "基幹システム",
-    "cloud",
-    "data analytics",
-    "erp"
+    "リモート",
+    "remote(ly)? (monitor|operat|manag|work)",
+    "telehealth",
+    "telemedicine"
    ]
   },
   {
@@ -645,6 +1223,64 @@
    "words": [
     "データセンター",
     "data cent"
+   ]
+  },
+  {
+   "id": "security",
+   "label": "サイバーセキュリティ",
+   "words": [
+    "セキュリティ",
+    "サイバー",
+    "cybersecurity",
+    "cyber[- ]attack",
+    "information security"
+   ]
+  },
+  {
+   "id": "digitalsales",
+   "label": "デジタル営業・EC・アプリ",
+   "words": [
+    "オンライン",
+    "Web",
+    "ＷＥＢ",
+    "デジタルマーケティング",
+    "アプリ",
+    "ＥＣ",
+    "EC",
+    "digital marketing",
+    "online",
+    "mobile app",
+    "e-?commerce"
+   ]
+  },
+  {
+   "id": "fintech",
+   "label": "キャッシュレス・フィンテック",
+   "words": [
+    "キャッシュレス",
+    "フィンテック",
+    "電子決済",
+    "ＦｉｎＴｅｃｈ",
+    "FinTech",
+    "暗号資産",
+    "fintech",
+    "digital payments?",
+    "mobile payments?",
+    "blockchain",
+    "crypto"
+   ]
+  },
+  {
+   "id": "dxhr",
+   "label": "DX人材・リスキリング",
+   "words": [
+    "DX人材",
+    "デジタル人材",
+    "リスキリング",
+    "ＤＸ人材",
+    "reskill",
+    "upskill",
+    "digital talent"
    ]
   },
   {
@@ -664,7 +1300,7 @@
   },
   {
    "id": "decarb",
-   "label": "脱炭素・ZEB/ZEH",
+   "label": "脱炭素・省エネ",
    "words": [
     "脱炭素",
     "カーボンニュートラル",
@@ -673,30 +1309,51 @@
     "CO2",
     "ＣＯ２",
     "温室効果ガス",
+    "省エネ",
     "carbon",
     "net[- ]zero",
     "greenhouse gas",
-    "emissions"
+    "emissions",
+    "energy efficien"
    ]
   },
   {
-   "id": "digitalsales",
-   "label": "デジタル営業・オンライン販売",
+   "id": "ev",
+   "label": "EV・電動化・水素",
    "words": [
-    "オンライン",
-    "Web",
-    "ＷＥＢ",
-    "デジタルマーケティング",
-    "digital marketing",
-    "online",
-    "website"
+    "電動化",
+    "電気自動車",
+    "ＥＶ",
+    "EV",
+    "水素",
+    "燃料電池",
+    "electric vehicles?",
+    "EVs?",
+    "hydrogen",
+    "fuel cells?",
+    "electrification"
+   ]
+  },
+  {
+   "id": "circular",
+   "label": "リサイクル・循環",
+   "words": [
+    "リサイクル",
+    "循環型",
+    "サーキュラー",
+    "再資源化",
+    "廃棄物削減",
+    "recycl",
+    "circular economy",
+    "waste reduction"
    ]
   }
  ],
  "notes": [
-  "細分類: 重点38社のハウスメーカー・プラントは手で決めた分類、米国は SEC の業種コード（SIC）、日本は事業の内容の言葉から自動で推定。",
-  "事業セグメント: 年次報告書の XBRL（日本は有報、米国は 10-K）からセグメントごとの売上（内部取引を含む）と利益を自動で取り出す。取れない会社（単一セグメントなど）は特徴カードの手書き。売上が最大のセグメントの種類を『主力』とする（地域別のセグメントなどで決まらないときは細分類から推定）。",
-  "事業の種類とテーマ: 年次報告書の『事業の内容』と DX に触れた文に、決まった言葉が何回出てくるかで判定（一般的な言葉の種類は2回以上、ほかは1回以上）。根拠の文を残す。",
-  "似ている会社: 売上規模（対数）・税引前利益率・ROE・自己資本比率・売上の伸び・細分類・事業の種類の重なりの近さ。"
+  "対象: 日米の上場企業（日本は EDINET の上場企業、米国は NYSE/Nasdaq 等で年次報告書を出す会社）。業種は東証33業種（米国は SEC の業種コード SIC を読み替え）。",
+  "細分類: 建設業だけ。重点38社のハウスメーカー・プラントは手で決めた分類、米国は SIC、日本は事業の内容の言葉から自動で推定。",
+  "事業セグメント: 年次報告書の XBRL（日本は有報、米国は 10-K）からセグメントごとの売上（内部取引を含む）と利益を自動で取り出す。取れない会社（単一セグメントなど）は特徴カードの手書き。売上が最大のセグメントの種類を『主力』とする（決まらないときは業種から推定）。",
+  "事業の種類とテーマ: 年次報告書の『事業の内容』と DX に触れた文に、決まった言葉が何回出てくるかで判定（一般的な言葉の種類は2回以上、ほかは1回以上）。根拠の文を残す。業種から当然営む事業（銀行なら預金・貸出など）は『業種から』として足す。",
+  "似ている会社: 同じ業種の中で、売上規模（対数）・税引前利益率・ROE・自己資本比率・売上の伸び・細分類・事業の種類の重なりの近さ。"
  ]
 }
