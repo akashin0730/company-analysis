@@ -1,4 +1,4 @@
-# 建設・住宅 企業分析（company-analysis）
+# サクッと企業分析（company-analysis）
 
 公開URL: https://akashin0730.github.io/company-analysis/
 

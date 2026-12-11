@@ -1,5 +1,5 @@
 "use strict";
-// 建設・住宅 企業分析 — data/ の JSON を読むだけの静的ページ。
+// サクッと企業分析 — data/ の JSON を読むだけの静的ページ。
 // 画面: 入口（聞く＋業界マップ） / 会社を掘る（#co=ID） / 業界で比べる（#ind=業種） / 一覧表（#list）
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -129,7 +129,7 @@ const homeState = { sector: "all", sel: null, stars: false };
 
 function renderHome() {
   clearCharts();
-  document.title = "建設・住宅 企業分析";
+  document.title = "サクッと企業分析";
   const secs = Object.entries(INDEX.sectors).filter(([k]) => INDEX.companies.some(c => c.sector === k));
   $("#app").innerHTML = `
     <section class="hero home">
@@ -204,7 +204,7 @@ function renderHome() {
 // ================================================================ 業界マップ
 function renderMap() {
   clearCharts();
-  document.title = "業界マップ | 建設・住宅 企業分析";
+  document.title = "業界マップ | サクッと企業分析";
   const secs = Object.entries(INDEX.sectors).filter(([k]) => INDEX.companies.some(c => c.sector === k));
   $("#app").innerHTML = `
     <section class="hero">
@@ -301,7 +301,7 @@ async function renderCompany(id) {
   const uni = !v && !!(v = await getJSON(`data/u/view/${encodeURIComponent(id)}.json`));
   const ex = uni ? await getJSON(`data/u/text/${encodeURIComponent(id)}.json`) : null;
   if (!v) { $("#app").innerHTML = '<p>この企業のデータはまだありません。 <a href="#">入口へ戻る</a></p>'; return; }
-  document.title = `${v.name} | 企業分析`;
+  document.title = `${v.name} | サクッと企業分析`;
   let c = INDEX.companies.find(x => x.id === id), peerRows = INDEX.companies.filter(x => x.sector === v.sector);
   let uS = null;
   if (uni) {
@@ -577,7 +577,7 @@ async function renderIndustry(sec) {
   clearCharts();
   const title = INDEX.sectors[sec];
   if (!title) { location.hash = ""; return; }
-  document.title = `${title} | 建設・住宅 企業分析`;
+  document.title = `${title} | サクッと企業分析`;
   const rows = INDEX.companies.filter(c => c.sector === sec);
   const card = await getJSON(`data/insight/sector_${sec}.json`);
   const by = m => rows.filter(c => c.market === m);
@@ -652,7 +652,7 @@ const UNI_K = { margin: ["稼ぐ力（税引前利益率）", pct], growth: ["�
 
 async function renderAll() {
   clearCharts();
-  document.title = "全業種 | 企業分析";
+  document.title = "全業種 | サクッと企業分析";
   $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
   const U = await loadUni();
   if (!U) { $("#app").innerHTML = '<p>全業種のデータはまだ集めている途中です。しばらくしてからご覧ください。 <a href="#">入口へ戻る</a></p>'; return; }
@@ -700,7 +700,7 @@ async function renderSector(sec) {
   $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
   const [U, S] = await Promise.all([loadUni(), getJSON(`data/u/sector/${sec}.json`)]);
   if (!U || !S) { $("#app").innerHTML = '<p>この業種のデータはまだありません。 <a href="#all">全業種へ</a></p>'; return; }
-  document.title = `${S.name} | 企業分析`;
+  document.title = `${S.name} | サクッと企業分析`;
   const rows = S.companies.map(c => ({ ...c, revenue_y: yenSize(c), margin: margin(c) }));
   const st = U.stats[sec] || {}, fin = U.financial.includes(sec);
   const by = m => rows.filter(c => c.market === m);
@@ -794,7 +794,7 @@ const segHtml = (name, options, cur) => `<div class="seg" role="group" aria-labe
 
 function renderList() {
   clearCharts();
-  document.title = "一覧表 | 建設・住宅 企業分析";
+  document.title = "一覧表 | サクッと企業分析";
   const sectors = Object.entries(INDEX.sectors).filter(([k]) => INDEX.companies.some(c => c.sector === k));
   $("#app").innerHTML = `
     <nav class="crumb"><a href="#">← 入口</a><span>/ 一覧表</span></nav>
@@ -926,7 +926,7 @@ async function renderRel(q) {
   const toggle = (k, v) => { const id = `${k}:${v}`; const next = key.includes(id) ? key.filter(x => x !== id) : [...key.filter(x => k !== "sub" || !x.startsWith("sub:")), id]; return "#rel=" + next.join("+"); };
   const count = (k, v) => rows.filter(c => has(c, [k, v])).length;
   const title = conds.length ? conds.map(([k, v]) => (k === "main" ? "主力が" : "") + O.label(k, v)).join(" × ") : "建設業のつながり";
-  document.title = `${title} | 企業分析`;
+  document.title = `${title} | サクッと企業分析`;
   const m = c => c.metrics.pretax_margin ?? c.metrics.op_margin;
   const yen = c => c.metrics.revenue == null ? null : c.metrics.revenue * (FX[c.currency] ?? USDJPY);
   const list = mk => rows.filter(c => c.market === mk).sort((a, b) => (yen(b) ?? -1) - (yen(a) ?? -1));

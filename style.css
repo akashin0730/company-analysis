@@ -50,7 +50,13 @@ button { font: inherit; }
 /* ---- ヘッダー */
 .top { padding: 18px 0; }
 .top-in { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-.logo { display: flex; align-items: center; gap: 10px; font-weight: 900; font-size: 18px; color: var(--text); text-decoration: none; }
+.logo { display: flex; align-items: center; gap: 11px; color: var(--text); text-decoration: none; }
+.logo-mark { flex: none; border-radius: 10px; box-shadow: 0 0 0 1px var(--border); transition: transform .2s; }
+.logo:hover .logo-mark { transform: rotate(-8deg) scale(1.06); }
+.logo-txt { display: flex; flex-direction: column; line-height: 1.15; }
+.logo-name { font-weight: 900; font-size: 21px; letter-spacing: .02em; }
+.logo-name em { font-style: normal; color: var(--accent); }
+.logo-sub { font-size: 11px; font-weight: 500; color: var(--text-2); letter-spacing: .06em; margin-top: 3px; }
 .top-nav { display: flex; gap: 4px 18px; flex-wrap: wrap; font-size: 14px; align-items: center; }
 .top-nav a { text-decoration: none; }
 main { padding-bottom: 40px; display: flex; flex-direction: column; gap: 24px; }
