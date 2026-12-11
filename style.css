@@ -338,6 +338,20 @@ label.ctl input { min-height: 40px; border-radius: 999px; border: 1px solid var(
 .qb-b.jp { background: var(--jp); } .qb-b.us { background: var(--us); }
 .qb-z { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--ink-line); }
 .qb-v { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qb.go { cursor: pointer; }
+.qb.go:hover .qb-b, .qb.go:focus-visible .qb-b { filter: brightness(1.25); }
+.qb.go:focus-visible { outline: 2px solid var(--ink-text); outline-offset: 1px; }
+.qb.hot .qb-b { box-shadow: 0 0 0 2px #ffd34d; }
+.qb-tag { display: inline-block; font-style: normal; font-size: 10.5px; font-weight: 700; line-height: 1.5; padding: 0 6px; margin-right: 5px; border-radius: 999px; background: #ffd34d; color: #1f2328; vertical-align: 1px; }
+.qa-hint { margin-left: auto; font-size: 11px; }
+.qa-dig { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.qa-dig .lbl { width: 100%; font-size: 12px; color: var(--ink-muted); }
+.qa-dig button { cursor: pointer; font: inherit; text-align: left; color: var(--ink-text); background: transparent; border: 1px solid var(--ink-line); border-radius: 10px; padding: 7px 10px; min-height: 36px; display: flex; flex-direction: column; gap: 2px; max-width: 100%; flex: 1 1 15em; }
+.qa-dig button:hover { background: var(--ink); border-color: #ffd34d; }
+.qa-dig button b { font-size: 13px; }
+.qa-dig button small { font-size: 11px; color: var(--ink-muted); }
+.qa-dig button span { font-size: 12px; color: var(--ink-muted); }
+.qa-dig button span::before { content: "→ "; }
 .bubble .pos { color: #6fd08c; } .bubble .neg { color: #ff8a8a; }
 .qa-tbl { margin: 6px 0; }
 .qa-tbl table { font-size: 12.5px; color: var(--ink-text); }
@@ -357,3 +371,4 @@ label.ctl input { min-height: 40px; border-radius: 999px; border: 1px solid var(
 }
 #home-ask .ask-log, .ask.wide .ask-log { max-height: none; overflow: visible; }
 .nav-sub { display: inline-flex; gap: 12px; align-items: center; padding-left: 14px; border-left: 1px solid var(--border); }
+.qa-dig .qb-tag { align-self: flex-start; }
