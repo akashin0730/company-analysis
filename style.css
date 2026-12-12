@@ -381,3 +381,5 @@ label.ctl input { min-height: 40px; border-radius: 999px; border: 1px solid var(
 #home-ask .ask-log, .ask.wide .ask-log { max-height: none; overflow: visible; }
 .nav-sub { display: inline-flex; gap: 12px; align-items: center; padding-left: 14px; border-left: 1px solid var(--border); }
 .qa-dig .qb-tag { align-self: flex-start; }
+.map-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.map-ctl select { min-height: 44px; }
