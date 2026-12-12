@@ -37,7 +37,7 @@ import fetch as F  # noqa: E402
 U = F.DATA / "u"
 REL = U / "rel"
 log = F.log
-REL_V = 1
+REL_V = 2
 
 KINDS = [  # 見出しの言葉 → 種類（先に書いたものほど優先）
     (r"親会社", "parent"),
@@ -104,7 +104,7 @@ def norm_name(s: str) -> str:
     return s
 
 
-FOOT = re.compile(r"\s*([\(（]注[\)）]?\s*[\d０-９,、]*[\)）]?|※\s*[\d０-９,、]*|\*\d*|注\s*[\d０-９]+)\s*")
+FOOT = re.compile(r"\s*([\(（]注[\)）]?\s*[\d０-９,、]*[\)）]?|[※＊*]\s*[\d０-９,、]*|注\s*[\d０-９]+)\s*")
 PCT = re.compile(r"(被所有)?\s*[\(（]?\s*(\d{1,3}(?:\.\d+)?)\s*[\)）]?")
 
 
@@ -125,17 +125,18 @@ def parse_affiliates(block: str) -> list[dict]:
         if typ != "row":
             continue
         # 表の見出し行から列の位置を決める
-        if any("名称" in c for c in cells) and any(re.search(r"議決権|所有", c) for c in cells):
+        hc = [re.sub(r"\s", "", c) for c in cells]
+        if any("名称" in c for c in hc) and any(re.search(r"議決権|所有", c) for c in hc):
             cols = {
-                "name": next(i for i, c in enumerate(cells) if "名称" in c),
-                "vote": next((i for i, c in enumerate(cells) if re.search(r"議決権|所有", c)), None),
-                "biz": next((i for i, c in enumerate(cells) if re.search(r"事業の内容|主要な事業", c)), None),
+                "name": next(i for i, c in enumerate(hc) if "名称" in c),
+                "vote": next((i for i, c in enumerate(hc) if re.search(r"議決権|所有", c)), None),
+                "biz": next((i for i, c in enumerate(hc) if re.search(r"事業の内容|主要な事業|事業内容", c)), None),
             }
             continue
         if not cols or kind is None or len(cells) <= cols["name"]:
             continue
-        name = FOOT.sub("", cells[cols["name"]]).strip(" *※")
-        if not name or len(name) > 60 or re.search(r"^(その他|他)\s*\d*\s*社|名称|合計|計$", name):
+        name = re.sub(r"(\s*[*＊※][\d０-９]*)+$|\s+[\d０-９,、]+$", "", FOOT.sub(" ", cells[cols["name"]]).strip()).strip(" *※＊")
+        if not name or len(name) > 60 or re.search(r"^その他.*\d+\s*社|^他\s*\d+\s*社|名称|合計|計$|情報|^[\(（].*[\)）]$", name):
             continue
         vote_txt = cells[cols["vote"]] if cols["vote"] is not None and cols["vote"] < len(cells) else ""
         # 「(10.0) 100.0」のように括弧は間接所有分。括弧の外の数字を採る
@@ -157,13 +158,16 @@ CORP = re.compile(r"株式会社|㈱|\(株\)|（株）|有限会社|合同会社
 
 
 def shareholder_kind(name: str) -> str:
-    if TRUST.search(name):
+    name = unicodedata.normalize("NFKC", name)
+    if TRUST.search(name) or re.search(r"常任代理人|ステート ?ストリート|モルガン|ビーエヌワイ|バンク ?オブ ?ニューヨーク|ゴールドマン|ノーザン ?トラスト|シティバンク", name):
         return "trust"
     if re.search(r"自己株|従業員持株会|持株会|役員持株", name):
         return "other"
     if CORP.search(name):
         return "company"
-    if re.fullmatch(r"[぀-ヿ一-鿿\s　]{2,10}", name):
+    if re.search(r"共済会|基金|財団|学園|大学", name):
+        return "company"
+    if re.fullmatch(r"[぀-ヿ一-鿿]{2,8}", re.sub(r"\s", "", name)):
         return "person"
     return "other"
 
