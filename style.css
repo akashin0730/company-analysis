@@ -327,7 +327,7 @@ label.ctl input { min-height: 40px; border-radius: 999px; border: 1px solid var(
 .qa-cap { margin: 10px 0 4px !important; font-size: 12px; color: var(--ink-muted); display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .qa-leg .dot { margin: 0 2px 0 6px; }
 .qa-bars { margin: 4px 0 8px; }
-.qb { display: grid; grid-template-columns: minmax(0, 13em) 1fr 5.2em; align-items: center; gap: 8px; min-height: 26px; font-size: 13px; border-radius: 6px; }
+.qb { display: grid; grid-template-columns: minmax(0, 13em) 1fr var(--vw, 5.2em); align-items: center; gap: 8px; min-height: 26px; font-size: 13px; border-radius: 6px; }
 .qb:hover { background: var(--ink); }
 .qb.me { background: var(--ink); font-weight: 700; }
 .qb-n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -366,7 +366,7 @@ label.ctl input { min-height: 40px; border-radius: 999px; border: 1px solid var(
 .qa-next button { cursor: pointer; font: inherit; font-size: 13px; color: var(--ink-text); background: transparent; border: 1px solid var(--ink-line); border-radius: 999px; padding: 6px 12px; min-height: 36px; }
 .qa-next button:hover { background: var(--ink); }
 @media (max-width: 560px) {
-  .qb { grid-template-columns: minmax(0, 8.5em) 1fr 4.2em; font-size: 12px; gap: 6px; }
+  .qb { grid-template-columns: minmax(0, 8.5em) 1fr calc(var(--vw, 5.2em) * .85); font-size: 12px; gap: 6px; }
   .bubble.a.wide { padding: 10px; }
 }
 #home-ask .ask-log, .ask.wide .ask-log { max-height: none; overflow: visible; }
@@ -374,3 +374,6 @@ label.ctl input { min-height: 40px; border-radius: 999px; border: 1px solid var(
 .qa-dig .qb-tag { align-self: flex-start; }
 .map-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .map-ctl select { min-height: 44px; }
+
+/* 換算した金額に添える元の通貨の金額 */
+small.orig { display: block; font-size: 11px; color: var(--text-2); font-weight: 400; white-space: nowrap; }

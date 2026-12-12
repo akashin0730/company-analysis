@@ -24,12 +24,32 @@ const bigYen = v => { const oku = Math.round(v / 1e8); return oku >= 10000 ? `${
 const num = (v, d = 2) => v == null ? "—" : v.toLocaleString("ja-JP", { maximumFractionDigits: d });
 const ym = s => s ? s.slice(0, 7) : "—";
 const mkt = m => m === "jp" ? "日本" : "米国";
-const USDJPY = 150; // 円の大きさをそろえるためだけに使う目安
-// 規模をそろえるためだけの目安の為替（1単位あたりの円）。scripts/universe.py の FX_JPY と同じ値
-const FX = { JPY: 1, USD: USDJPY, EUR: 162, GBP: 190, CHF: 170, CAD: 108, AUD: 98, NZD: 89, TWD: 4.7, CNY: 21, HKD: 19, KRW: 0.108,
-  INR: 1.75, SGD: 112, BRL: 27, MXN: 8, ARS: 0.15, CLP: 0.16, COP: 0.037, PEN: 40, ZAR: 8.2, ILS: 40, SEK: 14, NOK: 14, DKK: 21.7,
-  PLN: 38, TRY: 3.8, IDR: 0.0093, PHP: 2.6, THB: 4.3, MYR: 34, RUB: 1.6 };
-const yenSize = c => c.revenue == null ? null : c.revenue * (FX[c.currency] ?? USDJPY);
+// 通貨をまたいで比べるときの円の目安（1通貨単位あたり）。本体は data/fx.json（起動時に読み込んで上書き）。表に無い通貨は換算しない
+const FX = { JPY: 1, USD: 150, EUR: 162, GBP: 190, CHF: 170, CAD: 108, AUD: 98, TWD: 4.7, CNY: 21, HKD: 19, KRW: 0.108, INR: 1.75, VND: 0.0058 };
+let FX_AS_OF = "目安", CUR_CTRY = {};
+const fxReady = getJSON("data/fx.json").then(d => { if (d?.jpy) { Object.assign(FX, d.jpy); FX_AS_OF = d.as_of || FX_AS_OF; CUR_CTRY = d.country_by_currency || {}; } });
+const toYen = (v, cur) => v == null || FX[cur || "USD"] == null ? null : v * FX[cur || "USD"];
+const yenSize = c => toYen(c.revenue, c.currency);
+// 比べるときにそろえる通貨: 日本の会社が混じれば円、米国上場の会社だけならドル
+const cmpCur = rows => rows.some(c => c.market === "jp" || c.currency === "JPY" || c.cur === "JPY") ? "JPY" : "USD";
+// v（cur 建て）を to 建てに直して書く。換算したものには「約」を付ける。換算できない通貨は元のまま
+const moneyIn = (v, cur, to) => { cur ||= "USD"; if (v == null) return "—"; if (cur === to) return moneyU(v, cur);
+  const y = toYen(v, cur); return y == null || !FX[to] ? moneyU(v, cur) : "約" + moneyU(y / FX[to], to); };
+// 表のセル用: 換算値＋小さく元の通貨
+const moneyCell = (v, cur, to) => { cur ||= "USD"; return v == null || cur === to || toYen(v, cur) == null ? moneyU(v, cur) : `${moneyIn(v, cur, to)}<small class="orig">${moneyU(v, cur)}</small>`; };
+const fxNote = (rows, to) => { const cs = [...new Set(rows.map(c => c.currency || c.cur || "USD"))].filter(c => c !== to);
+  return cs.length ? `${to === "JPY" ? "円" : "ドル"}以外の通貨（${cs.join("・")}）の会社は、${FX_AS_OF}の為替（1ドル${FX.USD}円${cs.filter(c => c !== "USD").slice(0, 3).map(c => `、1${c}=${FX[c] ?? "?"}円`).join("")}など）で${to === "JPY" ? "円" : "ドル"}に直して比べています。` : ""; };
+// 国の表示。米国上場の外国企業（20-F・40-F など）は「ベトナム・米国上場」のように本社の国を添える
+const CTRY_JA = { VN: "ベトナム", CN: "中国", HK: "香港", TW: "台湾", KR: "韓国", JP: "日本", IN: "インド", SG: "シンガポール", ID: "インドネシア",
+  PH: "フィリピン", TH: "タイ", MY: "マレーシア", KZ: "カザフスタン", AE: "アラブ首長国連邦", IL: "イスラエル", TR: "トルコ", GB: "英国", IE: "アイルランド",
+  NL: "オランダ", DE: "ドイツ", FR: "フランス", IT: "イタリア", ES: "スペイン", CH: "スイス", SE: "スウェーデン", DK: "デンマーク", NO: "ノルウェー",
+  FI: "フィンランド", BE: "ベルギー", LU: "ルクセンブルク", CA: "カナダ", MX: "メキシコ", BR: "ブラジル", AR: "アルゼンチン", CL: "チリ", CO: "コロンビア",
+  PE: "ペルー", AU: "豪州", NZ: "ニュージーランド", ZA: "南アフリカ", BM: "バミューダ", KY: "ケイマン諸島", GR: "ギリシャ", CY: "キプロス", MC: "モナコ",
+  UY: "ウルグアイ", PA: "パナマ", RU: "ロシア", JE: "ジャージー", GG: "ガーンジー", VG: "英領バージン諸島" };
+const country = c => { if (c.market === "jp") return null; const k = c.country || c.ctry;
+  if (k && k !== "US") return CTRY_JA[k] || CTRY_JA[String(k).toUpperCase()] || k;
+  const cur = c.currency || c.cur; return cur && cur !== "USD" ? CUR_CTRY[cur] || cur + "圏" : null; };
+const place = c => c.market === "jp" ? "日本" : country(c) ? `${country(c)}・米国上場` : "米国";
 const margin = c => c.pretax_margin ?? c.op_margin;
 const median = a => { const s = a.filter(x => x != null).sort((x, y) => x - y); const n = s.length; return !n ? null : n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 
@@ -315,9 +335,9 @@ async function drawMap() {
   const c = cos.find(x => x.id === homeState.sel);
   $("#map-card").innerHTML = c ? `
     <div class="map-card">
-      <div><span class="muted small">${mkt(c.market)}・${esc(sn)}</span><b class="nm">${esc(c.name)}</b>
+      <div><span class="muted small">${place(c)}・${esc(sn)}</span><b class="nm">${esc(c.name)}</b>
         ${DIGEST[c.id]?.one_liner ? `<span class="small">${esc(DIGEST[c.id].one_liner)}</span>` : ""}</div>
-      <dl><div><dt>売上</dt><dd>${moneyU(c.revenue, c.currency)}</dd></div><div><dt>売上の伸び（3年平均）</dt><dd>${signPct(c.rev_cagr3)}</dd></div>
+      <dl><div><dt>売上</dt><dd>${moneyCell(c.revenue, c.currency, ["JPY", "USD"].includes(c.currency || "USD") ? c.currency || "USD" : "JPY")}</dd></div><div><dt>売上の伸び（3年平均）</dt><dd>${signPct(c.rev_cagr3)}</dd></div>
         <div><dt>${c.pretax_margin != null ? "税引前利益率" : "営業利益率"}</dt><dd>${pct(margin(c))}</dd></div><div><dt>ROE</dt><dd>${pct(c.roe)}</dd></div></dl>
       <a class="btn-soft" href="#co=${c.id}">この会社を掘る →</a>
     </div>` : "";
@@ -353,7 +373,7 @@ async function renderCompany(id) {
     uS = await getJSON(`data/u/sector/${v.sector}.json`); const all = uS?.companies || [];
     c = all.find(x => x.id === id) || {};
     // 同じ業種・同じ国で、売上の規模が近い会社
-    const same = all.filter(x => x.market === v.market && x.revenue != null).sort((a, b) => b.revenue - a.revenue);
+    const same = all.filter(x => x.market === v.market && yenSize(x) != null).sort((a, b) => yenSize(b) - yenSize(a));
     const i = Math.max(0, same.findIndex(x => x.id === id));
     peerRows = same.slice(Math.max(0, i - 7), i + 8);
   }
@@ -367,7 +387,7 @@ async function renderCompany(id) {
         sustainability: "サステナビリティ", rnd: "研究開発活動" };
   const srcLabel = k => !k ? "" : k === "numbers" ? "決算数値" : `${txt?.desc ? (v.market === "jp" ? "有価証券報告書" : "10-K") + "「" : "「"}${SECT[k] || k}」`;
   const tags = ins?.tags?.length ? ins.tags : [
-    c.revenue != null && `売上 ${moneyU(c.revenue, c.currency)}`, c.rev_cagr3 != null && `売上の伸び 年${signPct(c.rev_cagr3)}`,
+    c.revenue != null && `売上 ${moneyU(c.revenue, c.currency)}${!["JPY", "USD"].includes(c.currency || "USD") && toYen(c.revenue, c.currency) != null ? `（${moneyIn(c.revenue, c.currency, "JPY")}）` : ""}`, c.rev_cagr3 != null && `売上の伸び 年${signPct(c.rev_cagr3)}`,
     c.roe != null && `ROE ${pct(c.roe)}`].filter(Boolean);
   if (val?.per != null) tags.push(`PER ${val.per.toFixed(1)}倍`);
   if (val?.cap != null) tags.push(`時価総額 ${capTxt(val.cap, val.cur)}`);
@@ -380,13 +400,13 @@ async function renderCompany(id) {
   coState.id = id;
 
   $("#app").innerHTML = `
-    <nav class="crumb"><a href="#">← 入口</a><span>/ ${mkt(v.market)} / <a href="#${uni ? "sec" : "ind"}=${v.sector}">${esc(v.sector_name)}</a> /</span><span>${esc(v.name)}</span></nav>
+    <nav class="crumb"><a href="#">← 入口</a><span>/ ${place(v)} / <a href="#${uni ? "sec" : "ind"}=${v.sector}">${esc(v.sector_name)}</a> /</span><span>${esc(v.name)}</span></nav>
     <section class="co-hero">
       <div class="co-main">
-        <div class="co-meta"><span class="badge ${v.market}">${mkt(v.market)} ${esc(v.code)}</span>
+        <div class="co-meta"><span class="badge ${v.market}">${place(v)} ${esc(v.code)}</span>
           <span class="muted small">${esc(txt?.desc || v.segment || "")}${v.accounting ? `・${esc(v.accounting)}` : ""}</span></div>
         <h1>${esc(v.name)}</h1>
-        <p class="lead">${esc(ins?.one_liner || auto?.lead || `${mkt(v.market)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}。`)}</p>
+        <p class="lead">${esc(ins?.one_liner || auto?.lead || `${place(v)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}${c.currency && !["JPY", "USD"].includes(c.currency) && toYen(c.revenue, c.currency) != null ? `（${moneyIn(c.revenue, c.currency, "JPY")}）` : ""}。`)}</p>
         <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
       </div>
       <div class="kpis">${kpi.map(([l, x]) => `<div><span>${esc(l)}</span><b>${x}</b></div>`).join("")}</div>
@@ -573,7 +593,7 @@ const capTxt = (x, cur) => moneyU(x, cur);
 
 function autoCard(v, c, S, U, ex, P) {
   const m = v.market, rows = (S?.companies || []).filter(x => x.market === m);
-  const ranked = rows.filter(x => x.revenue != null).sort((a, b) => yenSize(b) - yenSize(a));
+  const ranked = rows.filter(x => yenSize(x) != null).sort((a, b) => yenSize(b) - yenSize(a));
   const rank = ranked.findIndex(x => x.id === v.id) + 1;
   const st = U?.stats?.[v.sector]?.[m] || {};
   const facts = [], points = [];
@@ -786,7 +806,7 @@ async function renderSector(sec) {
       <p class="note">見やすさのため、伸び −30〜+50%、利益率 −30〜+50% の外にある会社は端に寄せています。</p>
     </section>
     <section class="ranks">
-      <div class="panel"><h2 class="h-sm">売上が大きい</h2><ol class="rank">${big.slice(0, 8).map(c => li(c, moneyU(c.revenue, c.currency))).join("")}</ol></div>
+      <div class="panel"><h2 class="h-sm">売上が大きい</h2><ol class="rank">${big.slice(0, 8).map(c => li(c, moneyIn(c.revenue, c.currency, "JPY"))).join("")}</ol></div>
       <div class="panel"><h2 class="h-sm">稼ぐ力が強い</h2><ol class="rank">${top(c => c.margin).map(c => li(c, pct(c.margin))).join("")}</ol></div>
       <div class="panel"><h2 class="h-sm">売上の伸びが大きい</h2><ol class="rank">${top(c => c.rev_cagr3).map(c => li(c, signPct(c.rev_cagr3))).join("")}</ol></div>
       ${rows.some(c => c.avg_salary) ? `<div class="panel"><h2 class="h-sm">平均年収が高い（日本・単体）</h2><ol class="rank">${rows.filter(c => c.avg_salary).sort((a, b) => b.avg_salary - a.avg_salary).slice(0, 8).map(c => li(c, Math.round(c.avg_salary / 1e4).toLocaleString("ja-JP") + "万円")).join("")}</ol></div>` : ""}
@@ -798,6 +818,7 @@ async function renderSector(sec) {
         <div class="controls">${segHtml("umk", [["all", "日米"], ["jp", "日本"], ["us", "米国"]], uniState.market)}
           <label class="ctl"><span class="sr">会社名で絞る</span><input id="uq" placeholder="会社名で絞る" value="${esc(uniState.q)}"></label></div></div>
       <table id="utbl"></table><div id="umore"></div>
+      <p class="note">${fxNote(rows, "JPY")}</p>
     </section>`;
 
   if (window.Chart) {
@@ -824,7 +845,7 @@ async function renderSector(sec) {
         return (typeof x === "string" ? x.localeCompare(y, "ja") : x - y) * dir; });
     $("#utbl").innerHTML = `<thead><tr>${COLS.map(([k, l]) => `<th class="sortable${k === "name" ? " l" : ""}" data-k="${k}">${l}${k === key ? (dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
       <tbody>${list.slice(0, uniState.shown).map(c => `<tr class="link" data-id="${c.id}"><td><i class="dot ${c.market}"></i>${esc(c.name)}<span class="tag">${esc(c.code)}</span></td>
-        <td>${moneyU(c.revenue, c.currency)}</td><td class="${cls(c.rev_cagr3)}">${signPct(c.rev_cagr3)}</td><td>${pct(c.margin)}</td><td>${pct(c.roe)}</td><td>${pct(c.equity_ratio)}</td><td>${c.avg_salary ? Math.round(c.avg_salary / 1e4).toLocaleString("ja-JP") + "万円" : "—"}</td></tr>`).join("")}</tbody>`;
+        <td>${moneyCell(c.revenue, c.currency, "JPY")}</td><td class="${cls(c.rev_cagr3)}">${signPct(c.rev_cagr3)}</td><td>${pct(c.margin)}</td><td>${pct(c.roe)}</td><td>${pct(c.equity_ratio)}</td><td>${c.avg_salary ? Math.round(c.avg_salary / 1e4).toLocaleString("ja-JP") + "万円" : "—"}</td></tr>`).join("")}</tbody>`;
     $("#umore").innerHTML = list.length > uniState.shown ? `<button type="button" class="btn-soft" id="umore-b">あと${Math.min(100, list.length - uniState.shown)}社を表示（全${list.length}社）</button>` : "";
     $("#umore-b") && ($("#umore-b").onclick = () => { uniState.shown += 100; drawTable(); });
     $$("#utbl th").forEach(th => th.onclick = () => { const k = th.dataset.k;
@@ -875,7 +896,7 @@ function renderList() {
     </section>
     <section class="panel tbl-wrap">
       <h2>一覧</h2>
-      <p class="note">売上は日本が億円、米国が百万USD。見出しで並べ替え、行を押すと会社のページへ。</p>
+      <p class="note">売上は円にそろえて表示しています（米国の会社は1ドル${FX.USD}円の目安で換算し、元の金額を小さく添えています）。見出しで並べ替え、行を押すと会社のページへ。</p>
       <table id="list"></table>
     </section>`;
   $$("[data-market]").forEach(b => b.onclick = () => { state.market = b.dataset.market; store.set("market", state.market); renderList(); });
@@ -917,7 +938,7 @@ const COLS = [["name", "会社", "l"], ["sector", "業種", "l"], ["fy_end", "�
 function renderTable() {
   const [key, dir] = state.sort;
   const rows = filtered().slice().sort((a, b) => {
-    const x = a[key], y = b[key];
+    const x = key === "revenue" ? yenSize(a) : a[key], y = key === "revenue" ? yenSize(b) : b[key];
     if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
     return (typeof x === "string" ? x.localeCompare(y, "ja") : x - y) * dir;
   });
@@ -926,7 +947,7 @@ function renderTable() {
     `<th class="sortable ${c}" data-k="${k}" ${k === key ? `aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}>${esc(l)}${k === key ? (dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
     <tbody>${rows.map(r => `<tr class="link" data-id="${r.id}">
       <td>${esc(r.name)}<span class="tag">${esc(r.code)}</span></td><td class="l">${esc(INDEX.sectors[r.sector])}</td><td>${ym(r.fy_end)}</td>
-      <td>${moneyU(r.revenue, r.currency)}</td><td class="${cls(r.rev_growth)}">${signPct(r.rev_growth)}</td><td class="${cls(r.rev_cagr3)}">${signPct(r.rev_cagr3)}</td>
+      <td>${moneyCell(r.revenue, r.currency, "JPY")}</td><td class="${cls(r.rev_growth)}">${signPct(r.rev_growth)}</td><td class="${cls(r.rev_cagr3)}">${signPct(r.rev_cagr3)}</td>
       <td>${pct(r.op_margin)}</td><td>${pct(r.pretax_margin)}</td><td>${pct(r.net_margin)}</td><td>${pct(r.roe)}</td><td>${pct(r.equity_ratio)}</td>
       <td class="${cls(r.latest_interim_yoy)}">${signPct(r.latest_interim_yoy)}${r.latest_interim_end ? `<span class="muted small"> (${ym(r.latest_interim_end)}, ${r.latest_interim_months}か月)</span>` : ""}</td>
     </tr>`).join("")}</tbody>`;
@@ -1001,7 +1022,7 @@ async function renderRel(q) {
   const count = (k, v) => rows.filter(c => has(c, [k, v])).length;
   const title = conds.length ? conds.map(([k, v]) => (k === "main" ? "主力が" : "") + O.label(k, v)).join(" × ") : "日米の上場企業のつながり";
   document.title = `${title} | サクッと企業分析`;
-  const yen = c => c.rev == null ? null : c.rev * (FX[c.cur] ?? USDJPY);
+  const yen = c => toYen(c.rev, c.cur);
   const list = mk => rows.filter(c => c.mk === mk).sort((a, b) => (yen(b) ?? -1) - (yen(a) ?? -1));
   const secCol = !key.some(x => x.startsWith("sec:")), subCol = key.includes("sec:2050") && !key.some(x => x.startsWith("sub:"));
   const table = mk => {
@@ -1009,7 +1030,7 @@ async function renderRel(q) {
     return `<div class="panel"><h2 class="h-sm">${mkt(mk)} ${all.length.toLocaleString()}社</h2>${r.length ? `<div class="tbl-wrap"><table>
     <thead><tr><th class="l">会社</th>${secCol ? '<th class="l">業種</th>' : subCol ? '<th class="l">細分類</th>' : ""}<th>売上</th><th>${mk === "us" ? "税引前利益率" : "利益率"}</th><th>ROE</th></tr></thead><tbody>
     ${r.map(c => `<tr class="link" data-id="${c.id}"><td class="l"><a href="#co=${c.id}">${esc(short(c.name))}</a></td>${secCol ? `<td class="l">${esc(O.sectors[c.s])}</td>` : subCol ? `<td class="l">${esc(O.subs[c.sub] || "")}</td>` : ""}
-      <td>${moneyU(c.rev, c.cur)}</td><td>${pct(c.m)}</td><td>${pct(c.roe)}</td></tr>`).join("")}</tbody></table></div>
+      <td>${moneyCell(c.rev, c.cur, mk === "jp" ? "JPY" : "USD")}</td><td>${pct(c.m)}</td><td>${pct(c.roe)}</td></tr>`).join("")}</tbody></table></div>
     ${all.length > r.length ? `<p class="note">売上の大きい順に ${r.length}社を表示（ほか ${(all.length - r.length).toLocaleString()}社）。条件を足すと絞り込めます。</p>` : ""}` : '<p class="muted">該当なし</p>'}</div>`;
   };
   const SRC = { sec: O.sectors, sub: O.subs, main: O.business_types, biz: O.business_types, theme: O.themes };
@@ -1048,7 +1069,7 @@ function route() {
 }
 
 (async () => {
-  INDEX = await getJSON("data/index.json");
+  [INDEX] = await Promise.all([getJSON("data/index.json"), fxReady]);
   if (!INDEX) { $("#app").innerHTML = '<p>データがまだありません。GitHub Actions の「決算データの更新」を実行してください。</p>'; return; }
   DIGEST = (await getJSON("data/insight/digest.json")) || {};
   $("#updated").textContent = `データ更新 ${INDEX.updated.slice(0, 10)}`;
