@@ -18,7 +18,11 @@ from __future__ import annotations
 import json
 import math
 import re
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from relations import norm_name  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -38,6 +42,7 @@ CLASSES = {
     "FiscalPeriod": ("決算期", "通期・半期・四半期。終了日で識別する。"),
     "Document": ("書類", "有価証券報告書・10-K など、数字や文章の出典。"),
     "Observation": ("観測値", "ある会社・ある決算期・ある指標の値と、その出典。"),
+    "Shareholding": ("持ち株", "大株主がある会社の株を何%持っているか（有報の『大株主の状況』）。"),
 }
 RELATIONS = {
     "inIndustry": ("属する", "Company", "Industry"),
@@ -52,6 +57,11 @@ RELATIONS = {
     "metric": ("指標は", "Observation", "Metric"),
     "period": ("決算期は", "Observation", "FiscalPeriod"),
     "source": ("出典は", "Observation", "Document"),
+    "parentCompany": ("親会社は", "Company", "Company"),
+    "subsidiary": ("子会社は", "Company", "Company"),
+    "associate": ("関連会社は", "Company", "Company"),
+    "holder": ("株主は", "Shareholding", "Company"),
+    "issuer": ("株を出した会社は", "Shareholding", "Company"),
 }
 
 # 指標: key, 名前, 単位, 分類, 説明
@@ -327,6 +337,7 @@ def main() -> None:
             "細分類: 建設業だけ。重点38社のハウスメーカー・プラントは手で決めた分類、米国は SIC、日本は事業の内容の言葉から自動で推定。",
             "事業セグメント: 年次報告書の XBRL（日本は有報、米国は 10-K）からセグメントごとの売上（内部取引を含む）と利益を自動で取り出す。取れない会社（単一セグメントなど）は特徴カードの手書き。売上が最大のセグメントの種類を『主力』とする（決まらないときは業種から推定）。",
             "事業の種類とテーマ: 年次報告書の『事業の内容』と DX に触れた文に、決まった言葉が何回出てくるかで判定（一般的な言葉の種類は2回以上、ほかは1回以上）。根拠の文を残す。業種から当然営む事業（銀行なら預金・貸出など）は『業種から』として足す。",
+            "親子会社・大株主: 日本は有報の『関係会社の状況』の表（親会社・子会社・関連会社・その他の関係会社、議決権の割合）と『大株主の状況』（上位10位）、米国は 10-K の Exhibit 21（子会社の名前だけ）。上場会社どうしは名前を突き合わせてつなぐ（法人の種類・全角半角・空白をそろえて完全一致）。信託銀行などの名義（信託口・常任代理人）は『信託・名義』として分ける。",
             "似ている会社: 同じ業種の中で、売上規模（対数）・税引前利益率・ROE・自己資本比率・売上の伸び・細分類・事業の種類の重なりの近さ。",
         ],
     }
@@ -427,6 +438,7 @@ def main() -> None:
         nodes.append(node)
 
     similar(nodes)
+    lk = build_links(nodes)
     for n in nodes:
         for k in ("_v", "_b"):
             n.pop(k, None)
@@ -442,6 +454,13 @@ def main() -> None:
             d["sub"] = n["sub"]
         if n["segments"]:
             d["seg"] = len(n["segments"])
+        L = n.get("links") or {}
+        par = [x["id"] for x in L.get("up", []) if x.get("id") and x["rel"] == "parent"]
+        if par:
+            d["par"] = par
+        kids = [x["id"] for x in L.get("down", []) if x.get("id") and x["rel"] == "subsidiary"]
+        if kids:
+            d["kids"] = kids
         return {k: v for k, v in d.items() if v not in (None, [], {})}
 
     # 逆引き: 事業の種類・テーマ・細分類・業種 → 会社
@@ -489,6 +508,81 @@ def main() -> None:
     print("主力: " + ", ".join(f"{BIZ[k][0]} {len(v)}" for k, v in sorted(rev["main"].items(), key=lambda x: -len(x[1]))))
     print("テーマ: " + ", ".join(f"{THEMES[k][0]} {len(v)}" for k, v in sorted(rev["themes"].items(), key=lambda x: -len(x[1]))))
     print(f"セグメントあり {sum(bool(n['segments']) for n in nodes)}社")
+    print(f"関係会社・大株主: 読めた {sum('src' in n['links'] for n in nodes)}社、上場会社どうしのつながり {lk['edges']}本、"
+          f"上場の親会社がある {sum(any(x['rel'] == 'parent' and 'id' in x for x in n['links']['up']) for n in nodes)}社")
+
+
+KIND_JA = {"parent": "親会社", "other_related": "その他の関係会社", "subsidiary": "子会社", "associate": "関連会社"}
+
+
+def build_links(nodes: list[dict]) -> dict:
+    """data/u/rel の関係会社・大株主を、上場会社どうしで突き合わせてつなぐ。
+
+    各会社に links = {"up": 親会社・大株主側, "down": 子会社・関連会社・出資先, "holders": 大株主10位まで,
+    "n_sub", "n_assoc", "src"} を付ける。上場していない相手は名前だけ（子会社は先頭60社まで）。"""
+    by_name: dict[str, str | None] = {}
+    for n in nodes:
+        for nm in {n["name"], n.get("name_en") or "", n.get("name_ja") or ""}:
+            k = norm_name(nm)
+            if len(k) >= 2:
+                by_name[k] = None if k in by_name and by_name[k] != n["id"] else n["id"]
+    byid = {n["id"]: n for n in nodes}
+    for n in nodes:
+        n["links"] = {"up": [], "down": [], "holders": [], "n_sub": 0, "n_assoc": 0}
+
+    def find(name: str, me: str) -> str | None:
+        cid = by_name.get(norm_name(re.sub(r"[\(（].*?[\)）]", "", name)))
+        return cid if cid and cid != me else None
+
+    def add(lst: list, item: dict) -> None:
+        key = item.get("id") or item["name"]
+        for x in lst:
+            if (x.get("id") or x["name"]) == key and x["rel"] == item["rel"]:
+                return
+        lst.append(item)
+
+    n_edges = 0
+    for n in nodes:
+        r = load(DATA / "u" / "rel" / f"{n['id']}.json")
+        if not r:
+            continue
+        L = n["links"]
+        L["src"] = {"url": r.get("url"), "filed": r.get("filed"), "exhibit": r.get("exhibit")}
+        subs = 0
+        for a in r.get("affiliates", []):
+            cid = find(a["name"], n["id"])
+            item = {"rel": a["kind"], "name": a["name"], "vote": a.get("vote"), "business": a.get("business") or None}
+            if cid:
+                item["id"] = cid
+                n_edges += 1
+            item = {k: v for k, v in item.items() if v is not None}
+            if a["kind"] in ("parent", "other_related"):
+                add(L["up"], item)
+                if cid:  # 相手側にも「子会社・関連会社」として
+                    add(byid[cid]["links"]["down"], {"rel": "subsidiary" if a["kind"] == "parent" else "associate", "id": n["id"], "name": n["name"],
+                                                     "vote": a.get("vote"), "from": "other"})
+            else:
+                if a["kind"] == "subsidiary":
+                    L["n_sub"] += 1
+                else:
+                    L["n_assoc"] += 1
+                if cid or subs < 60:
+                    add(L["down"], item)
+                    subs += 0 if cid else 1
+                if cid:
+                    add(byid[cid]["links"]["up"], {"rel": "parent" if a["kind"] == "subsidiary" else "other_related", "id": n["id"], "name": n["name"],
+                                                   "vote": a.get("vote"), "from": "other"})
+        for h in r.get("shareholders", []):
+            cid = find(h["name"], n["id"]) if h.get("kind") in ("company", "other") else None
+            item = {"rank": h["rank"], "name": h["name"], "ratio": h.get("ratio"), "kind": h.get("kind")}
+            if cid:
+                item["id"] = cid
+                n_edges += 1
+                add(byid[cid]["links"]["down"], {"rel": "holding", "id": n["id"], "name": n["name"], "ratio": h.get("ratio"), "from": "other"})
+            L["holders"].append({k: v for k, v in item.items() if v is not None})
+    for n in nodes:  # 上場会社を先に、割合の大きい順
+        n["links"]["down"].sort(key=lambda x: ("id" not in x, x["rel"] == "holding", -(x.get("vote") or (x.get("ratio") or 0) * 100)))
+    return {"edges": n_edges}
 
 
 def jsonld(schema: dict, nodes: list[dict]) -> dict:
@@ -505,6 +599,18 @@ def jsonld(schema: dict, nodes: list[dict]) -> dict:
             co["onto:hasSegment"] = [{"@id": f"co:{n['id']}/seg/{i}", "@type": "onto:Segment", "rdfs:label": s["name"],
                                       "onto:sales": s["sales"], "onto:profit": s["profit"], "onto:unit": s["unit"], "onto:share": s.get("share"),
                                       "onto:segmentType": [{"@id": f"biz:{t}"} for t in s["types"]]} for i, s in enumerate(n["segments"])]
+        L = n.get("links") or {}
+        for x in L.get("up", []):
+            if x.get("id") and x["rel"] == "parent":
+                co.setdefault("onto:parentCompany", []).append({"@id": f"co:{x['id']}"})
+        for x in L.get("down", []):
+            if x["rel"] in ("subsidiary", "associate"):
+                key = "onto:subsidiary" if x["rel"] == "subsidiary" else "onto:associate"
+                co.setdefault(key, []).append({"@id": f"co:{x['id']}"} if x.get("id") else {"@type": "onto:Company", "rdfs:label": x["name"], "onto:votingRights": x.get("vote")})
+        for h in L.get("holders", []):
+            holder = {"@id": f"co:{h['id']}"} if h.get("id") else {"rdfs:label": h["name"], "onto:holderKind": h.get("kind")}
+            g.append({"@id": f"co:{n['id']}/holder/{h['rank']}", "@type": "onto:Shareholding", "onto:issuer": {"@id": f"co:{n['id']}"},
+                      "onto:holder": holder, "onto:rank": h["rank"], "onto:ratio": h.get("ratio")})
         g.append(co)
         doc = None
         if n["doc"].get("url"):

@@ -947,11 +947,11 @@ async function loadOnto() {
   // 1社1行の要約: id, name, mk(国), s(業種), sub(建設業の細分類), b(営む事業), mb(主力), t({テーマ: 言及回数}), rev, cur, m(利益率), roe
   d.companies.forEach(c => { c.market = c.mk; c.sector = c.s; c.business = c.b || []; c.main_business = c.mb || []; c.t ||= {}; });
   d.byId = Object.fromEntries(d.companies.map(c => [c.id, c]));
-  d.label = (kind, k) => kind === "sub" ? d.subs[k] : kind === "sec" ? d.sectors[k] : kind === "biz" || kind === "main" ? d.business_types[k] : d.themes[k];
+  d.label = (kind, k) => kind === "grp" ? (d.byId[k] ? `${d.byId[k].name}グループ` : null) : kind === "sub" ? d.subs[k] : kind === "sec" ? d.sectors[k] : kind === "biz" || kind === "main" ? d.business_types[k] : d.themes[k];
   return ONTO = d;
 }
 const ontoDetail = id => getJSON(`data/onto/co/${id}.json`);
-const REL_KIND = { sec: "業種", sub: "建設業の細分類", main: "主力事業", biz: "営んでいる事業", theme: "取り組みテーマ" };
+const REL_KIND = { sec: "業種", sub: "建設業の細分類", main: "主力事業", biz: "営んでいる事業", theme: "取り組みテーマ", grp: "グループ" };
 const relLink = (O, kind, k, n) => `<a class="chip" href="#rel=${kind}:${k}">${esc(O.label(kind, k))}${n != null ? ` <span class="muted">${n}</span>` : ""}</a>`;
 
 function relTab(O, n) {
@@ -970,6 +970,7 @@ function relTab(O, n) {
         <td>${s.sales && s.profit != null ? pct(s.profit / s.sales) : "—"}</td><td class="l">${s.types.map(k => relLink(O, "biz", k)).join(" ") || "—"}</td></tr>`).join("")}</tbody></table></div>
       <p class="note">${n.segment_src?.by === "xbrl" ? `<a href="${esc(n.segment_src.url)}" target="_blank" rel="noopener">年次報告書</a>の XBRL から自動で取り出した数字です（売上はセグメント間の取引を含みます）。` : "特徴カードの手書きの数字です。"}</p>`
       : '<h3>事業セグメント</h3><p class="muted">セグメントごとの数字は開示されていません（事業が1つの会社など）。</p>'}
+    ${groupHtml(O, n)}
     <h3>取り組みテーマ</h3>${n.themes.length ? `<ul class="points">${n.themes.map(t => `<li><b>${relLink(O, "theme", t.id)}</b><span>${esc(t.quote || "")}</span><em>${t.by === "card" ? "特徴カードと原文から" : "原文から"}・言及 ${t.n} 回</em></li>`).join("")}</ul>`
       : '<p class="muted">年次報告書の抜き出しの中に、決まったテーマの言葉は見つかりませんでした。</p>'}
     <h3>似ている会社</h3>
@@ -980,6 +981,29 @@ function relTab(O, n) {
     <p class="note">事業の種類とテーマは、決まった言葉が原文に出てくるかで判定しています。言葉が出てくるだけで、主力とは限りません。根拠の文を確かめてください。</p>`;
 }
 
+// 親会社・大株主・子会社（有報の「関係会社の状況」「大株主の状況」、米国は 10-K の子会社一覧）
+function groupHtml(O, n) {
+  const L = n.links;
+  if (!L || !L.src) return "";
+  const RJ = { parent: "親会社", other_related: "その他の関係会社", subsidiary: "子会社", associate: "関連会社", holding: "大株主として出資" };
+  const KJ = { trust: "信託・名義", company: "会社・団体", person: "個人", other: "その他" };
+  const nm = x => x.id ? `<a class="chip" href="#co=${x.id}"><i class="dot ${O.byId[x.id]?.mk || ""}"></i>${esc(short(O.byId[x.id]?.name || x.name))}</a>` : esc(x.name);
+  const vote = x => x.vote != null ? `議決権 ${x.vote}%` : x.ratio != null ? `持ち株 ${pct(x.ratio)}` : "";
+  const up = L.up || [], listedDown = (L.down || []).filter(x => x.id && x.rel !== "holding"), holding = (L.down || []).filter(x => x.rel === "holding");
+  const other = (L.down || []).filter(x => !x.id);
+  const grp = up.find(x => x.id && x.rel === "parent")?.id || (listedDown.some(x => x.rel === "subsidiary") ? n.id : null);
+  return `<h3>グループと株主</h3>
+    ${up.length ? `<p class="chips"><span class="muted small">親会社・関係の深い会社</span>${up.map(x => `${nm(x)} <span class="muted small">${RJ[x.rel]}・${vote(x)}</span>`).join(" ")}</p>` : ""}
+    ${listedDown.length ? `<p class="chips"><span class="muted small">上場している子会社・関連会社</span>${listedDown.map(x => `${nm(x)} <span class="muted small">${RJ[x.rel]}${x.vote != null ? `・${x.vote}%` : ""}</span>`).join(" ")}</p>` : ""}
+    ${holding.length ? `<p class="chips"><span class="muted small">大株主になっている上場会社</span>${holding.map(x => `${nm(x)} <span class="muted small">${pct(x.ratio)}</span>`).join(" ")}</p>` : ""}
+    ${grp ? `<p><a class="small" href="#rel=grp:${grp}">${esc(O.byId[grp]?.name || "")}グループの上場会社を並べる →</a></p>` : ""}
+    ${L.holders?.length ? `<div class="tbl-wrap"><table><thead><tr><th>順位</th><th class="l">大株主</th><th>持ち株の割合</th><th class="l">種類</th></tr></thead><tbody>
+      ${L.holders.map(h => `<tr><td>${h.rank}</td><td class="l">${h.id ? nm(h) : esc(h.name)}</td><td>${h.ratio != null ? pct(h.ratio) : "—"}</td><td class="l">${KJ[h.kind] || ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${L.n_sub || L.n_assoc ? `<details><summary>${n.market === "jp" ? `有報に載っている子会社 ${L.n_sub}社・関連会社 ${L.n_assoc}社` : `10-K に載っている子会社 ${L.n_sub}社`}（主な会社の名前）</summary>
+      <p class="small">${other.slice(0, 60).map(x => `${esc(x.name)}${x.vote != null ? `（${x.vote}%）` : ""}`).join("、")}</p></details>` : ""}
+    <p class="note">${n.market === "jp" ? "有報の「関係会社の状況」「大株主の状況」から" : "10-K の Exhibit 21（子会社の一覧）から"}自動で取り出し、上場会社どうしは名前を突き合わせてつないでいます。<a href="${esc(L.src.exhibit || L.src.url)}" target="_blank" rel="noopener">原文</a>（提出 ${esc(L.src.filed || "")}）${n.market === "jp" ? "。信託銀行などの「信託口」は投資家の名義で、その会社自身の持ち株ではありません。" : "。米国は大株主の一覧がありません。"}</p>`;
+}
+
 // #rel=biz:housing+sec:2050 のように、つながりを掛け合わせて会社を探す（日米の全業種）
 const REL_MAX = 60; // 国ごとに表に出す社数（売上の大きい順）
 async function renderRel(q) {
@@ -988,7 +1012,7 @@ async function renderRel(q) {
   const O = await loadOnto();
   if (!O) { $("#app").innerHTML = '<p>つながりのデータはまだありません。 <a href="#">入口へ戻る</a></p>'; return; }
   const conds = decodeURIComponent(q || "").split("+").map(x => x.split(":")).filter(([k, v]) => REL_KIND[k] && O.label(k, v));
-  const has = (c, [k, v]) => k === "sec" ? c.s === v : k === "sub" ? c.sub === v : k === "biz" ? c.business.includes(v) : k === "main" ? c.main_business.includes(v) : v in c.t;
+  const has = (c, [k, v]) => k === "grp" ? c.id === v || (c.par || []).includes(v) || (O.byId[v]?.kids || []).includes(c.id) : k === "sec" ? c.s === v : k === "sub" ? c.sub === v : k === "biz" ? c.business.includes(v) : k === "main" ? c.main_business.includes(v) : v in c.t;
   const rows = O.companies.filter(c => conds.every(x => has(c, x)));
   const key = conds.map(x => x.join(":"));
   // 業種・細分類は1つだけ（選び直すと入れ替わる）。細分類は建設業のもの
