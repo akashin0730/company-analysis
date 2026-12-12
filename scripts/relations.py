@@ -161,6 +161,8 @@ def shareholder_kind(name: str) -> str:
     name = unicodedata.normalize("NFKC", name)
     if TRUST.search(name) or re.search(r"常任代理人|ステート ?ストリート|モルガン|ビーエヌワイ|バンク ?オブ ?ニューヨーク|ゴールドマン|ノーザン ?トラスト|シティバンク", name):
         return "trust"
+    if re.search(r"(証券|證券)(株式会社|㈱|\(株\))?$|^(株式会社|㈱)?\S*(証券|證券)(株式会社|㈱)?$", name):
+        return "trust"  # 証券会社の名義（顧客の口座分）
     if re.search(r"自己株|従業員持株会|持株会|役員持株", name):
         return "other"
     if CORP.search(name):

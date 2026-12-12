@@ -991,14 +991,14 @@ function groupHtml(O, n) {
   const vote = x => x.vote != null ? `議決権 ${x.vote}%` : x.ratio != null ? `持ち株 ${pct(x.ratio)}` : "";
   const up = L.up || [], listedDown = (L.down || []).filter(x => x.id && x.rel !== "holding"), holding = (L.down || []).filter(x => x.rel === "holding");
   const other = (L.down || []).filter(x => !x.id);
-  const grp = up.find(x => x.id && x.rel === "parent")?.id || (listedDown.some(x => x.rel === "subsidiary") ? n.id : null);
+  const grp = up.find(x => x.id && x.rel === "parent")?.id || (listedDown.length ? n.id : null);
   return `<h3>グループと株主</h3>
     ${up.length ? `<p class="chips"><span class="muted small">親会社・関係の深い会社</span>${up.map(x => `${nm(x)} <span class="muted small">${RJ[x.rel]}・${vote(x)}</span>`).join(" ")}</p>` : ""}
     ${listedDown.length ? `<p class="chips"><span class="muted small">上場している子会社・関連会社</span>${listedDown.map(x => `${nm(x)} <span class="muted small">${RJ[x.rel]}${x.vote != null ? `・${x.vote}%` : ""}</span>`).join(" ")}</p>` : ""}
     ${holding.length ? `<p class="chips"><span class="muted small">大株主になっている上場会社</span>${holding.map(x => `${nm(x)} <span class="muted small">${pct(x.ratio)}</span>`).join(" ")}</p>` : ""}
     ${grp ? `<p><a class="small" href="#rel=grp:${grp}">${esc(O.byId[grp]?.name || "")}グループの上場会社を並べる →</a></p>` : ""}
     ${L.holders?.length ? `<div class="tbl-wrap"><table><thead><tr><th>順位</th><th class="l">大株主</th><th>持ち株の割合</th><th class="l">種類</th></tr></thead><tbody>
-      ${L.holders.map(h => `<tr><td>${h.rank}</td><td class="l">${h.id ? nm(h) : esc(h.name)}</td><td>${h.ratio != null ? pct(h.ratio) : "—"}</td><td class="l">${KJ[h.kind] || ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
+      ${L.holders.map(h => `<tr><td>${h.rank}</td><td class="l">${h.id ? nm(h) : `<span title="${esc(h.name)}">${esc(h.name.length > 34 ? h.name.slice(0, 33) + "…" : h.name)}</span>`}</td><td>${h.ratio != null ? pct(h.ratio) : "—"}</td><td class="l">${KJ[h.kind] || ""}</td></tr>`).join("")}</tbody></table></div>` : ""}
     ${L.n_sub || L.n_assoc ? `<details><summary>${n.market === "jp" ? `有報に載っている子会社 ${L.n_sub}社・関連会社 ${L.n_assoc}社` : `10-K に載っている子会社 ${L.n_sub}社`}（主な会社の名前）</summary>
       <p class="small">${other.slice(0, 60).map(x => `${esc(x.name)}${x.vote != null ? `（${x.vote}%）` : ""}`).join("、")}</p></details>` : ""}
     <p class="note">${n.market === "jp" ? "有報の「関係会社の状況」「大株主の状況」から" : "10-K の Exhibit 21（子会社の一覧）から"}自動で取り出し、上場会社どうしは名前を突き合わせてつないでいます。<a href="${esc(L.src.exhibit || L.src.url)}" target="_blank" rel="noopener">原文</a>（提出 ${esc(L.src.filed || "")}）${n.market === "jp" ? "。信託銀行などの「信託口」は投資家の名義で、その会社自身の持ち株ではありません。" : "。米国は大株主の一覧がありません。"}</p>`;

@@ -458,7 +458,7 @@ def main() -> None:
         par = [x["id"] for x in L.get("up", []) if x.get("id") and x["rel"] == "parent"]
         if par:
             d["par"] = par
-        kids = [x["id"] for x in L.get("down", []) if x.get("id") and x["rel"] == "subsidiary"]
+        kids = [x["id"] for x in L.get("down", []) if x.get("id") and x["rel"] in ("subsidiary", "associate")]
         if kids:
             d["kids"] = kids
         return {k: v for k, v in d.items() if v not in (None, [], {})}
@@ -520,19 +520,28 @@ def build_links(nodes: list[dict]) -> dict:
 
     各会社に links = {"up": 親会社・大株主側, "down": 子会社・関連会社・出資先, "holders": 大株主10位まで,
     "n_sub", "n_assoc", "src"} を付ける。上場していない相手は名前だけ（子会社は先頭60社まで）。"""
-    by_name: dict[str, str | None] = {}
+    # 突き合わせは同じ国の会社どうし（日本の「㈱CCH」と米国の「CCH Holdings」を取り違えないため）
+    by_name: dict[tuple[str, str], str | None] = {}
     for n in nodes:
         for nm in {n["name"], n.get("name_en") or "", n.get("name_ja") or ""}:
-            k = norm_name(nm)
-            if len(k) >= 2:
+            k = (n["market"], norm_name(nm))
+            if len(k[1]) >= 2:
                 by_name[k] = None if k in by_name and by_name[k] != n["id"] else n["id"]
     byid = {n["id"]: n for n in nodes}
     for n in nodes:
         n["links"] = {"up": [], "down": [], "holders": [], "n_sub": 0, "n_assoc": 0}
 
     def find(name: str, me: str) -> str | None:
-        cid = by_name.get(norm_name(re.sub(r"[\(（].*?[\)）]", "", name)))
+        cid = by_name.get((byid[me]["market"], norm_name(re.sub(r"[\(（].*?[\)）]", "", name))))
         return cid if cid and cid != me else None
+
+    def tidy(name: str) -> str:
+        name = re.sub(r"[\u200b\u200c\u200d\ufeff]|[\(（]\s*[\)）]", "", name or "")
+        name = re.sub(r"^[\(（][^\)）]*(会社|企業)[^\)）]*[\)）]\s*", "", name).strip()  # 「（持分法適用関連会社） 〇〇」
+        return name
+
+    def junk(name: str) -> bool:
+        return len(name) < 2 or bool(re.fullmatch(r"[\d\s.,、()（）\-–—*※]+", name)) or name.startswith(("(", "（"))
 
     def add(lst: list, item: dict) -> None:
         key = item.get("id") or item["name"]
@@ -550,6 +559,9 @@ def build_links(nodes: list[dict]) -> dict:
         L["src"] = {"url": r.get("url"), "filed": r.get("filed"), "exhibit": r.get("exhibit")}
         subs = 0
         for a in r.get("affiliates", []):
+            a = {**a, "name": tidy(a["name"])}
+            if junk(a["name"]):
+                continue
             cid = find(a["name"], n["id"])
             item = {"rel": a["kind"], "name": a["name"], "vote": a.get("vote"), "business": a.get("business") or None}
             if cid:
@@ -573,6 +585,8 @@ def build_links(nodes: list[dict]) -> dict:
                     add(byid[cid]["links"]["up"], {"rel": "parent" if a["kind"] == "subsidiary" else "other_related", "id": n["id"], "name": n["name"],
                                                    "vote": a.get("vote"), "from": "other"})
         for h in r.get("shareholders", []):
+            if re.search(r"(証券|證券)(株式会社|㈱|\(株\))?$", h["name"]):
+                h = {**h, "kind": "trust"}  # 証券会社の名義（顧客の口座分）
             cid = find(h["name"], n["id"]) if h.get("kind") in ("company", "other") else None
             item = {"rank": h["rank"], "name": h["name"], "ratio": h.get("ratio"), "kind": h.get("kind")}
             if cid:
@@ -580,6 +594,12 @@ def build_links(nodes: list[dict]) -> dict:
                 n_edges += 1
                 add(byid[cid]["links"]["down"], {"rel": "holding", "id": n["id"], "name": n["name"], "ratio": h.get("ratio"), "from": "other"})
             L["holders"].append({k: v for k, v in item.items() if v is not None})
+    for n in nodes:  # 同じ相手に「関連会社」と「大株主」の両方があれば1つにまとめる
+        down = n["links"]["down"]
+        rel_ids = {x["id"]: x for x in down if x.get("id") and x["rel"] != "holding"}
+        for x in [x for x in down if x["rel"] == "holding" and x.get("id") in rel_ids]:
+            rel_ids[x["id"]]["ratio"] = x.get("ratio")
+            down.remove(x)
     for n in nodes:  # 上場会社を先に、割合の大きい順
         n["links"]["down"].sort(key=lambda x: ("id" not in x, x["rel"] == "holding", -(x.get("vote") or (x.get("ratio") or 0) * 100)))
     return {"edges": n_edges}
