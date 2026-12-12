@@ -60,7 +60,11 @@ function askPanel(el, { target, title, note, faq = [], placeholder, srcLabel = (
     $$("[data-faq]", el).forEach(b => b.onclick = () => {
       const f = faq[+b.dataset.faq]; log.push({ q: f.q, a: f.a, src: srcLabel(f.source), pre: true }); draw();
     });
-    $$("[data-q]", el).forEach(b => b.onclick = () => send(b.dataset.q));
+    // ボタンと、回答のグラフの棒（クリックで次の質問）。棒の中の社名リンクは会社ページへ
+    $$("[data-q]", el).forEach(b => {
+      b.onclick = e => { if (!e.target.closest("a")) send(b.dataset.q); };
+      if (b.tagName !== "BUTTON") b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); send(b.dataset.q); } };
+    });
     $(".ask-form", el).onsubmit = e => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) send(q); };
     // 最新の質問が欄の上に来るように（長い回答の頭から読めるように）
     const lg = $(".ask-log", el), lq = $$(".bubble.q", el).at(-1); if (lq) lg.scrollTop = lq.offsetTop - lg.offsetTop - 4;
@@ -506,7 +510,9 @@ function valuation(v, P) {
   const a = [...(v.annual || [])].reverse().find(r => r.eps != null && r.net_income != null);
   const same = v.market === "jp" ? v.currency === "JPY" : v.currency === "USD";
   if (!a || !same) return { price: pr[0], date: pr[1], cur: v.market === "jp" ? "JPY" : "USD" };
-  const sh = [...(v.annual || [])].reverse().find(r => r.shares)?.shares;
+  // 株式数は EPS と同じ期（無ければ1年以内）のものだけ使う。古い値しかなければ 純利益 ÷ EPS で代える
+  const near = r => r.shares && Math.abs(new Date(r.end) - new Date(a.end)) <= 400 * 864e5;
+  const sh = [...(v.annual || [])].reverse().find(near)?.shares;
   const implied = a.eps ? a.net_income / a.eps : null;
   let shares = sh || implied;
   if (v.market === "jp" && sh && implied > 0) {

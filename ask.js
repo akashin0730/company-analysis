@@ -83,6 +83,8 @@ async function parseQuestion(q) {
   kept.sort((a, b) => a.i - b.i);
   const of = kind => [...new Set(kept.filter(h => h.kind === kind).map(h => h.id))];
   const cos = of("co");
+  // グラフから作った質問の「大林組（1802）」「Ford（F）」: かっこの中のコードはそのまま会社として読む
+  for (const m of q.normalize("NFKC").matchAll(/\(([0-9A-Z][0-9A-Z.]{0,8})\)/g)) for (const id of ["JP_" + m[1], "US_" + m[1]]) if ((UMAP[id] || INDEX.companies.some(c => c.id === id)) && !cos.includes(id)) cos.push(id);
   // ティッカー（DHI など）と証券コード（1812 など）
   for (const m of q.matchAll(/(?<![A-Za-z])[A-Z]{2,5}(?![A-Za-z])/g)) if (!V.stop_tickers.includes(m[0]) && UMAP["US_" + m[0]] && !cos.includes("US_" + m[0])) cos.push("US_" + m[0]);
   for (const m of q.normalize("NFKC").matchAll(/(?<![0-9])[0-9]{3}[0-9A-Z](?![0-9年期月日%万億円社人歳])/g)) if (UMAP["JP_" + m[0]] && !cos.includes("JP_" + m[0])) cos.push("JP_" + m[0]);
@@ -126,15 +128,40 @@ const scopeLink = sc => sc.kind === "group" ? (GROUP_PAGE[sc.id] || `#rel=sub:${
 const isWide = sc => sc.kind === "sector" || sc.kind === "all" || sc.kind === "onto";
 
 // ---------------------------------------------------------------- 部品（棒グラフ・表・おすすめの質問）
-function qaBars(items, { cap, fmt }) {
+// グラフから次の質問を作る。会社は「大林組（1802）」のようにコードを添えて、名前が似た会社と取り違えないように
+const coRef = c => `${nm(c)}（${c.id.replace(/^(JP|US)_/, "")}）`;
+const coQ = (c, met) => met ? `${coRef(c)}の${met.label}は同業と比べてどう？` : `${coRef(c)}の決算は？`;
+const NEG_WORD = { growth: "減収", recent: "減収", cagr: "減収", margin: "赤字", net: "赤字", fcf: "マイナス" };
+// グラフの中で目立つ点（突出した1位、マイナス、ほかから離れた外れ値、話題の会社）に印をつける
+function spotsOf(items, { neg = "マイナス", low = false, full = false } = {}) {
+  const r = items.filter(x => Number.isFinite(x.v));
+  if (r.length < 3) return new Map();
+  const vs = r.map(x => x.v), med = median(vs), mad = median(vs.map(v => Math.abs(v - med))) || 0;
+  const tags = new Map(), add = (x, t, why) => tags.size < 4 && !tags.has(x) && tags.set(x, { t, why });
+  const me = r.find(x => x.me);
+  if (me) add(me, "この会社", "");
+  const s = r.slice().sort((a, b) => b.v - a.v), [a, b] = low ? [s.at(-1), s.at(-2)] : [s[0], s[1]];
+  const gap = Math.abs(a.v - b.v), far = gap > Math.max(mad * 2, Math.abs(b.v) * 0.3);
+  add(a, far ? "突出" : low ? "最も低い" : "1位", far ? "2位を大きく引き離しています" : "");
+  r.filter(x => x.signed && x.v < 0).sort((x, y) => x.v - y.v).slice(0, 2).forEach(x => add(x, neg, ""));
+  if (mad > 0) r.filter(x => Math.abs(x.v - med) > mad * 4).sort((x, y) => Math.abs(y.v - med) - Math.abs(x.v - med)).slice(0, 2)
+    .forEach(x => add(x, "外れ値", x.v > med ? "ほかより飛び抜けて高い" : "ほかより飛び抜けて低い"));
+  if (full && !low && !r.some(x => x.signed && x.v < 0)) add(s.at(-1), "最も低い", "");
+  return tags;
+}
+function qaBars(items, { cap, fmt, neg, low, full, spot = true }) {
   if (!items.length) return "";
   const vs = items.map(x => x.v), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs), span = hi - lo || 1, zero = -lo / span * 100;
   const mks = new Set(items.map(x => x.c?.market).filter(Boolean));
-  return `<div class="qa-bars"><p class="qa-cap">${esc(cap)}${mks.size > 1 ? ' <span class="qa-leg"><i class="dot jp"></i>日本 <i class="dot us"></i>米国</span>' : ""}</p>
-    ${items.map(x => { const w = Math.abs(x.v) / span * 100, l = x.v >= 0 ? zero : zero - w, lab = fmt(x);
-      return `<div class="qb${x.me ? " me" : ""}" title="${esc((x.label || nm(x.c)) + " " + lab)}"><span class="qb-n">${x.c ? `<a href="#co=${x.c.id}"><i class="dot ${x.c.market}"></i>${esc(x.label || nm(x.c))}</a>` : esc(x.label)}</span>
+  const tags = spot ? spotsOf(items, { neg, low, full }) : new Map(), clickable = items.some(x => x.q);
+  const dig = [...tags].filter(([x]) => x.q2 || x.q);
+  return `<div class="qa-bars"><p class="qa-cap">${esc(cap)}${mks.size > 1 ? ' <span class="qa-leg"><i class="dot jp"></i>日本 <i class="dot us"></i>米国</span>' : ""}${clickable ? '<span class="qa-hint">棒をクリックすると、そこを掘り下げる質問をします</span>' : ""}</p>
+    ${items.map(x => { const w = Math.abs(x.v) / span * 100, l = x.v >= 0 ? zero : zero - w, lab = fmt(x), tg = tags.get(x);
+      return `<div class="qb${x.me ? " me" : ""}${tg ? " hot" : ""}${x.q ? " go" : ""}"${x.q ? ` data-q="${esc(x.q)}" role="button" tabindex="0"` : ""} title="${esc((x.label || nm(x.c)) + " " + lab + (x.q ? "\nクリック: " + x.q : ""))}"><span class="qb-n">${tg ? `<em class="qb-tag">${esc(tg.t)}</em>` : ""}${x.c ? `<a href="#co=${x.c.id}"><i class="dot ${x.c.market}"></i>${esc(x.label || nm(x.c))}</a>` : esc(x.label)}</span>
         <span class="qb-t">${lo < 0 ? `<i class="qb-z" style="left:${zero}%"></i>` : ""}<i class="qb-b ${x.c?.market || "x"}" style="left:${l}%;width:${Math.max(w, 0.6)}%"></i></span>
-        <span class="qb-v ${x.signed ? cls(x.v) : ""}">${esc(lab)}</span></div>`; }).join("")}</div>`;
+        <span class="qb-v ${x.signed ? cls(x.v) : ""}">${esc(lab)}</span></div>`; }).join("")}
+    ${dig.length ? `<div class="qa-dig"><span class="lbl">グラフで目立つ点から次の質問へ</span>${dig.map(([x, tg]) =>
+      `<button type="button" data-q="${esc(x.q2 || x.q)}"><em class="qb-tag">${esc(tg.t)}</em><b>${esc(x.label || nm(x.c))} ${esc(fmt(x))}</b>${tg.why ? `<small>${esc(tg.why)}</small>` : ""}<span>${esc(x.q2 || x.q)}</span></button>`).join("")}</div>` : ""}</div>`;
 }
 const qaTable = (rows, cols) => `<div class="tbl-wrap qa-tbl"><table><thead><tr>${cols.map(c => `<th${c.l ? ' class="l"' : ""}>${c.h}</th>`).join("")}</tr></thead>
   <tbody>${rows.map(r => `<tr>${cols.map(c => `<td${c.l ? ' class="l"' : ""}>${c.v(r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -171,8 +198,10 @@ async function ansOverview(rows, label, mks, sc, P) {
   const a = [...heads, "", ...out, card && mks.length > 1 && card.headline ? `\n業界カードの見立て: **${card.headline}**` : "",
     P.why && card?.points ? card.points.map(p => `- ${p.title}: ${p.detail}`).join("\n") : ""].filter(x => x !== "").join("\n");
   const rec = shown.some(c => c.latest_interim_yoy != null);
-  const html = qaBars(shown.filter(c => c.rev_growth != null).sort((a, b) => b.rev_growth - a.rev_growth).map(c => ({ c, v: c.rev_growth, signed: true })),
-      { cap: "売上の前期比（通期）", fmt: x => signPct(x.v) })
+  const gm = P.V.metrics.find(m => m.key === "growth");
+  const html = qaBars(shown.filter(c => c.rev_growth != null).sort((a, b) => b.rev_growth - a.rev_growth).map(c => ({ c, v: c.rev_growth, signed: true, q: coQ(c, gm),
+      q2: c.rev_growth < 0 ? `${coRef(c)}はなぜ減収？` : c.rev_growth > 0.15 ? `${coRef(c)}はなぜ伸びた？` : null })),
+      { cap: "売上の前期比（通期）", fmt: x => signPct(x.v), neg: "減収" })
     + qaTable(shown, [{ h: "会社", l: 1, v: coA }, { h: "決算期", v: c => ym(c.fy_end) }, { h: "売上", v: c => moneyU(c.revenue, c.currency) },
       { h: "前期比", v: c => `<span class="${cls(c.rev_growth)}">${signPct(c.rev_growth)}</span>` }, { h: "利益率", v: c => pct(margin(c)) },
       ...(rec ? [{ h: "直近の前年比", v: c => `<span class="${cls(c.latest_interim_yoy)}">${signPct(c.latest_interim_yoy)}</span>` }] : [])])
@@ -202,8 +231,9 @@ function ansRank(rows, label, mks, met, P, sc) {
     note, met.fmt === "money" && mks.length > 1 ? "日米をまたぐ並びは、1ドル150円の目安で円に直して比べています。" : "",
     met.key === "margin" ? marginNote(r) : ""].filter(Boolean).join("\n");
   const top = r.slice(0, 12);
-  const html = qaBars(top.map(c => ({ c, v: met.fmt === "money" ? sortVal(met, c) : val(met, c), signed })),
-      { cap: `${met.label}${low ? "（低い順）" : ""}`, fmt: x => fmtM(met, x.c) })
+  const html = qaBars(top.map(c => ({ c, v: met.fmt === "money" ? sortVal(met, c) : val(met, c), signed, q: coQ(c, met),
+      q2: signed && val(met, c) < 0 ? `${coRef(c)}はなぜ${NEG_WORD[met.key] || "マイナス"}？` : null })),
+      { cap: `${met.label}${low ? "（低い順）" : ""}`, fmt: x => fmtM(met, x.c), neg: NEG_WORD[met.key], low })
     + more(scopeLink(sc), `${label}の全社を見る`);
   return { a, html, chips: sc.kind === "focus" ? [`全業種で${met.label}が${low ? "低い" : "高い"}会社は？`] : [] };
 }
@@ -226,7 +256,7 @@ function ansCompare(sides, met, title) {
   const rowsT = CMP_ROWS.map(([l, f, fm]) => ({ l, vs: sides.map(s => f(s.rows)), fm })).filter(x => x.vs.some(v => v != null && v !== 0 || x.l === "社数"));
   const all = sides.flatMap(s => s.rows).filter(c => val(key, c) != null && !(key.key === "margin" && Math.abs(val(key, c)) > 1)).sort((a, b) => sortVal(key, b) - sortVal(key, a)).slice(0, 12);
   const html = qaTable(rowsT, [{ h: "中央値", l: 1, v: x => esc(x.l) }, ...sides.map((s, i) => ({ h: esc(s.label), v: x => x.vs[i] == null ? "—" : esc(x.fm(x.vs[i])) }))])
-    + (key.fmt === "money" ? "" : qaBars(all.map(c => ({ c, v: val(key, c), signed: key.fmt === "signPct" })), { cap: `${key.label}の上位`, fmt: x => fmtM(key, x.c) }));
+    + (key.fmt === "money" ? "" : qaBars(all.map(c => ({ c, v: val(key, c), signed: key.fmt === "signPct", q: coQ(c, key) })), { cap: `${key.label}の上位`, fmt: x => fmtM(key, x.c), neg: NEG_WORD[key.key] }));
   return { a, html };
 }
 
@@ -284,7 +314,8 @@ async function ansThemes(rows, label, P, sc) {
   const a = [`${label}（${r.length.toLocaleString()}社）のDX・取り組みでは、${ts.slice(0, 3).map(([k, n]) => `「${O.themes[k]}」（${n.toLocaleString()}社）`).join("、")}に触れる会社が多くなっています。`,
     `取り組みの幅が広いのは ${lead.map(c => `${nm(c)}（${nt(c)}テーマ）`).join("、")} です。`,
     ...dx.map(c => `- **${nm(c)}**: ${DIGEST[c.id].dx}`)].join("\n");
-  const html = qaBars(ts.map(([k, n]) => ({ label: O.themes[k], v: n })), { cap: "テーマに触れている会社の数", fmt: x => x.v.toLocaleString() + "社" })
+  const pre = (P.markets.length === 1 ? mkt(P.markets[0]) + "の" : "") + (sc.kind === "onto" || sc.kind === "all" ? "" : label);
+  const html = qaBars(ts.map(([k, n]) => ({ label: O.themes[k], v: n, q: `${pre}で「${O.themes[k]}」に取り組む会社は？` })), { cap: "テーマに触れている会社の数", fmt: x => x.v.toLocaleString() + "社", full: true })
     + `<p class="qa-chips">${ts.map(([k]) => `<a class="chip" href="#rel=${["theme:" + k, ...scRel].join("+")}">${esc(O.themes[k])}</a>`).join("")}</p>`
     + `<p class="qa-note">テーマは年次報告書の原文に決まった言葉が出てくるかで自動判定しています。言葉が出てくるだけで、力の入れ具合までは測れません。</p>`;
   return { a, html };
@@ -301,7 +332,9 @@ async function ansCompany(c, P) {
   const met = P.met[0], peers = await peersOf(c, P);
   const same = peers?.rows.filter(x => x.market === c.market) || [];
   const d = DIGEST[c.id];
-  const pos = (m, v = val(m, c)) => { const r = same.filter(x => val(m, x) != null).sort((a, b) => sortVal(m, b) - sortVal(m, a));
+  // 利益率が ±100% を超えるのは売上の取り方が合っていない会社（米国の銀行の一部など）なので順位・グラフから外す
+  const okV = (m, x) => val(m, x) != null && !(m.key === "margin" && Math.abs(val(m, x)) > 1 && x.id !== c.id);
+  const pos = (m, v = val(m, c)) => { const r = same.filter(x => okV(m, x)).sort((a, b) => sortVal(m, b) - sortVal(m, a));
     const i = r.findIndex(x => x.id === c.id); return i < 0 || r.length < 3 ? "" : `（${mkt(c.market)}の${peers.label} ${r.length}社中 ${i + 1}位、中央値 ${m.fmt === "money" ? moneyU(median(r.map(x => val(m, x))), c.currency) : FMT[m.fmt](median(r.map(x => val(m, x))))}）`; };
   const M = k => P.V.metrics.find(m => m.key === k);
   const lines = [`**${c.name}**（${mkt(c.market)}${peers ? "・" + peers.label : ""}、${ym(c.fy_end)}期）${d?.one_liner ? "\n" + d.one_liner : ""}`];
@@ -321,12 +354,32 @@ async function ansCompany(c, P) {
       c.latest_interim_yoy != null ? `- ${periodName(c)}（${ym(c.latest_interim_end)}まで）の売上: 前年同期比 ${signPct(c.latest_interim_yoy)}` : "",
       c.avg_salary ? `- 平均年収 ${FMT.yen(c.avg_salary)}（平均 ${FMT.age(c.avg_age)}）` : "");
   }
+  if (P.why) lines.push("", ...whyLines(c, same, peers));
   const bm = met && !(met.jp_only && c.market === "us") ? met : M("margin");
-  const r = same.filter(x => val(bm, x) != null).sort((a, b) => sortVal(bm, b) - sortVal(bm, a));
-  let top = r.slice(0, 10); if (!top.some(x => x.id === c.id) && val(bm, c) != null) top = [...top.slice(0, 9), c];
-  const html = (top.length > 2 ? qaBars(top.map(x => ({ c: x, v: bm.fmt === "money" ? sortVal(bm, x) : val(bm, x), me: x.id === c.id, signed: bm.fmt === "signPct" })),
-      { cap: `${mkt(c.market)}の${peers.label}の${bm.label}`, fmt: x => fmtM(bm, x.c) }) : "") + more(`#co=${c.id}`, `${nm(c)}を詳しく見る`);
+  const r = same.filter(x => okV(bm, x)).sort((a, b) => sortVal(bm, b) - sortVal(bm, a));
+  // 上位・この会社の前後・下位を並べる（グラフの「最も低い」「外れ値」が全体の中での印になるように）
+  const at = r.findIndex(x => x.id === c.id);
+  const top = r.length <= 12 ? r : [...new Set([...r.slice(0, 4), ...(at >= 0 ? r.slice(Math.max(0, at - 2), at + 3) : [c]), ...r.slice(-3)])];
+  const html = (top.length > 2 ? qaBars(top.map(x => ({ c: x, v: bm.fmt === "money" ? sortVal(bm, x) : val(bm, x), me: x.id === c.id, signed: bm.fmt === "signPct" || bm.key === "margin",
+      q: x.id === c.id ? null : coQ(x, bm), q2: x.id !== c.id ? null : `${coRef(c)}と${coRef(top.find(y => y.id !== c.id))}を比べて` })),
+      { cap: `${mkt(c.market)}の${peers.label}の${bm.label}${r.length > top.length ? `（${r.length}社から上位・前後・下位）` : ""}`, fmt: x => fmtM(bm, x.c), neg: NEG_WORD[bm.key], full: true }) : "") + more(`#co=${c.id}`, `${nm(c)}を詳しく見る`);
   return { a: lines.filter(Boolean).join("\n"), html };
+}
+// 「なぜ減収？」「なぜ伸びた？」: 決算の数字の動きから、業界の流れか会社固有か・一時的か続いているかを読み取る
+function whyLines(c, same, peers) {
+  const P = same.filter(x => x.id !== c.id && isBig(x)), pm = f => median(P.map(f)), out = [];
+  const g = c.rev_growth, gm = pm(x => x.rev_growth), lab = peers ? `${mkt(c.market)}の${peers.label}` : "同業";
+  out.push("**数字の動きから読み取れること**");
+  if (g != null && gm != null) out.push(`- 売上の前期比 ${signPct(g)}、${lab}の中央値は ${signPct(gm)}。` + (g < 0 && gm < 0 ? (g < gm - 0.03 ? "業界全体も減収ですが、それ以上に減っています（業界の流れ＋会社の事情）。" : "業界全体が減収で、同じ流れの中にいます。")
+    : g < 0 ? "業界は伸びているので、会社固有の事情（大型案件の端境期、事業の売却・縮小など）が大きそうです。"
+    : g > gm + 0.05 ? (gm > 0 ? "業界も伸びていますが、それを大きく上回っています（会社固有の伸び）。" : "業界が伸び悩む中で伸びています（会社固有の伸び）。") : g < gm - 0.03 ? "業界より伸びが鈍く、会社固有の事情がありそうです。" : "業界の流れとほぼ同じです。"));
+  if (c.rev_cagr3 != null && g != null) out.push(`- 3年平均の伸びは ${signPct(c.rev_cagr3)}。` + (g < 0 && c.rev_cagr3 > 0.02 ? "それまでは伸びていたので、今期の落ち込みは一時的な可能性があります。"
+    : g < 0 && c.rev_cagr3 < 0 ? "数年続けて縮んでいる流れです。" : g > 0.1 && c.rev_cagr3 < g / 2 ? "今期だけ跳ねていて、買収や大型案件など一時的な要因の可能性があります。" : g > 0 && c.rev_cagr3 > 0.05 ? "数年続けて伸びています。" : ""));
+  if (c.latest_interim_yoy != null && g != null) out.push(`- ${periodName(c)}（${ym(c.latest_interim_end)}まで）は前年同期比 ${signPct(c.latest_interim_yoy)}。` + (c.latest_interim_yoy > g + 0.03 ? (g < 0 ? "足元では持ち直しています。" : "足元では伸びがさらに加速しています。") : c.latest_interim_yoy < g - 0.03 ? (c.latest_interim_yoy < 0 ? "足元では減収になっています。" : "足元では伸びが鈍っています。") : "足元も同じ流れです。"));
+  const m = margin(c), mm = pm(margin);
+  if (m != null && mm != null) out.push(`- 利益率 ${pct(m)}（${lab}の中央値 ${pct(mm)}）。` + (m < 0 ? "赤字です。" : m < mm - 0.03 ? "利益面でも同業より弱めです。" : m > mm + 0.03 ? "利益面では同業より強いです。" : ""));
+  out.push("数字の動きから言えることです。本当の理由は会社ページの「事業の内容」「出典」（決算短信・有価証券報告書の経営者による分析）でご確認ください。");
+  return out;
 }
 function ansCompanies(cs, P) {
   const met = P.met[0] || P.V.metrics.find(m => m.key === "margin");
@@ -339,7 +392,7 @@ function ansCompanies(cs, P) {
     { h: "前期比", v: c => `<span class="${cls(c.rev_growth)}">${signPct(c.rev_growth)}</span>` }, { h: "利益率", v: c => pct(margin(c)) }, { h: "ROE", v: c => pct(c.roe) },
     { h: "自己資本比率", v: c => pct(c.equity_ratio) }, ...(cs.some(c => c.avg_salary) ? [{ h: "平均年収", v: c => FMT.yen(c.avg_salary) }] : []),
     ...(P.met[0] && !["size", "growth", "margin", "roe", "equity", "salary"].includes(P.met[0].key) ? [{ h: esc(P.met[0].label), v: c => fmtM(P.met[0], c) }] : [])])
-    + (r.length > 1 && met.fmt !== "money" ? qaBars(r.map(c => ({ c, v: val(met, c), signed: met.fmt === "signPct" })), { cap: met.label, fmt: x => fmtM(met, x.c) }) : "");
+    + (r.length > 1 && met.fmt !== "money" ? qaBars(r.map(c => ({ c, v: val(met, c), signed: met.fmt === "signPct", q: coQ(c, met) })), { cap: met.label, fmt: x => fmtM(met, x.c), neg: NEG_WORD[met.key] }) : "");
   return { a, html };
 }
 
