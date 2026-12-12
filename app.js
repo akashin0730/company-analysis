@@ -506,7 +506,9 @@ function valuation(v, P) {
   const a = [...(v.annual || [])].reverse().find(r => r.eps != null && r.net_income != null);
   const same = v.market === "jp" ? v.currency === "JPY" : v.currency === "USD";
   if (!a || !same) return { price: pr[0], date: pr[1], cur: v.market === "jp" ? "JPY" : "USD" };
-  const sh = [...(v.annual || [])].reverse().find(r => r.shares)?.shares;
+  // 株式数は EPS と同じ期（無ければ1年以内）のものだけ使う。古い値しかなければ 純利益 ÷ EPS で代える
+  const near = r => r.shares && Math.abs(new Date(r.end) - new Date(a.end)) <= 400 * 864e5;
+  const sh = [...(v.annual || [])].reverse().find(near)?.shares;
   const implied = a.eps ? a.net_income / a.eps : null;
   let shares = sh || implied;
   if (v.market === "jp" && sh && implied > 0) {
