@@ -92,6 +92,8 @@ main { padding-bottom: 40px; display: flex; flex-direction: column; gap: 24px; }
   border: 1.5px solid var(--text); border-radius: 999px; padding: 6px 6px 6px 22px; }
 .search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 17px; height: 44px; }
 .search button { height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: var(--text); color: var(--bg); font-weight: 700; cursor: pointer; }
+.search .mic { width: 44px; padding: 0; flex: none; display: flex; align-items: center; justify-content: center; background: transparent; color: var(--text); }
+.search .mic:hover { background: var(--hover); }
 .search:focus-within { box-shadow: 0 0 0 3px var(--accent-soft); }
 .sugg { position: absolute; left: 12px; right: 12px; top: calc(100% + 6px); z-index: 10; list-style: none; margin: 0; padding: 6px;
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px; text-align: left; box-shadow: 0 8px 24px rgba(0,0,0,.12); }
@@ -210,6 +212,13 @@ tbody tr.link { cursor: pointer; } tbody tr.link:hover { background: var(--hover
 .ask-form input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--ink-text); font: inherit; font-size: 14px; height: 40px; }
 .ask-form input::placeholder { color: var(--ink-muted); }
 .ask-form button { width: 44px; height: 44px; border-radius: 10px; border: 0; background: var(--ink-text); color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.ask-form .mic { background: transparent; color: var(--ink-text); }
+.ask-form .mic:hover { background: var(--ink); }
+.mic.on, .search .mic.on, .ask-form .mic.on { background: #e5484d; color: #fff; animation: micpulse 1.2s ease-in-out infinite; }
+@keyframes micpulse { 50% { box-shadow: 0 0 0 6px rgba(229, 72, 77, .25); } }
+@media (prefers-reduced-motion: reduce) { .mic.on { animation: none; } }
+.mic-msg { margin: 0; font-size: 13px; color: var(--text-2); max-width: 760px; }
+#home-ask .mic-msg, .ask .mic-msg { color: var(--ink-muted); }
 .ask-foot { margin: 0; font-size: 11px; color: var(--ink-muted); }
 #home-ask { background: var(--ink); color: var(--ink-text); }
 
