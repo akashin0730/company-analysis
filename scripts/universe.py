@@ -42,10 +42,8 @@ SECTORS = {
 }
 SECTOR_BY_NAME = {v: k for k, v in SECTORS.items()}
 # 規模をそろえるためだけの目安の為替（1単位あたりの円）。画面側 app.js の FX と同じ値
-FX_JPY = {"JPY": 1, "USD": 150, "EUR": 162, "GBP": 190, "CHF": 170, "CAD": 108, "AUD": 98, "NZD": 89, "TWD": 4.7,
-          "CNY": 21, "HKD": 19, "KRW": 0.108, "INR": 1.75, "SGD": 112, "BRL": 27, "MXN": 8, "ARS": 0.15, "CLP": 0.16,
-          "COP": 0.037, "PEN": 40, "ZAR": 8.2, "ILS": 40, "SEK": 14, "NOK": 14, "DKK": 21.7, "PLN": 38, "TRY": 3.8,
-          "IDR": 0.0093, "PHP": 2.6, "THB": 4.3, "MYR": 34, "RUB": 1.6}
+# 通貨をまたいで比べるための円の目安（data/fx.json。app.js・ask.js と同じ表）。表に無い通貨は比べる対象から外す
+FX_JPY = json.loads((F.DATA / "fx.json").read_text(encoding="utf-8"))["jpy"]
 FINANCIAL = {"7050", "7100", "7150", "7200"}  # 売上高の考え方が違う業種
 
 # 米国 SIC → 東証33業種。上から順に最初に当てはまったものを使う（範囲は両端を含む）
@@ -138,6 +136,14 @@ def jp_list() -> list[dict]:
     return out
 
 
+def _country(sub: dict) -> dict:
+    """SEC の提出者情報から本社の国（米国なら "US"）。米国上場の外国企業を「〇〇・米国上場」と表示するのに使う。"""
+    a = (sub.get("addresses") or {}).get("business") or {}
+    if not a.get("isForeignLocation"):
+        return {"ctry": "US"}
+    return {"ctry": a.get("countryCode") or a.get("country") or a.get("stateOrCountryDescription") or "?"}
+
+
 def us_list(st: dict) -> list[dict]:
     """SEC の上場企業一覧から、NYSE・Nasdaq 等の会社を CIK ごとに1つにまとめ、業種コードを付ける。"""
     data = json.loads(F.http_get("https://www.sec.gov/files/company_tickers_exchange.json", F.sec_headers()))
@@ -153,12 +159,12 @@ def us_list(st: dict) -> list[dict]:
     t0 = time.time()
     for i, (cik, r) in enumerate(by_cik.items()):
         info = sic_cache.get(str(cik))
-        if info is None or "f40" not in info:
+        if info is None or "ctry" not in info:
             try:
                 sub = F.sec_json(f"https://data.sec.gov/submissions/CIK{cik:010d}.json")
                 forms = sub.get("filings", {}).get("recent", {}).get("form", [])
                 info = {"sic": sub.get("sic"), "fye": sub.get("fiscalYearEnd"),
-                        "k": "10-K" in forms, "f": "20-F" in forms, "f40": "40-F" in forms}
+                        "k": "10-K" in forms, "f": "20-F" in forms, "f40": "40-F" in forms, **_country(sub)}
             except Exception as e:
                 log(f"[名簿] CIK {cik} 失敗: {e}")
                 continue
@@ -169,7 +175,8 @@ def us_list(st: dict) -> list[dict]:
         if not sec or not (info.get("k") or info.get("f") or info.get("f40")):
             continue  # 年次報告書（10-K・20-F・40-F）を出していない会社（ファンド等）は対象外
         out.append({"id": f"US_{r['ticker'].upper().replace('-', '.')}", "market": "us", "ticker": r["ticker"].upper(),
-                    "cik": cik, "name": r["name"], "sector": sec, "sic": info.get("sic"), "exchange": r["exchange"]})
+                    "cik": cik, "name": r["name"], "sector": sec, "sic": info.get("sic"), "exchange": r["exchange"],
+                    **({"country": info["ctry"]} if info.get("ctry") not in (None, "", "US") else {})})
     log(f"[名簿] 米国 {len(out)} 社（候補 {len(by_cik)}）")
     return out
 
@@ -520,9 +527,12 @@ def step_views():
                 "annual": annual, "interim": interim,
                 "sources": [{"type": "", "desc": s.get("desc"), "filed": s.get("filed"), "url": s.get("url")} for s in store.get("src", [])]}
         view["interim"] = view["interim"][-8:]
+        view.update({k: c[k] for k in ("sic", "country") if c.get(k)})
         F.write_json(U / "view" / f"{c['id']}.json", _round(view), compact=True)
         s = F._summary(view)
         s = _round({k: v for k, v in s.items() if v is not None and k != "name_en"})
+        if c["market"] == "us":  # 自動車メーカーなどの細かい絞り込み（SIC）と、米国上場の外国企業の国
+            s.update({k: c[k] for k in ("sic", "country") if c.get(k)})
         by_sector.setdefault(c["sector"], []).append(s)
         search.append([c["id"], c["name"], store.get("name_en") or "", s["code"], c["sector"]])
     stats = {}
@@ -530,7 +540,7 @@ def step_views():
         F.write_json(U / "sector" / f"{sec}.json", {"sector": sec, "name": SECTORS[sec], "companies": rows}, compact=True)
         st = {}
         for m in ("jp", "us"):
-            # 米国は赤字の小さな新興企業が多く中央値が下がるので、売上100億円（米国は1ドル150円換算）以上の会社で比べる
+            # 米国は赤字の小さな新興企業が多く中央値が下がるので、売上100億円（外貨は data/fx.json の目安で円換算）以上の会社で比べる
             allm = [r for r in rows if r["market"] == m]
             # 決算が2年半以上前で止まっている会社（上場廃止・提出停止など）は比べる対象から外す
             old = (dt.date.today() - dt.timedelta(days=913)).isoformat()
