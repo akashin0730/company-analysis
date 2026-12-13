@@ -65,6 +65,9 @@ function buildCoKeys(U, V) {
   return keys;
 }
 
+// 戦略の問い（シナリオで試す画面へ案内する）
+const SIM_WORDS = /進化|伸ばすには|伸ばせ|強化するには|成長させ|どうすれば|どうしたら|戦略|シナリオ|シミュレーション|買収したら|m&a|撤退|選択と集中|打ち手|てこ入れ|立て直/;
+
 // ---------------------------------------------------------------- 質問を読み取る
 async function parseQuestion(q) {
   const [V, U, O] = await Promise.all([loadVocab(), loadUni(), loadOnto()]);
@@ -446,6 +449,12 @@ async function answerQuestion(q, st = {}, base = {}) {
   if (P.cos.length) {
     const cs = await rowsOf(P.cos.slice(0, 8));
     if (cs.length > 1) return { ...ansCompanies(cs, P), st: {} };
+    // 「〜を進化させるには？」「買収したら？」のような戦略の問いは、シナリオの計算（#sim=）へ案内する
+    if (cs.length === 1 && SIM_WORDS.test(qn(q))) {
+      const r = await ansCompany(cs[0], P), href = `#sim=${cs[0].id}&q=${encodeURIComponent(q)}`;
+      return { ...r, a: `この問いは、打ち手を組み合わせたシナリオで計算してみるのが近道です。買収・売却・利益率の改善・新しい地域などを${nm(cs[0])}の決算と事業ごとの数字で試し、結果から次の一手を重ねられます。\n\n` + r.a,
+        html: more(href, `${nm(cs[0])}のシナリオで試す`) + (r.html || ""), st: {} };
+    }
     if (cs.length === 1) return { ...await ansCompany(cs[0], P), st: {},
       chips: [P.dx ? `${nm(cs[0])}の利益率は同業と比べてどう？` : `${nm(cs[0])}のDXは？`, ...(cs[0].market === "jp" && !P.met.some(m => m.key === "salary") ? [`${nm(cs[0])}の平均年収は？`] : [])] };
   }

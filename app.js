@@ -455,6 +455,7 @@ async function renderCompany(id) {
         <h1>${esc(v.name)}</h1>
         <p class="lead">${esc(ins?.one_liner || auto?.lead || `${place(v)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}${c.currency && !["JPY", "USD"].includes(c.currency) && toYen(c.revenue, c.currency) != null ? `（${moneyIn(c.revenue, c.currency, "JPY")}）` : ""}。`)}</p>
         <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
+        <p class="sim-entry"><a class="btn-soft" href="#sim=${esc(id)}">シナリオで試す →</a><span class="muted small">買収・売却・利益率の改善などを組み合わせて計算</span></p>
       </div>
       <div class="kpis">${kpi.map(([l, x]) => `<div><span>${esc(l)}</span><b>${x}</b></div>`).join("")}</div>
     </section>
@@ -1133,6 +1134,7 @@ function route() {
   else if ((m = h.match(/^ind=(\w+)/))) renderIndustry(m[1]);
   else if ((m = h.match(/^sec=(\d+)/))) renderSector(m[1]);
   else if ((m = h.match(/^rel=(.*)/))) renderRel(m[1]);
+  else if ((m = h.match(/^sim=([\w.-]+)(?:&q=(.*))?/))) renderSim(m[1], m[2] ? decodeURIComponent(m[2]) : null);
   else if (h === "all") renderAll();
   else if (h === "list") renderList();
   else if (h === "map") renderMap();
