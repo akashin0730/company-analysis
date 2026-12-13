@@ -29,7 +29,8 @@ DATA = ROOT / "data"
 OUT = DATA / "onto"
 BASE = "https://akashin0730.github.io/company-analysis/onto#"
 
-FX = {"JPY": 1, "USD": 150, "EUR": 162, "GBP": 190, "CAD": 108, "AUD": 98, "HKD": 19, "CNY": 21, "TWD": 4.7}
+# 通貨をまたぐ規模の比較に使う円の目安（data/fx.json、画面と同じ表）
+FX = json.loads((DATA / "fx.json").read_text(encoding="utf-8"))["jpy"]
 
 # ---------------------------------------------------------------- 辞書
 CLASSES = {
@@ -434,7 +435,7 @@ def main() -> None:
             "themes": themes, "metrics": metrics,
             "doc": {"desc": t.get("desc") or src.get("desc"), "url": t.get("url") or src.get("url"), "filed": t.get("filed") or src.get("filed")},
         }
-        node["_yen"] = (m.get("revenue") or 0) * FX.get(m.get("currency"), 150) or None
+        node["_yen"] = (m.get("revenue") or 0) * FX.get(m.get("currency"), 0) or None
         nodes.append(node)
 
     similar(nodes)
