@@ -37,6 +37,51 @@ let INDEX = null, DIGEST = {}, charts = [];
 function clearCharts() { charts.forEach(c => c.destroy()); charts = []; }
 const ASK = (window.ASK_ENDPOINT || "").trim();
 
+// ---------------------------------------------------------------- 音声入力（ブラウザ内蔵の音声認識。追加料金なし）
+// Chrome（PC・Android）、Edge、Safari（iPhone・Mac）で使える。未対応のブラウザやアプリ内ブラウザでは、
+// ボタンを押すとキーボードのマイク（音声入力）を案内する。話し終えたら、そのまま質問を送る。
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MIC_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+let micNow = null; // 聞いている最中の認識（同時に一つだけ）
+function addMic(form, input) {
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.className = "mic"; btn.innerHTML = MIC_SVG;
+  btn.setAttribute("aria-label", "声で入力"); btn.title = "声で入力";
+  input.after(btn);
+  const ph = input.placeholder;
+  // 案内やエラーは欄の下に出す（スマホでは欄の中に収まらないので）
+  const msg = document.createElement("p"); msg.className = "mic-msg"; msg.setAttribute("role", "status"); msg.hidden = true;
+  form.after(msg);
+  let tip = 0;
+  const say = (t, ms = 6000) => { clearTimeout(tip); msg.textContent = t; msg.hidden = !t; if (t) tip = setTimeout(() => msg.hidden = true, ms); };
+  const submit = () => form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit", { cancelable: true }));
+  btn.onclick = () => {
+    if (!SpeechRec) { input.focus(); say("このブラウザは声の入力に未対応です。キーボードのマイクボタンで話して、そのあと「聞く」を押してください。", 9000); return; }
+    if (micNow) { micNow.stop(); return; } // もう一度押すと止める
+    const rec = new SpeechRec();
+    rec.lang = "ja-JP"; rec.interimResults = true; rec.continuous = false; rec.maxAlternatives = 1;
+    let text = "", failed = false;
+    rec.onresult = e => { text = [...e.results].map(r => r[0].transcript).join(""); input.value = text; };
+    rec.onerror = e => {
+      failed = true;
+      say(e.error === "not-allowed" || e.error === "service-not-allowed" ? "マイクの使用が許可されていません。ブラウザ（アプリ）の設定でマイクを許可してください。"
+        : e.error === "no-speech" ? "聞き取れませんでした。もう一度マイクを押して話してください。"
+        : e.error === "network" ? "音声認識につながりませんでした。通信を確かめてください。"
+        : e.error === "aborted" ? "" : "声の入力ができませんでした。キーボードのマイクボタンもお使いいただけます。");
+    };
+    rec.onend = () => {
+      micNow = null; btn.classList.remove("on"); btn.setAttribute("aria-pressed", "false");
+      input.placeholder = ph; if (!failed) say("");
+      text = text.trim();
+      if (text) { input.value = text; submit(); } // 話し終えたらそのまま聞く
+    };
+    input.value = ""; input.placeholder = "どうぞ、話してください…"; say("");
+    btn.classList.add("on"); btn.setAttribute("aria-pressed", "true");
+    micNow = rec;
+    try { rec.start(); } catch { rec.onend(); }
+  };
+}
+
 // ================================================================ 問いかけ欄（会社・業界・全体で共通）
 const chats = {}; // target → [{q, a, pre}]
 function askPanel(el, { target, title, note, faq = [], placeholder, srcLabel = () => "", base = {} }) {
@@ -65,6 +110,7 @@ function askPanel(el, { target, title, note, faq = [], placeholder, srcLabel = (
       b.onclick = e => { if (!e.target.closest("a")) send(b.dataset.q); };
       if (b.tagName !== "BUTTON") b.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); send(b.dataset.q); } };
     });
+    addMic($(".ask-form", el), $(".ask-form input", el));
     $(".ask-form", el).onsubmit = e => { e.preventDefault(); const q = e.target.q.value.trim(); if (q) send(q); };
     // 最新の質問が欄の上に来るように（長い回答の頭から読めるように）
     const lg = $(".ask-log", el), lq = $$(".bubble.q", el).at(-1); if (lq) lg.scrollTop = lq.offsetTop - lg.offsetTop - 4;
@@ -195,6 +241,7 @@ function renderHome() {
     $$("li", sugg).forEach(li => li.onmousedown = e => { e.preventDefault(); li.dataset.ask ? askAll(q) : go(hits[+li.dataset.i]); });
   };
   input.onblur = () => setTimeout(() => sugg.hidden = true, 100);
+  addMic($("#search"), input);
   $("#search").onsubmit = e => {
     e.preventDefault();
     const q = input.value.trim(); if (!q) return;
