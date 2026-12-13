@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-10",
+ "updated": "2026-12-13",
  "about": "企業データのオントロジー。日米の上場企業（全業種）について、もの（classes）と関係（relations）、指標・業種・事業の種類・テーマの定義。",
  "base": "https://akashin0730.github.io/company-analysis/onto#",
  "classes": {
