@@ -1,0 +1,459 @@
+{
+ "id": "us-home-rate",
+ "kind": "theme",
+ "title": "米国のホームビルダーの金利と値引き",
+ "made": "2026-12-14",
+ "by": "hand",
+ "about": "テーマ横断カード。米国10-Kの原文から Claude が手で読み取った数字と課題。数字はすべて原文（本文・XBRL）にあるもので、無いものは書かない。angles.js の ansTopic が読む。",
+ "focus": "金利高と値引きへの対応",
+ "money_title": "数字で見ると（住宅の粗利率）",
+ "issue_title": "何が起きているか",
+ "doc_word": "年次報告書（10-K）",
+ "lead": "米国の大手ホームビルダー（分譲住宅会社）は、そろって10-Kで「住宅ローン金利の高止まりで家が買いにくい（affordability の悪化）」と書き、売るために値引きや金利の買い下げ（buydown：会社がお金を出して買い手のローン金利を下げる特典）を増やしています。その分、住宅の粗利率が下がり、メリテージは24.9%→19.7%（5.2ポイント低下）、M/Iホームズは24.7%→20.8%、パルトは28.9%→26.3%。D.R.ホートン・パルト・M/Iホームズは「値引きはしばらく高いまま」と見ています。一方 KBホームは、特典をほぼやめて本体価格を下げる分かりやすい売り方に切り替えた、という違う手を取りました。",
+ "caveat": "粗利率は各社が10-Kに書いた『住宅の粗利率』で、定義（土地の減損を含むかなど）は会社ごとに少し違います。レナー・トール・センチュリーの粗利率は、手元の原文（本文の前半のみ）に無いため、XBRLの税引前利益率を載せました。値引きの総額を書いているのはM/Iホームズ（と、増えた額だけのドリーム・ファインダーズ）だけで、ほかは開示なし。決算期は会社ごとに違い、D.R.ホートンだけ2026年9月期、ほかは2025年10〜12月期です。",
+ "issue_tags": {
+  "rate": "金利高で家が買いにくい（affordability）",
+  "incentive": "値引き・金利の買い下げ（buydown）を増やす",
+  "margin": "粗利率が下がる",
+  "land": "土地代・在庫の重さ（減損・手付金の放棄）",
+  "simple": "特典をやめて本体価格を下げる"
+ },
+ "companies": [
+  {
+   "id": "US_DHI",
+   "name": "D.R.ホートン",
+   "biz": "米国の分譲住宅（最大手）",
+   "period": "2026年9月期",
+   "facts": [
+    {
+     "label": "住宅の粗利率",
+     "value": "20.2%",
+     "note": "前年 21.5%"
+    },
+    {
+     "label": "売上",
+     "value": "330億ドル",
+     "note": "前年 343億ドル"
+    },
+    {
+     "label": "平均販売価格",
+     "value": "36万3,600ドル",
+     "note": "平均価格は2%下落"
+    }
+   ],
+   "summary": "金利の上昇と消費者の慎重さで需要が鈍り、値下げと買い下げで粗利率が20.2%に。2027年9月期も値引きは高いままと見る。",
+   "issues": [
+    {
+     "tag": "rate",
+     "text": "買いやすさの悪化・住宅ローン金利の上昇・慎重な消費者心理が需要を押し下げた。",
+     "quote": "During fiscal 2026, new home demand was impacted by affordability constraints, rising mortgage rates and cautious consumer sentiment.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "margin",
+     "text": "平均価格の2%下落と、買い下げを含む値引きの増加で粗利率が下がった。",
+     "quote": "Home sales gross margin decreased to 20.2% from 21.5%, reflecting a 2% decline in our average sales price and higher incentives, including mortgage rate buydowns.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "incentive",
+     "text": "値引きは次の期も高いままと見て、金利を見ながら調整する。",
+     "quote": "We expect incentives to remain elevated during fiscal 2027 and will continue to adjust incentive levels based on changes in market conditions and mortgage interest rates.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "値下げと家の小型化で買いやすくする",
+    "自社のローン会社（DHI Mortgage）で買い手の住宅ローンを取り次ぐ",
+    "土地は子会社フォレスター（約62%保有）経由の購入契約で押さえる"
+   ],
+   "src": {
+    "desc": "10-K（2026年9月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/882184/000088218426000157/dhi-20260930.htm"
+   }
+  },
+  {
+   "id": "US_LEN",
+   "name": "レナー",
+   "biz": "米国の分譲住宅",
+   "period": "2025年11月期",
+   "facts": [
+    {
+     "label": "税引前利益率",
+     "value": "8.2%",
+     "note": "XBRL。粗利率は手元の原文に無し"
+    },
+    {
+     "label": "売上",
+     "value": "342億ドル",
+     "note": "前年比 -3.5%（XBRL）"
+    }
+   ],
+   "summary": "粗利を『衝撃吸収材』と呼び、利益率を削ってでも着工と販売のペースを保つ方針。値下げ・値引きで販売を維持。",
+   "issues": [
+    {
+     "tag": "incentive",
+     "text": "金利が上がって家が買いにくくなり、多くの分譲地で値下げや値引きを増やした。",
+     "quote": "increased interest rates as compared to prior years have made our homes less affordable to many prospective buyers and led us to reduce prices and/or increase sales incentives in a number of our communities to maintain sales pace.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "margin",
+     "text": "粗利をクッションにして、着工・販売のペースを一定に保つ。",
+     "quote": "We adjust prices, with our gross margin being a shock absorber, in an effort to maintain consistent starts and sales paces",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "rate",
+     "text": "需要が弱く、インフレに見合うほど値上げできず利益率が縮んだ。",
+     "quote": "Weaker demand has precluded us from raising home prices enough to keep up with the rate of inflation, which has reduced our profit margins.",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "粗利を削って販売ペースを維持（even flow）",
+    "土地を持たない『ランドライト』へ（Millrose など土地保有会社を活用）",
+    "建設コスト削減と工期短縮"
+   ],
+   "src": {
+    "desc": "10-K（2025年11月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/920760/000162828026003870/len-20251130.htm"
+   }
+  },
+  {
+   "id": "US_PHM",
+   "name": "パルトグループ",
+   "biz": "米国の分譲住宅",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "住宅の粗利率",
+     "value": "26.3%",
+     "note": "前年 28.9%。四半期では 27.5%→24.7%"
+    },
+    {
+     "label": "土地在庫の減損",
+     "value": "7,740万ドル"
+    },
+    {
+     "label": "土地オプションの手付金等の放棄",
+     "value": "4,840万ドル"
+    }
+   ],
+   "summary": "粗利率は四半期ごとに下がり続けた。値引きは売れ残りの建売の値下げと、諸費用負担・金利の買い下げに集中。",
+   "issues": [
+    {
+     "tag": "incentive",
+     "text": "値引きは、建売（注文前に建てた家）の値下げと、諸費用負担・金利の買い下げに集中させた。",
+     "quote": "focusing sales incentives on discounts on spec inventory (houses without customer orders) and closing cost incentives, especially mortgage interest rate buydowns.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "margin",
+     "text": "粗利率は年間で26.3%、四半期では27.5%から24.7%へ毎期低下。",
+     "quote": "gross margin from home sales decreased each quarter in 2025, from 27.5% in the first quarter of 2025 to 24.7% in the fourth quarter of 2025.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "land",
+     "text": "条件の合わなくなった土地オプションから手を引き、手付金などを損失にした。",
+     "quote": "have made decisions to walk away from a number of land option agreements, which resulted in write-offs of deposits and pre-acquisition costs totaling $48.4 million in 2025.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "着工ペースを落とす",
+    "売れ残りの完成在庫を減らす",
+    "協力会社と資材・労務の単価を見直す"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/822416/000082241626000007/phm-20251231.htm"
+   }
+  },
+  {
+   "id": "US_NVR",
+   "name": "NVR",
+   "biz": "米国の分譲住宅（東部中心）",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "住宅の粗利率",
+     "value": "21.2%",
+     "note": "前年 23.7%"
+    },
+    {
+     "label": "土地の手付金の減損",
+     "value": "約7,590万ドル"
+    }
+   ],
+   "summary": "下期の需要の弱さを受けて多くの分譲地を値下げ方向に見直し。その影響で2026年上期の粗利率が大きく下がると予告。",
+   "issues": [
+    {
+     "tag": "margin",
+     "text": "区画コストの上昇と、買いにくさによる値下げ圧力で粗利率が21.2%に。",
+     "quote": "Gross profit margin percentage in 2025 decreased to 21.2% from 23.7% in 2024.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "incentive",
+     "text": "少なくなった買い手を取り合うため、多くの分譲地の売り方を見直した。",
+     "quote": "we repositioned many communities to better compete for a reduced number of buyers.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "土地は持たずにオプション（手付金）で押さえる従来のやり方を維持",
+    "分譲地ごとの価格の見直し"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/906163/000090616326000018/nvr-20251231.htm"
+   }
+  },
+  {
+   "id": "US_TOL",
+   "name": "トール・ブラザーズ",
+   "biz": "米国の高級分譲住宅",
+   "period": "2025年10月期",
+   "facts": [
+    {
+     "label": "税引前利益率",
+     "value": "16.3%",
+     "note": "XBRL。粗利率は手元の原文に無し"
+    },
+    {
+     "label": "契約額",
+     "value": "98.5億ドル",
+     "note": "前年比 -2%（9,943戸）"
+    }
+   ],
+   "summary": "高級住宅が中心でも需要は弱く、特に価格帯の低い層で買いにくさが響く。必要な所だけ値引きを増やす。",
+   "issues": [
+    {
+     "tag": "rate",
+     "text": "買いにくさは特に低い価格帯で強く、需要の弱さは2026年10月期の第1四半期にも続いている。",
+     "quote": "ongoing affordability pressures, especially at the lower end of the market",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "incentive",
+     "text": "必要な所で値引きを増やし、価格・利益率と販売ペースのバランスを取る。",
+     "quote": "We have responded to these conditions by strategically managing our pricing, including by increasing incentives where necessary",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "受注生産中心から建売（スペック）を増やす",
+    "分譲地ごとに値引きを調整"
+   ],
+   "src": {
+    "desc": "10-K（2025年10月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/794170/000079417025000112/tol-20251031.htm"
+   }
+  },
+  {
+   "id": "US_KBH",
+   "name": "KBホーム",
+   "biz": "米国の分譲住宅（一次取得者が約半分）",
+   "period": "2025年11月期",
+   "facts": [
+    {
+     "label": "住宅の粗利率",
+     "value": "18.6%",
+     "note": "前年 21.0%"
+    },
+    {
+     "label": "月あたり受注（1分譲地）",
+     "value": "3.7戸",
+     "note": "前年 4.4戸"
+    }
+   ],
+   "summary": "値引きや特典で釣るのをやめ、本体価格を下げて分かりやすくする売り方に2025年2月から切り替え。粗利率は値下げで18.6%に。",
+   "issues": [
+    {
+     "tag": "simple",
+     "text": "特典をほぼ付けない、分かりやすい本体価格で中古住宅と競う売り方にした。",
+     "quote": "we implemented a simplified sales strategy focused on providing a straightforward, transparent base price, with limited, if any, concessions or incentives",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "margin",
+     "text": "値下げ・土地代の上昇などで粗利率が下がった。",
+     "quote": "Our housing gross profit margin for 2025 was 18.6%, compared to 21.0% for 2024, due to price reductions, higher relative land costs, geographic mix, and an increase in inventory-related charges",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "rate",
+     "text": "高い住宅ローン金利などで、買い手が決断をためらった。",
+     "quote": "persistently elevated mortgage loan interest rates over the course of the year limited the pool of actionable buyers",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "本体価格を下げ、特典を減らす（2025年2月から順次）",
+    "工期短縮と建設コスト削減"
+   ],
+   "src": {
+    "desc": "10-K（2025年11月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/795266/000079526626000017/kbh-20251130.htm"
+   }
+  },
+  {
+   "id": "US_MTH",
+   "name": "メリテージ・ホームズ",
+   "biz": "米国の分譲住宅（すべて建売）",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "住宅の粗利率",
+     "value": "19.7%",
+     "note": "前年 24.9%"
+    },
+    {
+     "label": "平均販売価格",
+     "value": "5.6%下落",
+     "note": "金利の買い下げなどを多く使ったため"
+    }
+   ],
+   "summary": "下げ幅が最も大きい。金利のロック・買い下げを『中古住宅に無い強み』として前面に出した分、粗利率が5ポイント以上下がった。",
+   "issues": [
+    {
+     "tag": "incentive",
+     "text": "金利のロックや買い下げを出せることが、中古住宅に対する強みだとしている。",
+     "quote": "Our ability to offer financing incentives, including interest rate locks and buy-downs, remains a key differentiator, primarily compared to resale homes",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "margin",
+     "text": "金融面の特典の多用、区画コストの上昇などで粗利率が19.7%に。",
+     "quote": "Home closing gross margin was 19.7% for the year ended December 31, 2025 compared to 24.9% in 2024. The year-over-year margin decline was due to increased utilization of financing incentives, higher lot costs",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "land",
+     "text": "やめた土地契約の費用3,940万ドルなども粗利を押し下げた。",
+     "quote": "$39.4 million in charges incurred related to terminated land contracts",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "すぐ入居できる建売を60日で引き渡す",
+    "仲介業者との連携"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/833079/000083307926000010/mth-20251231.htm"
+   }
+  },
+  {
+   "id": "US_MHO",
+   "name": "M/Iホームズ",
+   "biz": "米国の分譲住宅（中西部・南部）",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "住宅の粗利率",
+     "value": "20.8%",
+     "note": "前年 24.7%"
+    },
+    {
+     "label": "値引き・諸費用負担（売上から差し引き）",
+     "value": "2億ドル",
+     "note": "前年 1億3,130万ドル"
+    },
+    {
+     "label": "金利の買い下げの増加分",
+     "value": "5,330万ドル"
+    }
+   ],
+   "summary": "値引きの額を数字で出している珍しい社。売上から差し引いた値引き・諸費用負担は2億ドルと前年の約1.5倍。2026年も買い下げを続けると明言。",
+   "issues": [
+    {
+     "tag": "incentive",
+     "text": "売上から差し引いた値引き・諸費用負担は2億ドル（前年1億3,130万ドル）。",
+     "quote": "Our revenue and average sales price reflect a $200.0 million reduction for incentives and closing costs in 2025 compared to a $131.3 million reduction for incentives and closing costs in 2024.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "margin",
+     "text": "金利の買い下げの増加5,330万ドルなどで、住宅の粗利率は3.9ポイント低下。",
+     "quote": "homebuilding gross margin percentage declined 390 basis points from 24.7% in the prior year to 20.8% in 2025.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "rate",
+     "text": "金利が多少下がる予想はあっても、所得・価格・金利がかみ合うまで買いにくさは続くと見る。",
+     "quote": "we anticipate that affordability challenges are likely to persist until consumer incomes, housing prices, and financing costs are more aligned.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "分譲地ごとに金利の買い下げなど的を絞った値引き",
+    "低い借入水準を保つ"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/799292/000079929226000006/mho-20251231.htm"
+   }
+  },
+  {
+   "id": "US_DFH",
+   "name": "ドリーム・ファインダーズ・ホームズ",
+   "biz": "米国の分譲住宅（南東部中心）",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "住宅の粗利率",
+     "value": "17.4%",
+     "note": "前年 18.3%"
+    },
+    {
+     "label": "平均販売価格",
+     "value": "47万7,917ドル",
+     "note": "前年比 -6%"
+    },
+    {
+     "label": "値引きの増加分",
+     "value": "3,500万ドル"
+    }
+   ],
+   "summary": "一次取得層で特に買いにくさが強く、価格は主に金利の買い下げで調整。平均価格は6%下がった。",
+   "issues": [
+    {
+     "tag": "incentive",
+     "text": "価格の競争力は、主に住宅ローンの買い下げと値引きで出している。",
+     "quote": "we remain focused on providing competitive pricing relative to market demand, predominately through providing mortgage buydown commitments and incentives that align with each sales cycle.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "rate",
+     "text": "買いにくさは特に一次取得者向けの価格帯で強い。",
+     "quote": "Homebuyers across our markets continue to face significant affordability challenges, especially in entry-level price points.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "土地を持たない『ランドライト』戦略",
+    "工期短縮と直接費の削減"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1825088/000162828026010837/dfh-20251231.htm"
+   }
+  }
+ ],
+ "others": [
+  {
+   "id": "US_CCS",
+   "name": "センチュリー・コミュニティーズ",
+   "text": "引き渡しの約94%が FHA（連邦住宅局）保険付きローンの上限より安い家。買いやすさのために金融面の特典や値引きを出す方針。税引前利益率は4.7%（XBRL、売上は前年比 -6.4%）。"
+  }
+ ],
+ "next": [
+  "アメリカのホームビルダーの決算状況は？",
+  "日本のハウスメーカーの米国事業は？",
+  "米国の住宅会社で利益率が高いのは？",
+  "Meritage Homesの事業は？"
+ ]
+}
