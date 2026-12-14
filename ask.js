@@ -748,7 +748,7 @@ async function answerQuestion(q, st = {}, base = {}) {
   const wide = x.dim || x.rel || x.disc; // 会社ではなく全体についての質問
   const asks = P.met.length || P.overview || P.dx || P.themes.length || P.biz.length || P.cmp || P.markets.length || P.why || vague;
   // 会社ページで「株主構成は？」「子会社は？」のように主語を省いた、その会社についての質問
-  if (!scopes.length && !P.cos.length && base.co && !P.all && !wide && (P.topics.length || (P.biz.includes("overseas") && !P.themes.length))) P.cos = [base.co];
+  if (!scopes.length && !P.cos.length && base.co && !P.all && !wide && (x.abroad || P.topics.length || (P.biz.includes("overseas") && !P.themes.length))) P.cos = [base.co];
   if (!scopes.length && !P.cos.length && asks) {
     if (P.all) scopes = [{ kind: "all" }];
     else if (x.dim === "sector") scopes = [{ kind: "all" }];
@@ -758,6 +758,12 @@ async function answerQuestion(q, st = {}, base = {}) {
     else if (P.themes.length || P.biz.length || P.dx) scopes = [{ kind: "onto" }];
     else scopes = [{ kind: "all" }]; // 業種の指定がなければ日米の全業種から
     if (!P.markets.length && st.markets && !P.cmp) P.markets = st.markets;
+  }
+  // 日本の会社の海外事業・海外子会社（angles.js）
+  if (x.abroad && (P.cos.length || scopes.length || !base.co)) {
+    const cs = P.cos.length ? await rowsOf(P.cos.slice(0, 4)) : [];
+    const r = await ansAbroad(P, scopes, cs).catch(e => (console.error(e), null));
+    if (r) return { ...r, st: {} };
   }
   // 会社
   if (P.cos.length) {

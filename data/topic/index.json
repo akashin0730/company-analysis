@@ -1,0 +1,23 @@
+{
+ "about": "テーマ横断カードの一覧。match は質問の業界（groups / sectors）と地域（us / overseas）。",
+ "cards": [
+  {
+   "id": "jp-home-us",
+   "title": "日本のハウスメーカーの米国事業",
+   "match": {
+    "groups": [
+     "home"
+    ],
+    "region": [
+     "us",
+     "overseas"
+    ]
+   },
+   "companies": [
+    "JP_1928",
+    "JP_1911",
+    "JP_1925"
+   ]
+  }
+ ]
+}

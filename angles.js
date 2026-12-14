@@ -47,6 +47,9 @@ function vagueOf(P) {
     if (p.mood && !x.mood) x.mood = p.mood;
     if (p.note) x.notes.push(p.note);
   }
+  // 「日本の〇〇の米国子会社／海外事業」: 国どうしの比較ではなく、日本の会社が海外でやっている事業の話
+  const rg = Object.keys(G.regions || {}).find(k => G.regions[k].some(r => (G.abroad_words || []).some(w => new RegExp(`${qn(r)}(の|での|における|にある)?${qn(w)}`).test(t))));
+  if (rg) { x.abroad = rg; P.markets = ["jp"]; P.both = false; P.cmp = false; P.biz = P.biz.filter(b => b !== "overseas"); P.topics = []; }
   if (x.mood === "down") P.low = true;
   return x;
 }
@@ -471,4 +474,85 @@ async function multiAngle(P, sc, mks, old) {
     return angles.length ? { ...r, html: (r.html || "") + `<p class="ang-lbl">会社の順位のほかに、別の切り口でも見ると</p>` + angleHTML(angles, { note: baseNote(C) }) } : r;
   }
   return ansPulse(C, old.overview ? await old.overview() : null);
+}
+
+// ================================================================ 海外の事業・子会社（「日本のハウスメーカーの米国子会社はいくら儲かっていて、何が課題？」）
+// 親会社 → 海外の子会社 → その事業の儲け → 現地の同業との差 → 課題 をつないで答える。
+// 数字と課題は、有価証券報告書の原文から手で読み取ったテーマ横断カード（data/topic/）を使う。カードが無い業界は、原文から関係する文を自動で拾う。
+const REGION = { us: { label: "米国", re: /米国|アメリカ|北米/ }, overseas: { label: "海外", re: /海外|国際事業|米国|アメリカ|北米|豪州|オーストラリア|アジア|欧州/ } };
+const ISSUE_RE = /金利|関税|減少|減益|低下|悪化|評価損|減損|在庫|棚卸|値引|インセンティブ|課題|リスク|懸念|高止まり|不透明|延期|低迷|伸び悩|訴訟|人材確保|為替/;
+let TOPICS = null;
+const loadTopics = async () => TOPICS ||= (await getJSON("data/topic/index.json"))?.cards || [];
+const oku = v => v >= 1e4 ? `${Math.floor(v / 1e4)}兆${(v % 1e4).toLocaleString("ja-JP")}億円` : `${v.toLocaleString("ja-JP")}億円`;
+const quoteHTML = (name, text, quote, sec) => `<div class="tq"><p><b>${esc(name)}</b>　${esc(text)}</p>${quote ? `<blockquote>「${esc(quote)}」<cite>${esc(sec || "")}</cite></blockquote>` : ""}</div>`;
+
+async function ansAbroad(P, scopes, cs) {
+  const region = P.x.abroad, cards = await loadTopics();
+  const meta = cards.find(c => c.match.region.includes(region) && (cs.length ? cs.every(c2 => c.companies.includes(c2.id)) : scopes.some(s => (c.match.groups || []).includes(s.id) || (c.match.sectors || []).includes(s.id))));
+  const card = meta && await getJSON(`data/topic/${meta.id}.json`);
+  if (card) return ansTopic(card, P, cs);
+  return ansAbroadAuto(P, scopes, cs, region);
+}
+// テーマ横断カードから
+async function ansTopic(card, P, cs) {
+  const only = cs.length ? new Set(cs.map(c => c.id)) : null, L = only ? card.companies.filter(c => only.has(c.id)) : card.companies;
+  const mg = c => c.profit / c.sales, m = mOf(P, "margin"), tags = card.issue_tags;
+  // 現地の同業（決算データからその場で集計）
+  const peers = (await scopeRows({ kind: "group", id: card.peer.group }, P)).filter(c => c.market === card.peer.market && mv(m, c) != null).sort((a, b) => yenSize(b) - yenSize(a));
+  const pm = mmed(m, peers), below = L.filter(c => mg(c) < pm), g = mOf(P, "growth"), pg = mmed(g, peers);
+  const money = { key: "money", title: "いくら儲かっているか", score: 9,
+    say: L.map(c => `**${c.name}**は${c.biz}で売上 ${oku(c.sales)}・${c.profit_label} **${oku(c.profit)}**（利益率 ${pct(mg(c))}）${c.yoy_profit != null ? `、利益は前の期から ${signPct(c.yoy_profit)}` : ""}。`).join("\n"),
+    html: barsOf(L.slice().sort((a, b) => b.profit - a.profit).map(c => ({ label: c.name, v: c.profit, mk: "jp", f: `${oku(c.profit)}（${pct(mg(c))}）`, q: `${c.name}の事業別の売上と利益は？` })), `${card.region_label}を含む海外の事業の利益（かっこ内は利益率）`, { fmt: "people", key: "p" })
+      + qaTable(L, [{ h: "会社", l: 1, v: c => `<a href="#co=${c.id}"><i class="dot jp"></i>${esc(c.name)}</a>` }, { h: "何の数字か", l: 1, v: c => esc(c.biz) }, { h: "決算期", v: c => esc(c.period) }, { h: "売上", v: c => oku(c.sales) },
+        { h: "前期比", v: c => c.yoy_sales == null ? "—" : `<span class="${cls(c.yoy_sales)}">${signPct(c.yoy_sales)}</span>` }, { h: "利益", v: c => `${oku(c.profit)}<small class="orig">${esc(c.profit_label)}</small>` },
+        { h: "前期比", v: c => c.yoy_profit == null ? "—" : `<span class="${cls(c.yoy_profit)}">${signPct(c.yoy_profit)}</span>` }, { h: "利益率", v: c => pct(mg(c)) }]) };
+  const peer = peers.length >= 3 ? { key: "peer", title: `${card.peer.label}と比べると`, score: 8,
+    say: `${card.peer.label}${peers.length}社の利益率は中央値 **${pct(pm)}**（売上の前期比は ${signPct(pg)}）。${L.map(c => `${c.name} ${pct(mg(c))}`).join("、")}なので、`
+      + (L.length === 1 ? (below.length ? "現地の同業の真ん中に届いていません。" : "現地の同業の真ん中を上回っています。") : below.length === L.length ? "どこも現地の同業の真ん中に届いていません。" : below.length ? `**${below.map(c => c.name).join("・")}は現地の同業の真ん中を下回り**、${L.filter(c => !below.includes(c)).map(c => c.name).join("・")}は上回っています。` : "どこも現地の同業の真ん中を上回っています。")
+      + (pg < 0 ? `現地の同業も売上が減っており、市場全体が逆風です。` : ""),
+    html: barsOf([...L.map(c => ({ label: `${c.name}の${card.region_label}など`, v: mg(c), mk: "jp" })), ...peers.slice(0, 6).map(c => ({ c, v: mv(m, c), q: coQ(c, m) }))].sort((a, b) => b.v - a.v), `利益率（青は日本の会社の海外事業、橙は${card.peer.label}の大手）`, m),
+    q: `${card.peer.market === "us" ? "アメリカ" : ""}の${P.V.groups[card.peer.group]?.words?.[0] || "同業"}の決算状況は？` } : null;
+  const byTag = Object.keys(tags).map(t => ({ t, cs: L.filter(c => c.issues.some(i => i.tag === t)) })).filter(x => x.cs.length).sort((a, b) => b.cs.length - a.cs.length);
+  const issue = { key: "issue", title: "何が課題か", score: 7,
+    say: byTag.slice(0, 4).map(x => `**${tags[x.t]}**（${x.cs.map(c => c.name).join("・")}）`).join("、") + "が挙がっています。下は各社の有価証券報告書の言葉です。",
+    html: byTag.map(x => `<p class="tq-h">${esc(tags[x.t])}<small>${x.cs.length}社</small></p>` + x.cs.flatMap(c => c.issues.filter(i => i.tag === x.t).map(i => quoteHTML(c.name, i.text, i.quote, i.sec))).join("")).join("") };
+  const subs = { key: "subs", title: "どんな子会社で稼いでいるか", score: 6,
+    say: L.map(c => `${c.name}は${listJa(c.subs.slice(0, 3).map(s => `**${s.name}**`))}${c.subs.length > 3 ? ` など${c.subs.length}社` : ""}`).join("、") + "。現地の住宅会社を買収して広げています。",
+    html: qaTable(L.flatMap(c => c.subs.map((s, i) => ({ c, s, i }))), [{ h: "親会社", l: 1, v: x => x.i ? "" : `<a href="#co=${x.c.id}">${esc(x.c.name)}</a>` }, { h: `${card.region_label}の主な会社`, l: 1, v: x => esc(x.s.name) }, { h: "メモ", l: 1, v: x => esc(x.s.note || "") }]),
+    q: L.length === 1 ? `${L[0].name}の子会社・グループ会社は？` : null };
+  const act = { key: "act", title: "会社はどう手を打っているか", score: 5, say: L.map(c => `**${c.name}**: ${c.actions.join("、")}。`).join("\n") };
+  const oth = !only && card.others?.length ? { key: "oth", title: "ほかの会社は", score: 4, say: card.others.map(o => `**${o.name}**: ${o.text}`).join("\n") } : null;
+  const best = L.slice().sort((a, b) => mg(b) - mg(a))[0];
+  const a = (only ? L.map(c => `**${c.name}の海外（${card.region_label}が中心）の事業**: ${c.summary}`).join("\n") : card.lead)
+    + (L.length > 1 ? `\n儲けは${L.map(c => `${c.name}が ${oku(c.profit)}`).join("、")}で、利益率は${best.name}（${pct(mg(best))}）が最も高く、${card.peer.label}の真ん中は ${pct(pm)} です。` : `\n${card.peer.label}の利益率の真ん中は ${pct(pm)} です。`);
+  const srcs = L.map(c => `<a href="${esc(c.src.url)}" target="_blank" rel="noopener">${esc(c.name)} ${esc(c.src.desc)}</a>`).join("、");
+  return { a, html: angleHTML([money, peer, issue, subs, act, oth].filter(Boolean), { note: `${esc(card.caveat)}同業の数字は決算データをその場で集計したもの。出典: ${srcs}（読み取り ${esc(card.made)}）。` }),
+    chips: card.next.filter(q => !only || !q.includes("日本の")).slice(0, 4), src: "有価証券報告書の原文から読み取った数字と、決算データの集計を組み合わせた回答" };
+}
+// カードが無いとき: 重点38社の有報の原文（経営成績の分析・リスク・方針）と、事業別の数字・関係会社から自動で拾う
+async function ansAbroadAuto(P, scopes, cs, region) {
+  const R = REGION[region], sc = scopes[0];
+  let rows = cs.length ? cs : (await scopeRows(sc || { kind: "focus" }, P)).filter(c => c.market === "jp");
+  rows = rows.filter(c => c.market === "jp").sort((a, b) => (yenSize(b) || 0) - (yenSize(a) || 0)).slice(0, 12);
+  const F = await Promise.all(rows.map(async c => ({ c, text: await getJSON(`data/text/${encodeURIComponent(c.id)}.json`), onto: await ontoDetail(c.id), rel: await getJSON(`data/u/rel/${encodeURIComponent(c.id)}.json`) })));
+  const SEC = { mdna: "経営成績の分析", risks: "事業等のリスク", policy: "経営方針・課題" };
+  const got = F.map(f => {
+    const segs = (f.onto?.segments || []).filter(s => R.re.test(s.name) && s.sales > 0 && s.unit === "億円");
+    const subs = (f.rel?.affiliates || []).filter(a => !a.held_by && /LLC|Inc\.?|Corp|L\.P\.|Ltd|Pty|GmbH|S\.A\.|PTE|Co\.,/i.test(a.name)).map(a => a.name.replace(/（\s*）/g, "").trim());
+    const sents = Object.entries(SEC).flatMap(([k, lab]) => String(f.text?.sections?.[k] || "").split(/(?<=。)/).map(s => s.trim()).filter(s => s.length > 20 && s.length < 220 && !/^[(（\[]|単位/.test(s) && R.re.test(s) && !/[0-9,]{6,}[0-9△－]{4,}/.test(s)).map(s => ({ s, lab, hot: ISSUE_RE.test(s), num: /[0-9０-９]+(億|百万)円/.test(s) })));
+    return { ...f, segs, subs, money: sents.filter(x => x.num).slice(0, 2), issues: sents.filter(x => x.hot && !x.num).slice(0, 3) };
+  }).filter(x => x.segs.length || x.money.length || x.issues.length);
+  const label = cs.length ? cs.map(nm).join("・") : `日本の${sc ? scopeLabel(sc, P) : "重点38社"}`;
+  if (!got.length) return { a: `${label}の${R.label}事業について、手元の有価証券報告書のデータからは数字も記述も拾えませんでした。事業別の数字に${R.label}の区分が無く、原文の本文を持っているのも建設・住宅・プラントの38社だけです。`, chips: ["日本のハウスメーカーの米国事業は？", "積水ハウスの地域別の売上は？"] };
+  const withSeg = got.filter(x => x.segs.length);
+  const money = withSeg.length ? { key: "money", title: "いくら儲かっているか", score: 9,
+    say: withSeg.map(x => x.segs.map(s => `**${nm(x.c)}**の${s.name}は売上 ${oku(s.sales)}${s.profit != null ? `・利益 ${oku(s.profit)}（利益率 ${pct(s.profit / s.sales)}）` : ""}`).join("、")).join("。") + `。事業別の数字に${R.label}の区分があるのはこの${withSeg.length}社です。` } : null;
+  const prose = got.filter(x => x.money.length), issue = got.filter(x => x.issues.length);
+  const angles = [money,
+    prose.length ? { key: "prose", title: "原文にある数字", score: 8, say: `${R.label}に触れて金額を書いている文を、有価証券報告書から拾いました。`, html: prose.flatMap(x => x.money.map(m => quoteHTML(nm(x.c), "", m.s, m.lab))).join("") } : null,
+    issue.length ? { key: "issue", title: "何が課題か", score: 7, say: `${R.label}と、金利・減益・リスクなどの言葉が同じ文に出てくるところです（${issue.map(x => nm(x.c)).join("・")}）。`, html: issue.flatMap(x => x.issues.map(m => quoteHTML(nm(x.c), "", m.s, m.lab))).join("") } : null,
+    got.some(x => x.subs.length) ? { key: "subs", title: "海外の子会社", score: 6, say: got.filter(x => x.subs.length).map(x => `**${nm(x.c)}**: ${x.subs.slice(0, 5).join("、")}${x.subs.length > 5 ? " など" : ""}`).join("\n") } : null].filter(Boolean);
+  return { a: `${label}の${R.label}事業について、この業界はまだ手で読み込んだまとめが無いので、有価証券報告書の原文と事業別の数字から**関係するところを自動で拾いました**（${got.length}社）。${withSeg.length ? "" : `事業別の数字に${R.label}の区分がある会社は無く、儲けは原文の文から読み取る形になります。`}`,
+    html: angleHTML(angles, { note: "文は原文のままです。自動で拾っているので、関係の薄い文が混じることがあります。会社名を押すと出典の原文を確認できます。" }),
+    chips: ["日本のハウスメーカーの米国事業は？", ...got.slice(0, 2).map(x => `${nm(x.c)}の地域別の売上は？`)], src: "有価証券報告書の原文から自動で拾った回答" };
 }
