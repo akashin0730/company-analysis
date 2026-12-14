@@ -87,6 +87,7 @@ async function parseQuestion(q) {
   V.metrics.forEach(m => scan("met", m.key, m.words));
   Object.entries(V.themes).forEach(([k, ws]) => scan("theme", k, [...ws, ...(O?.themes?.[k] ? [O.themes[k]] : [])]));
   Object.entries(V.business_types).forEach(([k, ws]) => scan("biz", k, ws));
+  Object.entries(O?.business_types || {}).forEach(([k, l]) => scan("biz", k, [l]));
   Object.entries(V.company_topics || {}).forEach(([k, ws]) => scan("topic", k, ws));
   for (const [k, id] of CO_KEYS) for (let i = t.indexOf(k); i >= 0; i = t.indexOf(k, i + 1)) hits.push({ kind: "co", id, i, n: k.length });
   // 長い言葉を優先し、重なる短い言葉は捨てる（「日米」の中の「米」、「住宅ローン」の中の「住宅」など）
@@ -170,7 +171,7 @@ function spotsOf(items, { neg = "マイナス", low = false, full = false } = {}
 function qaBars(items, { cap, fmt, neg, low, full, spot = true }) {
   if (!items.length) return "";
   const vs = items.map(x => x.v), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs), span = hi - lo || 1, zero = -lo / span * 100;
-  const mks = new Set(items.map(x => x.c?.market).filter(Boolean));
+  const mks = new Set(items.map(x => x.c?.market || x.mk).filter(Boolean));
   const tags = spot ? spotsOf(items, { neg, low, full }) : new Map(), clickable = items.some(x => x.q);
   const dig = [...tags].filter(([x]) => x.q2 || x.q);
   // 金額のラベル（「約28兆901億円」など）が切れないように、いちばん長いラベルに合わせて右の列の幅を決める
@@ -178,7 +179,7 @@ function qaBars(items, { cap, fmt, neg, low, full, spot = true }) {
   return `<div class="qa-bars" style="--vw:${vw.toFixed(1)}em"><p class="qa-cap">${esc(cap)}${mks.size > 1 ? ' <span class="qa-leg"><i class="dot jp"></i>日本 <i class="dot us"></i>米国</span>' : ""}${clickable ? '<span class="qa-hint">棒をクリックすると、そこを掘り下げる質問をします</span>' : ""}</p>
     ${items.map(x => { const w = Math.abs(x.v) / span * 100, l = x.v >= 0 ? zero : zero - w, lab = fmt(x), tg = tags.get(x);
       return `<div class="qb${x.me ? " me" : ""}${tg ? " hot" : ""}${x.q ? " go" : ""}"${x.q ? ` data-q="${esc(x.q)}" role="button" tabindex="0"` : ""} title="${esc((x.label || nm(x.c)) + " " + lab + (x.q ? "\nクリック: " + x.q : ""))}"><span class="qb-n">${tg ? `<em class="qb-tag">${esc(tg.t)}</em>` : ""}${x.c ? `<a href="#co=${x.c.id}"><i class="dot ${x.c.market}"></i>${esc(x.label || nm(x.c))}</a>` : esc(x.label)}</span>
-        <span class="qb-t">${lo < 0 ? `<i class="qb-z" style="left:${zero}%"></i>` : ""}<i class="qb-b ${x.c?.market || "x"}" style="left:${l}%;width:${Math.max(w, 0.6)}%"></i></span>
+        <span class="qb-t">${lo < 0 ? `<i class="qb-z" style="left:${zero}%"></i>` : ""}<i class="qb-b ${x.c?.market || x.mk || "x"}" style="left:${l}%;width:${Math.max(w, 0.6)}%"></i></span>
         <span class="qb-v ${x.signed ? cls(x.v) : ""}">${esc(lab)}</span></div>`; }).join("")}
     ${dig.length ? `<div class="qa-dig"><span class="lbl">グラフで目立つ点から次の質問へ</span>${dig.map(([x, tg]) =>
       `<button type="button" data-q="${esc(x.q2 || x.q)}"><em class="qb-tag">${esc(tg.t)}</em><b>${esc(x.label || nm(x.c))} ${esc(fmt(x))}</b>${tg.why ? `<small>${esc(tg.why)}</small>` : ""}<span>${esc(x.q2 || x.q)}</span></button>`).join("")}</div>` : ""}</div>`;
@@ -723,10 +724,10 @@ function ansCoFallback(c) {
 async function askTopicsOf(q) { const P = await parseQuestion(q); return P ? P.topics : []; }
 
 // ---------------------------------------------------------------- 読み取れなかったとき
-const EXAMPLES = ["半導体の会社で利益率が高いのは？", "日米の銀行を比べて", "AIに取り組む小売の会社は？", "情報・通信業で年収が高い会社は？",
+const EXAMPLES = ["どの業界が元気？", "面白い会社ある？", "日本とアメリカ、どっちが儲かってる？", "AIで伸びてる会社は？", "銀行って今どうなってる？", "親子上場はどのくらいある？", "半導体の会社で利益率が高いのは？", "日米の銀行を比べて", "AIに取り組む小売の会社は？", "情報・通信業で年収が高い会社は？",
   "トヨタとテスラを比べて", "アメリカの住宅会社の決算状況は？", "再生可能エネルギーを営む会社は？", "医薬品の決算状況は？"];
 function ansFallback(P) {
-  return { a: "質問から、国・業種・会社名・知りたいこと（売上、利益率、伸び、年収、DX など）を読み取れませんでした。言葉を変えるか、次のような聞き方を試してください。",
+  return { a: "ごめんなさい、この質問からは手がかりになる言葉（国・業界・会社・テーマ、または「元気」「儲かる」「面白い」のような見方）を拾えませんでした。ざっくりした聞き方で大丈夫なので、たとえば次のように聞いてみてください。",
     chips: EXAMPLES.slice(0, 6),
     html: `<p class="qa-chips"><a class="chip" href="#all">全業種を日米で比べる</a><a class="chip" href="#rel=">つながりで探す</a><a class="chip" href="#map">業界マップ</a></p>` };
 }
@@ -737,14 +738,22 @@ async function answerQuestion(q, st = {}, base = {}) {
   const P = await parseQuestion(q);
   if (!P) return { a: "データを読み込めませんでした。時間をおいてもう一度お試しください。" };
   // 文脈: 業界も会社も書かれていなければ、前の質問かページの対象を引き継ぐ
+  P.x = vagueOf(P);
   let scopes = [...P.groups.map(id => ({ kind: "group", id })), ...P.sectors.filter(s => !(s === "2050" && P.groups.length) && !P.groups.some(g => P.V.groups[g]?.sector === s)).map(id => ({ kind: "sector", id }))];
-  const asks = P.met.length || P.overview || P.dx || P.themes.length || P.biz.length || P.cmp || P.markets.length || P.why;
+  const x = P.x, vague = x.mood || x.dim || x.rel || x.disc;
+  // 「日本は？」「銀行は？」のような続きの質問は、前の質問の見方（どの業界が元気？ など）を引き継ぐ
+  if (st.x && !vague && !P.met.length && !P.overview && !P.dx && !P.themes.length && !P.biz.length && !P.cmp && !P.why && !P.cos.length && !P.topics.length && (P.markets.length || scopes.length)) {
+    Object.assign(x, st.x.x); P.met = st.x.met.map(k => P.V.metrics.find(m => m.key === k)); P.themes = st.x.themes; P.biz = st.x.biz; P.low = st.x.low;
+  }
+  const wide = x.dim || x.rel || x.disc; // 会社ではなく全体についての質問
+  const asks = P.met.length || P.overview || P.dx || P.themes.length || P.biz.length || P.cmp || P.markets.length || P.why || vague;
   // 会社ページで「株主構成は？」「子会社は？」のように主語を省いた、その会社についての質問
-  if (!scopes.length && !P.cos.length && base.co && !P.all && (P.topics.length || (P.biz.includes("overseas") && !P.themes.length))) P.cos = [base.co];
+  if (!scopes.length && !P.cos.length && base.co && !P.all && !wide && (P.topics.length || (P.biz.includes("overseas") && !P.themes.length))) P.cos = [base.co];
   if (!scopes.length && !P.cos.length && asks) {
     if (P.all) scopes = [{ kind: "all" }];
+    else if (x.dim === "sector") scopes = [{ kind: "all" }];
     else if (st.scope) scopes = [st.scope];
-    else if (base.co) P.cos = [base.co];
+    else if (base.co && !wide) P.cos = [base.co];
     else if (base.group) scopes = [{ kind: "group", id: base.group }];
     else if (P.themes.length || P.biz.length || P.dx) scopes = [{ kind: "onto" }];
     else scopes = [{ kind: "all" }]; // 業種の指定がなければ日米の全業種から
@@ -763,6 +772,8 @@ async function answerQuestion(q, st = {}, base = {}) {
       return { ...r, a: `この問いは、打ち手を組み合わせたシナリオで計算してみるのが近道です。買収・売却・利益率の改善・新しい地域などを${nm(cs[0])}の決算と事業ごとの数字で試し、結果から次の一手を重ねられます。\n\n` + r.a,
         html: more(href, `${nm(cs[0])}のシナリオで試す`) + (r.html || ""), st: {} };
     }
+    // 「トヨタグループってどんな感じ？」: 上場している子会社・関連会社をまとめて見る
+    if (cs.length === 1 && /グループ|系列/.test(q) && !/子会社|関係会社|関連会社|グループ会社|どこのグループ|どこの系列/.test(q) && !P.met.length) { const r = await ansGroup(cs[0], P); if (r) return { ...r, st: {} }; }
     if (cs.length === 1 && tps.length) return { ...await ansTopics(cs[0], tps, P), st: {} };
     if (cs.length === 1) return { ...await ansCompany(cs[0], P), st: {},
       chips: [P.dx ? `${nm(cs[0])}の利益率は同業と比べてどう？` : `${nm(cs[0])}のDXは？`, ...(cs[0].market === "jp" && !P.met.some(m => m.key === "salary") ? [`${nm(cs[0])}の平均年収は？`] : [])] };
@@ -788,6 +799,14 @@ async function answerQuestion(q, st = {}, base = {}) {
     other && rows.some(c => c.market === other) ? `日米の${label}を比べて` : "",
     !P.dx && (sc.kind === "group" || sc.kind === "onto") ? `${mks.length === 1 ? mkt(mks[0]) + "の" : ""}${label}のDXは？` : "",
   ].filter(Boolean);
+  // ざっくりした質問は、いくつかの角度から答える（angles.js）。null が返ったらこれまでどおり1つの表で答える
+  if (!(P.dx && !P.themes.length && !P.biz.length && !x.dim) && !P.why) {
+    const old = { themes: () => ansThemes(filt(rows), label, { ...P, met: P.met.slice(0, 1) }, sc), rank: m => ansRank(rows, label, mks, m, P, sc),
+      compare: () => ansCompare(["jp", "us"].map(m => ({ label: `${mkt(m)}の${label}`, rows: rows.filter(c => c.market === m && (!isWide(sc) || isBig(c))) })), P.met[0], `日本と米国の${label}`),
+      overview: () => ansOverview(rows, label, mks.filter(m => rows.some(c => c.market === m)), sc, P) };
+    const r = await multiAngle(P, sc, mks, old).catch(e => (console.error(e), null));
+    if (r) return { ...r, chips: [...new Set([...(r.chips || []), ...(sc.kind === "group" || sc.kind === "sector" ? chips : [])])].slice(0, 4), st: { ...next, x: { x: { mood: x.mood, dim: x.dim, rel: x.rel, disc: x.disc }, met: P.met.map(m => m.key), themes: P.themes, biz: P.biz, low: P.low } } };
+  }
   // テーマ・事業の種類・DX
   if (P.themes.length || P.biz.length || (P.dx && !P.met.length)) {
     const r = await ansThemes(filt(rows), label, P, sc);

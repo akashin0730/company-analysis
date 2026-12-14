@@ -199,7 +199,7 @@ function fmtAnswer(t) {
 // ================================================================ 入口
 const homeState = { sector: "all", sel: null, stars: false };
 
-const HOME_EXAMPLES = ["半導体で利益率が高い会社は？", "日米の銀行を比べて", "AIに取り組む小売の会社は？", "トヨタの利益率は？", "アメリカの住宅会社の決算状況は？"];
+const HOME_EXAMPLES = ["どの業界が元気？", "日本とアメリカ、どっちが儲かってる？", "AIで伸びてる会社は？", "建設業界ってどうなの？", "面白い会社ある？", "親子上場はどのくらいある？"];
 function renderHome() {
   clearCharts();
   document.title = "サクッと企業分析";
@@ -275,7 +275,7 @@ function renderHome() {
   function askAll(q) {
     const el = $("#home-ask"); el.hidden = false; sugg.hidden = true;
     allPanel ||= askPanel(el, { target: "all", title: "日米の全社に聞く", note: "国・業種・会社名と、知りたいこと（決算、売上、利益率、伸び、年収、DX など）を入れてください。決算データを集計して答えます。",
-      faq: [], placeholder: "例：アメリカの住宅会社の決算状況は？" });
+      faq: [], placeholder: "例：どの業界が元気？　ざっくりした聞き方で大丈夫です" });
     allPanel.send(q); el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
