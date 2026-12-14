@@ -142,14 +142,16 @@ function askPanel(el, { target, title, note, faq = [], placeholder, srcLabel = (
       // 文字の並び（2文字ずつ）がどれだけ重なるかで、用意した回答から最も近いものを選ぶ
       // ひらがなを区切りにして漢字・カタカナ・英数の語を取り出し、2文字ずつの重なりで最も近い回答を選ぶ
       const grams = t => { const g = new Set(); t.toLowerCase().split(/[^0-9a-z\u30a0-\u30ff\u4e00-\u9fff]+/).forEach(w => { for (let i = 0; i < w.length - 1; i++) g.add(w.slice(i, i + 2)); }); return g; };
-      const qg = grams(q); let best = null, bs = 0;
+      // 「株主構成は？」「子会社は？」のような会社についての質問は、言葉が少し重なるだけの別の回答（配当の方針など）を出さず、データから答える
+      const topical = base.co && typeof askTopicsOf === "function" && (await askTopicsOf(q).catch(() => [])).length;
+      const qg = topical ? new Set() : grams(q); let best = null, bs = 0;
       faq.forEach(f => { const fg = grams(f.q + " " + f.a); let n = 0; qg.forEach(g => fg.has(g) && n++); const sc = n / Math.max(1, qg.size); if (sc > bs) { bs = sc; best = f; } });
       if (best && bs >= 0.5) { log.push({ q, a: `近い質問「${best.q}」の回答です。\n${best.a}`, src: srcLabel(best.source), pre: true }); return draw(); }
       // 用意した回答に無ければ、質問を読み取って決算データから組み立てる（ask.js）
       const m = { q, a: "調べています…" }; log.push(m); draw();
       try {
         const r = await answerQuestion(q, ctx, base);
-        Object.assign(m, { a: r.a, html: r.html || "", chips: r.chips || [], calc: !!r.html });
+        Object.assign(m, { a: r.a, html: r.html || "", chips: r.chips || [], calc: !!r.html && !r.src, src: r.src || "" });
         if (r.st) Object.assign(ctx, r.st);
       } catch (e) { console.error(e); m.a = "うまく集計できませんでした。言葉を変えてもう一度お試しください。"; m.chips = ["アメリカの住宅会社の決算状況は？"]; }
       draw();

@@ -34,12 +34,13 @@ function buildCoKeys(U, V) {
   const words = new Set();
   const addW = ws => ws.forEach(w => w.startsWith("re:") || words.add(qn(w)));
   Object.values(V.markets).forEach(addW); Object.values(V.groups).forEach(g => addW(g.words)); Object.values(V.sectors).forEach(addW);
-  V.metrics.forEach(m => addW(m.words)); Object.values(V.themes).forEach(addW); Object.values(V.business_types).forEach(addW);
+  V.metrics.forEach(m => addW(m.words)); Object.values(V.themes).forEach(addW); Object.values(V.business_types).forEach(addW); Object.values(V.company_topics || {}).forEach(addW);
   ["日本", "米国", "東京", "大阪", "中央", "全国", "第一", "日米", "世界", "海外", "国際"].forEach(w => words.add(w));
   const map = new Map(), full = new Set(), seen = new Set();
   const add = (id, k, isFull) => {
     if (!k || k.length < 2 || words.has(k)) return;
     if (/^[a-z0-9&]+$/.test(k) && k.length < 4) return;
+    if (!isFull && /^[\u3040-\u309f]+$/.test(k) && k.length < 4) return; // 「あいホールディングス」→「あい」のような短いひらがなは誤爆するので使わない
     if (!map.has(k)) map.set(k, new Set()); map.get(k).add(id); if (isFull) full.add(k);
   };
   const all = [...INDEX.companies.map(c => [c.id, c.name, c.name_en]), ...U.companies.map(c => [c[0], c[1], c[2]])];
@@ -86,6 +87,7 @@ async function parseQuestion(q) {
   V.metrics.forEach(m => scan("met", m.key, m.words));
   Object.entries(V.themes).forEach(([k, ws]) => scan("theme", k, [...ws, ...(O?.themes?.[k] ? [O.themes[k]] : [])]));
   Object.entries(V.business_types).forEach(([k, ws]) => scan("biz", k, ws));
+  Object.entries(V.company_topics || {}).forEach(([k, ws]) => scan("topic", k, ws));
   for (const [k, id] of CO_KEYS) for (let i = t.indexOf(k); i >= 0; i = t.indexOf(k, i + 1)) hits.push({ kind: "co", id, i, n: k.length });
   // 長い言葉を優先し、重なる短い言葉は捨てる（「日米」の中の「米」、「住宅ローン」の中の「住宅」など）
   hits.sort((a, b) => b.n - a.n || a.i - b.i);
@@ -102,7 +104,7 @@ async function parseQuestion(q) {
   const has = ws => ws.some(w => t.includes(qn(w)));
   const mk = of("mk"), mets = of("met").sort((a, b) => V.metrics.findIndex(m => m.key === a) - V.metrics.findIndex(m => m.key === b));
   return {
-    q, V, U, O, cos, groups: of("grp"), sectors: of("sec"), themes: of("theme"), biz: of("biz"),
+    q, V, U, O, cos, groups: of("grp"), sectors: of("sec"), themes: of("theme"), biz: of("biz"), topics: of("topic"),
     markets: mk.includes("both") || (mk.includes("jp") && mk.includes("us")) ? ["jp", "us"] : mk,
     both: mk.includes("both") || (mk.includes("jp") && mk.includes("us")),
     met: mets.map(k => V.metrics.find(m => m.key === k)),
@@ -419,6 +421,307 @@ function ansCompanies(cs, P) {
   return { a, html };
 }
 
+// ---------------------------------------------------------------- 回答: 会社についての質問（株主・グループ・事業別・推移など）
+// 会社ページで「株主構成は？」のように主語を省いて聞かれたら、開いている会社のことと読む。
+// 答えは手元のファイル（有報・10-K から取り出した大株主・関係会社・セグメント・決算の推移、手書きの特徴カード）から組み立てる。
+const CO_FILES = {};
+function coFiles(id) {
+  const e = encodeURIComponent(id);
+  return CO_FILES[id] ||= (async () => {
+    const [view, ins, text, rel, seg, onto] = await Promise.all([
+      getJSON(`data/view/${e}.json`).then(v => v || getJSON(`data/u/view/${e}.json`)), getJSON(`data/insight/${e}.json`),
+      getJSON(`data/text/${e}.json`).then(t => t || getJSON(`data/u/text/${e}.json`)), getJSON(`data/u/rel/${e}.json`), getJSON(`data/u/seg/${e}.json`),
+      (await loadOnto())?.byId?.[id] ? ontoDetail(id) : null]);
+    return { view, ins, text, rel, seg, onto };
+  })();
+}
+const srcNote = (url, label, filed) => url ? `<p class="qa-note">出典: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>${filed ? `（提出 ${esc(filed)}）` : ""}</p>` : "";
+const docName = c => c.market === "jp" ? "有価証券報告書" : "10-K";
+const filing = F => F.view?.sources?.find(s => /有価証券報告書|10-K/.test(s.desc || s.type || "")) || F.view?.sources?.[0] || null;
+const filingNote = (c, F) => { const s = filing(F); return s ? srcNote(s.url, s.desc || docName(c), s.filed) : ""; };
+const holderName = s => s.replace(/（常任代理人[^）]*）|\(常任代理人[^)]*\)/g, "").replace(/株式会社|㈱/g, "").trim();
+const TOPIC_Q = {
+  holders: n => `${n}の株主構成は？`, parent: n => `${n}の親会社は？`, group: n => `${n}の子会社・グループ会社は？`, segments: n => `${n}の事業別の売上と利益は？`,
+  regions: n => `${n}の地域別の売上は？`, history: n => `${n}の売上の推移は？`, dividend: n => `${n}の配当は？`, valuation: n => `${n}の株価と時価総額は？`,
+  business: n => `${n}はどんな会社？`, strategy: n => `${n}の今後の方針は？`, risks: n => `${n}のリスクは？`, peers: n => `${n}の競合はどこ？`,
+  profile: n => `${n}の決算期と会計基準は？`, compare: n => `${n}の利益率は同業と比べてどう？`, dx: n => `${n}のDXは？`,
+};
+const topicChips = (c, skip = []) => ["holders", "segments", "history", "group", "peers", "business", "dividend", "strategy", "compare", "dx"]
+  .filter(k => !skip.includes(k)).slice(0, 4).map(k => TOPIC_Q[k](nm(c)));
+
+function tHolders(c, F) {
+  const n = nm(c), L = F.onto?.links, H = L?.holders?.length ? L.holders : (F.rel?.shareholders || []);
+  const src = L?.src?.url ? L.src : F.rel?.url ? F.rel : null;
+  if (!H.length) {
+    if (c.market === "us") {
+      const tk = c.id.replace(/^US_/, "");
+      return { a: `**${n}の株主構成**\n米国の年次報告書（10-K）には、日本の有報のような「大株主の状況」の一覧がありません。5%以上を持つ株主は、株主総会の委任状説明書（DEF 14A）の「Security Ownership of Certain Beneficial Owners」や、大量保有の届出（Schedule 13D/13G）で開示されます。このサイトではまだ集めていないので、SEC の書類一覧からご確認ください。`,
+        html: more(`https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(tk)}&type=DEF+14A&dateb=&owner=include&count=40`, `SEC で ${tk} の委任状説明書（DEF 14A）を開く`) };
+    }
+    return { a: `**${n}の株主構成**\n有価証券報告書の「大株主の状況」をうまく取り出せませんでした。原文の「株式等の状況」でご確認ください。`, html: filingNote(c, F) };
+  }
+  const sum = H.reduce((s, h) => s + (h.ratio || 0), 0), of = k => H.filter(h => h.kind === k), sumOf = k => of(k).reduce((s, h) => s + (h.ratio || 0), 0);
+  const top = H[0], parent = L?.up?.find(x => x.rel === "parent"), rel = L?.up?.find(x => x.rel === "other_related");
+  const big = H.find(h => h.kind !== "trust" && (h.ratio || 0) >= 0.2);
+  const lines = [`**${n}の株主構成**（${docName(c)}の「大株主の状況」、上位${H.length}名）`];
+  if (parent) lines.push(`**${short(parent.name)}の子会社**です（親会社の議決権 ${parent.vote != null ? parent.vote + "%" : pct(parent.ratio)}）。親会社が経営の大事なことを決められる株主構成です。${top.kind !== "trust" && !holderName(top.name).includes(short(parent.name).replace(/HD$/, "")) ? `名簿上の筆頭株主は ${holderName(top.name)}（${pct(top.ratio)}）で、親会社はこの会社などを通じて持っています。` : ""}`);
+  else if ((top.ratio || 0) >= 0.5) lines.push(`筆頭株主の **${holderName(top.name)}** が ${pct(top.ratio)} を持ち、過半を握っています。`);
+  else if (big) lines.push(`**${holderName(big.name)}** が ${pct(big.ratio)} を持つ大株主で、経営に大きな影響力があります${rel ? "（有報では「その他の関係会社」）" : ""}。`);
+  else if (sumOf("trust") >= sum * 0.5) lines.push(`特定の親会社や支配的な株主はいません。上位には信託銀行の「信託口」などが並びます。信託口は年金や投資信託など国内外の機関投資家の持ち分をまとめて預かる名義なので、**機関投資家が中心の分散した株主構成**です。`);
+  else lines.push(`筆頭株主は ${holderName(top.name)}（${pct(top.ratio)}）で、株は分散して持たれています。`);
+  lines.push(`- 上位${H.length}名の合計: ${pct(sum)}`);
+  if (of("trust").length) lines.push(`- 信託口・証券会社などの名義（機関投資家の持ち分）: ${pct(sumOf("trust"))}（${of("trust").length}名）`);
+  if (of("company").length) lines.push(`- 事業会社・金融機関: ${of("company").map(h => `${holderName(h.name)} ${pct(h.ratio)}`).join("、")}`);
+  if (of("person").length) lines.push(`- 個人・持株会・財団など: ${of("person").map(h => `${holderName(h.name)} ${pct(h.ratio)}`).join("、")}`);
+  const hold = (L?.down || []).filter(x => x.rel === "holding");
+  if (hold.length) lines.push(`逆に${n}は、${hold.map(x => `${short(x.name)}（${pct(x.ratio)}）`).join("、")}の大株主でもあります。`);
+  const html = qaBars(H.map(h => ({ label: holderName(h.name).slice(0, 26), v: h.ratio || 0, ...(h.id ? { c: { id: h.id, market: h.id.startsWith("US_") ? "us" : "jp", name: holderName(h.name) } } : {}) })),
+    { cap: "大株主（発行済株式に対する持ち株の割合）", fmt: x => pct(x.v), spot: false })
+    + `<p class="qa-note">「信託口」は投資家の名義で、信託銀行自身の持ち株ではありません。持ち株の割合は自己株式を除いた発行済株式に対する割合です。</p>`
+    + (src ? srcNote(src.url, `${docName(c)}`, src.filed) : "");
+  return { a: lines.join("\n"), html };
+}
+
+// 「主要な事業の内容」の欄。表の読み違いで数字（資本金など）が入っていることがあるので、文字の無いものは捨てる
+const bizTxt = x => /[ぁ-んァ-ヶ一-龠a-zA-Z]/.test(x.business || "") ? x.business : "";
+function tGroup(c, F, P, focus) {
+  const n = nm(c), L = F.onto?.links;
+  const RJ = { parent: "親会社", other_related: "その他の関係会社", subsidiary: "子会社", associate: "関連会社" };
+  const down = L ? L.down.filter(x => x.rel !== "holding") : (F.rel?.affiliates || []).filter(a => !a.held_by).map(a => ({ rel: a.kind, name: a.name, vote: a.vote, business: a.business }));
+  const up = L ? L.up : (F.rel?.affiliates || []).filter(a => a.held_by).map(a => ({ rel: "parent", name: a.name, vote: a.vote }));
+  const nSub = L?.n_sub ?? down.filter(x => x.rel === "subsidiary").length, nAs = L?.n_assoc ?? down.filter(x => x.rel === "associate").length;
+  const biz = F.text?.business || F.text?.sections?.business || "";
+  const tot = biz.match(/連結子会社\s*([0-9,]+)\s*社/)?.[1], totA = biz.match(/(?:持分法適用(?:の)?関連会社|関連会社)\s*([0-9,]+)\s*社/)?.[1];
+  const lines = [`**${n}の${focus === "parent" ? "親会社とグループ" : "グループ会社"}**`];
+  if (up.length) lines.push(`- 親会社・関係の深い会社: ${up.map(x => `**${short(x.name)}**（${RJ[x.rel] || "親会社"}${x.vote != null ? `・議決権 ${x.vote}%` : ""}）`).join("、")}`);
+  else if (c.market === "jp" && (L || F.rel)) lines.push(`- 有報の「関係会社の状況」に親会社の記載はありません（どこかのグループの子会社ではなく、独立した上場会社です）。`);
+  if (tot) lines.push(`- グループの規模: 連結子会社 ${tot}社${totA ? `・持分法適用関連会社 ${totA}社` : ""}（「事業の内容」から）`);
+  if (!down.length && !up.length) {
+    return { a: lines.concat(c.market === "us" ? "10-K の子会社一覧（Exhibit 21）を取り出せていません。" : "有報の「関係会社の状況」を取り出せていません。原文でご確認ください。").join("\n"), html: filingNote(c, F) };
+  }
+  if (c.market === "jp") lines.push(nSub || nAs ? `- 有報の「関係会社の状況」に載っている主な会社: 子会社 ${nSub}社・関連会社 ${nAs}社` : "- 有報の「関係会社の状況」に子会社・関連会社の記載はありません（子会社を持たない会社です）。");
+  else lines.push(`- 10-K の子会社一覧（Exhibit 21）に載っている会社: ${nSub}社`);
+  const listed = down.filter(x => x.id);
+  if (listed.length) lines.push(`- 上場している子会社・関連会社: ${listed.map(x => `${short(x.name)}（${RJ[x.rel] || ""}${x.vote != null ? ` ${x.vote}%` : ""}）`).join("、")}`);
+  // 日本は事業ごとの子会社の数（関係会社の「主要な事業の内容」から）
+  if (c.market === "jp") {
+    const cnt = {}; down.filter(x => x.rel === "subsidiary" && bizTxt(x)).forEach(x => { const k = x.business.replace(/\s+/g, "").slice(0, 24); cnt[k] = (cnt[k] || 0) + 1; });
+    const tops = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (tops.length > 1) lines.push(`- 子会社の多い事業: ${tops.map(([k, v]) => `${k} ${v}社`).join("、")}`);
+  }
+  const rows = [...up.map(x => ({ ...x, up: 1 })), ...listed, ...down.filter(x => !x.id)].slice(0, 25);
+  const html = qaTable(rows, [{ h: "会社", l: 1, v: x => x.id ? `<a href="#co=${x.id}">${esc(short(x.name))}</a>` : esc(x.name.replace(/（\s*）/g, "")) },
+    { h: "関係", l: 1, v: x => RJ[x.rel] || esc(x.rel || "") }, ...(c.market === "jp" ? [{ h: "議決権", v: x => x.vote != null ? x.vote + "%" : "—" }] : []),
+    { h: c.market === "jp" ? "主な事業" : "設立地など", l: 1, v: x => esc(bizTxt(x).slice(0, 40)) }])
+    + (Math.max(down.length, nSub + nAs) + up.length > rows.length ? `<p class="qa-note">ほかに ${Math.max(down.length, nSub + nAs) + up.length - rows.length}社。全部の名前は下の出典（原文）にあります。</p>` : "")
+    + (L?.src?.url ? srcNote(L.src.exhibit || L.src.url, c.market === "jp" ? "有価証券報告書「関係会社の状況」" : "10-K Exhibit 21", L.src.filed) : F.rel?.url ? srcNote(F.rel.url, docName(c), F.rel.filed) : "");
+  return { a: lines.join("\n"), html };
+}
+
+function segOf(c, F) {
+  const ok = it => it.filter(x => x.sales > 0);
+  if (F.ins?.segments?.items?.length) return { ...F.ins.segments, items: ok(F.ins.segments.items), src: F.ins.doc_url, label: F.ins.doc_desc || docName(c) };
+  const s = F.seg;
+  if (s?.items?.length) {
+    const cur = s.currency || c.currency || "USD", d = cur === "JPY" ? 1e8 : 1e6;
+    return { unit: cur === "JPY" ? "億円" : cur === "USD" ? "百万ドル" : "百万" + cur, period: `${ym(s.period_end)}期`, profit_label: s.profit_label || "利益",
+      items: ok(s.items.map(x => ({ name: x.name, sales: Math.round(x.sales / d), profit: x.profit == null ? null : Math.round(x.profit / d) }))), src: s.url, filed: s.filed, label: docName(c) };
+  }
+  const o = F.onto?.segments;
+  if (o?.length) return { unit: o[0].unit, period: F.onto.segment_period, profit_label: "利益", items: ok(o.map(x => ({ name: x.name, sales: x.sales, profit: x.profit }))), src: F.onto.segment_src?.url, label: docName(c) };
+  return null;
+}
+function tSegments(c, F) {
+  const n = nm(c), sg = segOf(c, F);
+  if (!sg?.items?.length) return { a: `**${n}の事業別の数字**\n事業ごと（セグメント別）の売上と利益は開示されていません。事業が1つだけの会社は、セグメント情報を省略できるためです。`, html: filingNote(c, F) };
+  const it = sg.items, tot = it.reduce((s, x) => s + x.sales, 0), bySales = it.slice().sort((a, b) => b.sales - a.sales);
+  const hasP = it.some(x => x.profit != null), byP = it.filter(x => x.profit != null).sort((a, b) => b.profit - a.profit);
+  const ptot = byP.reduce((s, x) => s + Math.max(0, x.profit), 0), loss = byP.filter(x => x.profit < 0);
+  const fmtN = v => v.toLocaleString("ja-JP") + sg.unit;
+  const lines = [`**${n}の事業別の売上と${sg.profit_label}**（${sg.period}、${it.length}事業）`,
+    `売上が最も大きいのは **${bySales[0].name}**（${fmtN(bySales[0].sales)}、全体の ${pct(bySales[0].sales / tot)}）です。`];
+  if (hasP && byP.length) {
+    lines.push(byP[0].name === bySales[0].name ? `${sg.profit_label}でも ${byP[0].name} が最大（${fmtN(byP[0].profit)}、黒字の事業の合計の ${pct(byP[0].profit / ptot)}）で、名実ともに稼ぎ頭です。`
+      : `${sg.profit_label}が最も大きいのは **${byP[0].name}**（${fmtN(byP[0].profit)}、利益率 ${pct(byP[0].profit / byP[0].sales)}）。売上の大きさと稼ぎ頭が違います。`);
+    const hm = byP.filter(x => x.sales >= tot * 0.03).sort((a, b) => b.profit / b.sales - a.profit / a.sales)[0];
+    if (hm && hm !== byP[0]) lines.push(`利益率が最も高いのは ${hm.name}（${pct(hm.profit / hm.sales)}）です。`);
+    if (loss.length) lines.push(`赤字の事業: ${loss.map(x => `${x.name}（${fmtN(x.profit)}）`).join("、")}`);
+  }
+  return { a: lines.join("\n"), html: segChart(sg, c.market) + (sg.src ? srcNote(sg.src, sg.label, sg.filed) : "") + `<p class="qa-note">事業ごとの売上はセグメント間の取引を含むことがあり、合計が全社の売上と一致しないことがあります。</p>` };
+}
+
+const REGION_RE = /国際|海外|米国|北米|南米|欧州|ヨーロッパ|アジア|中国|豪州|オセアニア|日本|国内|international|overseas|americas?|north america|europe|emea|asia|pacific|japan|china|united states|u\.s\.|domestic|canada|mexico|latin/i;
+function tRegions(c, F) {
+  const n = nm(c), rg = F.ins?.regions;
+  if (rg?.items?.length) {
+    const tot = rg.items.reduce((s, x) => s + x.value, 0), top = rg.items.slice().sort((a, b) => b.value - a.value);
+    return { a: [`**${n}の${rg.title || "地域別の売上"}**`, `最も大きいのは **${top[0].name}**（${top[0].value.toLocaleString("ja-JP")}${rg.unit}、${pct(top[0].value / tot)}）です。`,
+      ...top.slice(1, 4).map(x => `- ${x.name}: ${x.value.toLocaleString("ja-JP")}${rg.unit}（${pct(x.value / tot)}）${x.note ? " " + x.note : ""}`)].join("\n"),
+      html: regionChart(rg, c.market) + (F.ins.doc_url ? srcNote(F.ins.doc_url, F.ins.doc_desc || docName(c)) : "") };
+  }
+  const sg = segOf(c, F), geo = sg?.items?.filter(x => REGION_RE.test(x.name)) || [];
+  if (geo.length) {
+    const tot = sg.items.reduce((s, x) => s + x.sales, 0);
+    return { a: [`**${n}の地域別の売上**`, `地域ごとの売上の表はまだ集めていませんが、事業の区分（セグメント）に地域の名前がついたものがあります。`,
+      ...geo.map(x => `- ${x.name}: ${x.sales.toLocaleString("ja-JP")}${sg.unit}（全体の ${pct(x.sales / tot)}）${x.profit != null ? `、${sg.profit_label} ${x.profit.toLocaleString("ja-JP")}${sg.unit}` : ""}`)].join("\n"),
+      html: segChart(sg, c.market) + (sg.src ? srcNote(sg.src, sg.label, sg.filed) : "") };
+  }
+  return { a: `**${n}の地域別の売上**\n地域ごと（国内・海外など）の売上は、このサイトではまだ集めていません。${c.market === "jp" ? "有価証券報告書の「セグメント情報」の関連情報（地域ごとの情報）" : "10-K の注記（Segment / Geographic Information）"}に載っています。近い情報として、事業別の数字なら答えられます。`,
+    html: filingNote(c, F), chips: [TOPIC_Q.segments(n)] };
+}
+
+// 推移: 聞かれた指標（無ければ売上と利益）を年ごとに
+const HIST = { size: ["revenue", "売上", "m"], growth: ["revenue", "売上", "m"], recent: ["revenue", "売上", "m"], cagr: ["revenue", "売上", "m"],
+  margin: [r => r.pretax_margin ?? r.op_margin, "利益率（税引前、無ければ営業）", "p"], net: ["net_income", "純利益", "m"], roe: ["roe", "ROE", "p"],
+  equity: ["equity_ratio", "自己資本比率", "p"], salary: ["avg_salary", "平均年収", "yen"], employees: ["employees", "従業員数", "people"],
+  fcf: ["fcf", "フリーキャッシュフロー", "m"], rnd: ["rnd", "研究開発費", "m"], gross: [r => r.gross_margin, "粗利率", "p"], age: ["avg_age", "平均年齢", "age"], female: ["female_mgr", "女性管理職比率", "p"] };
+function tHistory(c, F, P) {
+  const n = nm(c), v = F.view, cur = v?.currency || c.currency;
+  const [f, label, kind] = HIST[P.met[0]?.key] || HIST.size, get = r => typeof f === "function" ? f(r) : r[f];
+  const A = (v?.annual || []).filter(r => get(r) != null).slice(-10);
+  const fm = x => x == null ? "—" : kind === "m" ? moneyU(x, cur) : kind === "p" ? pct(x) : FMT[kind](x);
+  if (A.length < 2) return { a: `**${n}の${label}の推移**\n年ごとの${label}が${A.length ? "1年分" : ""}しか取れていません。`, html: filingNote(c, F) };
+  const a0 = A[0], a1 = A.at(-1), y = (new Date(a1.end) - new Date(a0.end)) / 3.156e10, v0 = get(a0), v1 = get(a1);
+  const peak = A.reduce((m, r) => get(r) > get(m) ? r : m, A[0]), prev = A.at(-2);
+  const lines = [`**${n}の${label}の推移**（${ym(a0.end)}期〜${ym(a1.end)}期、${A.length}年分）`];
+  if (kind === "p") lines.push(`${fm(v0)} → **${fm(v1)}**（${((v1 - v0) * 100).toFixed(1)}ポイント${v1 >= v0 ? "上昇" : "低下"}）。最も高かったのは ${ym(peak.end)}期の ${fm(get(peak))}。`);
+  else {
+    const cg = v0 > 0 && v1 > 0 && y >= 1 ? Math.pow(v1 / v0, 1 / y) - 1 : null;
+    lines.push(`${fm(v0)} → **${fm(v1)}**${cg != null ? `（年平均 ${signPct(cg)}）` : ""}。${peak === a1 ? "直近の期が最も大きい値です。" : `最も大きかったのは ${ym(peak.end)}期の ${fm(get(peak))}。`}`);
+  }
+  lines.push(`直近の期は前の期と比べて ${kind === "p" ? `${Math.abs((v1 - get(prev)) * 100).toFixed(1)}ポイント${v1 >= get(prev) ? "上昇" : "低下"}` : signPct(get(prev) ? v1 / get(prev) - 1 : null)}。`);
+  if (!P.met.length) {
+    const mg = r => r.pretax_margin ?? r.op_margin, ms = A.filter(r => mg(r) != null);
+    if (ms.length >= 2) lines.push(`利益率（税引前、無ければ営業）は ${pct(mg(ms[0]))} → ${pct(mg(ms.at(-1)))}。`);
+  }
+  const I = (v?.interim || []).at(-1);
+  if (I && get(I) != null && kind === "m" && !["avg_salary", "employees"].includes(f)) lines.push(`途中の期（${ym(I.end)}まで${I.months}か月）は ${fm(get(I))}${c.latest_interim_yoy != null && f === "revenue" ? `（前年同期比 ${signPct(c.latest_interim_yoy)}）` : ""}。`);
+  const bars = qaBars(A.map(r => ({ label: ym(r.end) + "期", v: get(r), signed: kind === "p" || (kind === "m" && A.some(x => get(x) < 0)), me: r === a1 })), { cap: `${label}の推移`, fmt: x => fm(x.v), spot: false });
+  const tbl = P.met.length ? "" : qaTable(A.slice().reverse(), [{ h: "決算期", v: r => ym(r.end) }, { h: "売上", v: r => moneyU(r.revenue, cur) },
+    { h: A.some(r => r.operating_income != null) ? "営業利益" : "税引前利益", v: r => moneyU(r.operating_income ?? r.pretax_income, cur) }, { h: "利益率", v: r => pct(r.pretax_margin ?? r.op_margin) },
+    { h: "純利益", v: r => moneyU(r.net_income, cur) }, { h: "ROE", v: r => pct(r.roe) }]);
+  return { a: lines.join("\n"), html: bars + tbl + more(`#co=${c.id}`, "会社ページの「数字の流れ」でグラフを見る") };
+}
+
+function tDividend(c, F) {
+  const n = nm(c), v = F.view, cur = v?.currency || c.currency, A = (v?.annual || []).filter(r => r.dps != null).slice(-10);
+  const lines = [`**${n}の配当**`];
+  if (!A.length) lines.push("1株あたり配当の数字が取れていません（無配か、開示の形が合わないため）。");
+  else {
+    const a1 = A.at(-1), dp = x => cur === "JPY" ? x.toLocaleString("ja-JP", { maximumFractionDigits: 2 }) + "円" : "$" + x.toFixed(2);
+    let up = 0; for (let i = A.length - 1; i > 0 && A[i].dps > A[i - 1].dps; i--) up++;
+    lines.push(`- 1株あたり配当: **${dp(a1.dps)}**（${ym(a1.end)}期）${A.length > 1 ? `、前の期は ${dp(A.at(-2).dps)}` : ""}`);
+    if (up >= 2) lines.push(`- ${up}期続けて増配しています。`);
+    if (A.length > 2) lines.push(`- ${ym(A[0].end)}期の ${dp(A[0].dps)} から ${(a1.dps / A[0].dps).toFixed(1)}倍`);
+    if (a1.payout != null) lines.push(`- 配当性向（利益のうち配当に回した割合）: ${pct(a1.payout)}`);
+    const pr = PRICES?.p?.[c.id];
+    if (pr && (c.market === "jp") === (cur === "JPY")) lines.push(`- 配当利回り（${pr[1]}の株価 ${priceTxt(pr[0], cur)} で計算）: ${pct(a1.dps / pr[0])}`);
+  }
+  const fq = (F.ins?.faq || []).find(f => /配当|還元/.test(f.q));
+  if (fq) lines.push("", `**${fq.q}**`, fq.a);
+  const html = A.length > 1 ? qaBars(A.map(r => ({ label: ym(r.end) + "期", v: r.dps, me: r === A.at(-1) })), { cap: "1株あたり配当の推移", fmt: x => cur === "JPY" ? x.v.toLocaleString("ja-JP") + "円" : "$" + x.v.toFixed(2), spot: false }) : "";
+  return { a: lines.join("\n"), html: html + `<p class="qa-note">株式分割があった年の前後は、1株あたりの数字がそのままでは比べられません。</p>` + filingNote(c, F) };
+}
+
+function tValuation(c, F) {
+  const n = nm(c), v = F.view, x = v ? valuation(v, PRICES) : null;
+  if (!x) return { a: `**${n}の株価**\n株価のデータがまだありません。`, html: "" };
+  const eq = [...(v.annual || [])].reverse().find(r => r.equity != null)?.equity;
+  const lines = [`**${n}の株価と時価総額**（${x.date}時点）`, `- 株価: **${priceTxt(x.price, x.cur)}**`];
+  if (x.cap != null) lines.push(`- 時価総額（概算）: **${capTxt(x.cap, x.cur)}**`);
+  if (x.per != null) lines.push(`- PER（株価 ÷ 直近の通期の1株利益）: ${x.per.toFixed(1)}倍`);
+  if (x.cap != null && eq > 0 && v.currency === x.cur) lines.push(`- PBR（時価総額 ÷ 純資産）: ${(x.cap / eq).toFixed(2)}倍${x.cap / eq < 1 ? "（1倍を下回り、解散価値より低く評価されています）" : ""}`);
+  if (x.mismatch) lines.push("1株利益と株式数の開示がかみ合わないため、PER と時価総額は出していません。");
+  return { a: lines.join("\n"), html: `<p class="qa-note">時価総額は 株価 × 発行済株式数（無ければ 純利益 ÷ 1株利益）の概算です。${PRICES?.source ? `株価: ${esc(PRICES.source)}。` : ""}投資の判断にはお使いにならないでください。</p>` };
+}
+
+function tBusiness(c, F, P) {
+  const n = nm(c), I = F.ins, O = P.O, lines = [`**${n}はどんな会社？**（${place(c)}・${F.view?.sector_name || ""}）`];
+  if (I?.one_liner) lines.push(I.one_liner);
+  if (I?.business) lines.push(I.business.summary, ...I.business.pillars.map(p => `- **${p.name}**: ${p.detail}`));
+  else {
+    const b = F.text?.business || F.text?.sections?.business || "";
+    if (b) lines.push(`${docName(c)}の「${c.market === "jp" ? "事業の内容" : "Business"}」より${c.market === "us" ? "（英語の原文）" : ""}:`, `「${b.slice(0, 260)}${b.length > 260 ? "…" : ""}」`);
+    const bt = F.onto?.business_ev?.map(x => O?.business_types?.[x.id]).filter(Boolean);
+    if (bt?.length) lines.push(`- 営んでいる事業（原文の言葉から判定）: ${bt.join("、")}`);
+    const sg = segOf(c, F);
+    if (sg?.items?.length > 1) { const tot = sg.items.reduce((s, x) => s + x.sales, 0); lines.push(`- 事業別の売上: ${sg.items.slice().sort((a, b) => b.sales - a.sales).slice(0, 4).map(x => `${x.name} ${pct(x.sales / tot)}`).join("、")}`); }
+  }
+  lines.push(`- 売上 ${moneyU(c.revenue, c.currency)}（前期比 ${signPct(c.rev_growth)}）・利益率 ${pct(margin(c))}・ROE ${pct(c.roe)}${c.employees ? `・従業員 ${FMT.people(c.employees)}` : ""}`);
+  return { a: lines.filter(Boolean).join("\n"), html: (F.text?.url ? srcNote(F.text.url, F.text.desc || docName(c), F.text.filed) : filingNote(c, F)) };
+}
+
+function tStrategy(c, F) {
+  const n = nm(c), I = F.ins, sim = more(`#sim=${c.id}`, `${n}の打ち手をシナリオで試す`);
+  if (I?.strategy) return { a: [`**${n}の今後の方針と課題**`, I.strategy.summary, ...I.strategy.points.map(p => `- **${p.title}**: ${p.detail}`)].join("\n"), html: sim + (I.doc_url ? srcNote(I.doc_url, I.doc_desc || docName(c)) : "") };
+  const t = F.text?.sections?.policy;
+  if (t) return { a: `**${n}の今後の方針と課題**\n有報の「経営方針・対処すべき課題」の冒頭（原文）:\n「${t.slice(0, 400)}…」`, html: sim + (F.text.source ? srcNote(F.text.source, F.text.desc) : "") };
+  const dx = F.text?.dx?.slice(0, 2) || [];
+  return { a: [`**${n}の今後の方針と課題**`, `この会社は、経営方針や中期経営計画の文章をまだ取り込んでいません（決算の数字・事業の内容・DX に触れた文だけを集めています）。${docName(c)}の${c.market === "jp" ? "「経営方針、経営環境及び対処すべき課題等」" : "「Item 7. MD&A」"}に書かれています。`,
+    ...(dx.length ? ["年次報告書で DX・デジタルに触れた文:", ...dx.map(s => `- 「${s.slice(0, 120)}${s.length > 120 ? "…" : ""}」`)] : [])].join("\n"), html: sim + filingNote(c, F) };
+}
+
+function tRisks(c, F) {
+  const n = nm(c);
+  if (F.ins?.risks?.length) return { a: [`**${n}の主なリスク**`, ...F.ins.risks.map(p => `- **${p.title}**: ${p.detail}`)].join("\n"), html: F.ins.doc_url ? srcNote(F.ins.doc_url, F.ins.doc_desc || docName(c)) : "" };
+  const t = F.text?.sections?.risks;
+  if (t) return { a: `**${n}の主なリスク**\n「事業等のリスク」の冒頭（原文）:\n「${t.slice(0, 400)}…」`, html: F.text.source ? srcNote(F.text.source, F.text.desc) : "" };
+  const lines = [`**${n}のリスク（数字から見えること）**`, `「事業等のリスク」の文章はまだ取り込んでいないので、決算の数字から目につく点を挙げます。`];
+  if (margin(c) != null && margin(c) < 0) lines.push(`- 直近の期は赤字です（利益率 ${pct(margin(c))}）。`);
+  if (c.rev_growth != null && c.rev_growth < -0.05) lines.push(`- 売上が前期より ${signPct(c.rev_growth)} 減っています。`);
+  if (c.equity_ratio != null && c.equity_ratio < 0.2) lines.push(`- 自己資本比率が ${pct(c.equity_ratio)} と低く、借入への依存が大きめです。`);
+  const sg = segOf(c, F); if (sg?.items?.length) { const tot = sg.items.reduce((s, x) => s + x.sales, 0), t0 = sg.items.slice().sort((a, b) => b.sales - a.sales)[0]; if (t0.sales / tot > 0.7) lines.push(`- 売上の ${pct(t0.sales / tot)} を ${t0.name} に頼っています（事業の集中）。`); }
+  if (lines.length === 2) lines.push("- 数字の上では、赤字・大きな減収・低い自己資本比率といった目立つ点はありません。");
+  return { a: lines.join("\n"), html: filingNote(c, F) };
+}
+
+async function tPeers(c, F, P) {
+  const n = nm(c), sim = F.onto?.similar || [];
+  let ids = sim.filter(x => !x.cross).slice(0, 5).map(x => x.id), cross = sim.filter(x => x.cross).slice(0, 3);
+  if (!ids.length) { const pr = await peersOf(c, P); const r = (pr?.rows || []).filter(x => x.market === c.market && yenSize(x) != null).sort((a, b) => yenSize(b) - yenSize(a)); const i = r.findIndex(x => x.id === c.id); ids = r.slice(Math.max(0, i - 3), i + 4).filter(x => x.id !== c.id).slice(0, 5).map(x => x.id); }
+  if (!ids.length) return { a: `**${n}の競合**\n同じ業種の会社が見つかりませんでした。`, html: "" };
+  const cs = await rowsOf([c.id, ...ids]), r = ansCompanies(cs, P);
+  const lines = [`**${n}に近い会社**（同じ業種で、売上の規模・利益率・ROE・伸び・事業の種類が近い順）`, cs.slice(1).map(x => `**${nm(x)}**`).join("、"),
+    cross.length ? `${c.market === "jp" ? "米国" : "日本"}で近い会社: ${cross.map(x => nm(x)).join("、")}` : "", "", r.a.split("\n").slice(1).join("\n")];
+  return { a: lines.filter(x => x != null).join("\n"), html: r.html + more(`#co=${c.id}`, "会社ページの「同じ業種の中での位置」を見る") };
+}
+
+function tProfile(c, F) {
+  const v = F.view || {}, n = nm(c), s = filing(F);
+  const fy = (c.fy_end || v.annual?.at(-1)?.end || "").slice(5, 7);
+  return { a: [`**${n}の基本情報**`, `- ${c.market === "jp" ? "証券コード" : "ティッカー"}: ${v.code || c.id.replace(/^(JP|US)_/, "")}（${place(c)}）`, `- 業種: ${v.sector_name || ""}`,
+    fy ? `- 決算期: ${+fy}月（直近の通期は ${ym(c.fy_end)}期）` : "", v.accounting ? `- 会計基準: ${v.accounting}` : "", c.employees ? `- 従業員: ${FMT.people(c.employees)}（連結）` : "",
+    s ? `- 直近の年次報告書: ${s.desc || docName(c)}（提出 ${s.filed}）` : ""].filter(Boolean).join("\n"), html: filingNote(c, F) };
+}
+
+function tNoData(c, F) {
+  const n = nm(c);
+  return { a: `**${n}について**\nこの質問の情報（経営者、本社、設立、取引先など）は、このサイトが集めているデータには入っていません。このサイトにあるのは、決算の数字・事業の内容・事業別の数字・大株主と関係会社・DX の取り組みです。${docName(c)}の原文${c.market === "jp" ? "（「企業の概況」「役員の状況」など）" : ""}でご確認ください。近い質問なら答えられます。`,
+    html: filingNote(c, F), chips: topicChips(c) };
+}
+
+const TOPIC_FN = { holders: tHolders, parent: (c, F, P) => tGroup(c, F, P, "parent"), group: tGroup, segments: tSegments, regions: tRegions, history: tHistory,
+  dividend: tDividend, valuation: tValuation, business: tBusiness, strategy: tStrategy, risks: tRisks, peers: tPeers, profile: tProfile, nodata: tNoData };
+async function ansTopics(c, topics, P) {
+  const F = await coFiles(c.id);
+  await loadPrices();
+  let ts = topics.filter(t => TOPIC_FN[t]);
+  if (ts.length > 1) ts = ts.filter(t => t !== "nodata");
+  if (ts.includes("group") && ts.includes("parent")) ts = ts.filter(t => t !== "parent");
+  ts = ts.slice(0, 2);
+  const rs = await Promise.all(ts.map(t => TOPIC_FN[t](c, F, P)));
+  return { a: rs.map(r => r.a).join("\n\n"), html: rs.map(r => r.html || "").join(""), src: `${c.market === "jp" ? "有価証券報告書" : "10-K"}などから取り出したデータで、その場で組み立てた回答`,
+    chips: [...new Set([...rs.flatMap(r => r.chips || []), ...topicChips(c, ts)])].slice(0, 4) };
+}
+// 会社ページで読み取れなかったとき: 答えられる質問を並べる
+function ansCoFallback(c) {
+  const n = nm(c);
+  return { a: `質問をうまく読み取れませんでした。${n}については、たとえば次のことに答えられます。\n- 株主構成・親会社・子会社（${c.market === "jp" ? "有価証券報告書" : "10-K"}から）\n- 事業別・地域別の売上と利益、売上や利益率の推移\n- 同業との比較、競合、配当、株価と時価総額\n- 事業の内容、DX、今後の方針、リスク`,
+    chips: [TOPIC_Q.holders(n), TOPIC_Q.segments(n), TOPIC_Q.history(n), TOPIC_Q.compare(n), TOPIC_Q.peers(n), TOPIC_Q.business(n)] };
+}
+// app.js が「用意した回答」との近さで答える前に、会社についての質問かどうかを見る
+async function askTopicsOf(q) { const P = await parseQuestion(q); return P ? P.topics : []; }
+
 // ---------------------------------------------------------------- 読み取れなかったとき
 const EXAMPLES = ["半導体の会社で利益率が高いのは？", "日米の銀行を比べて", "AIに取り組む小売の会社は？", "情報・通信業で年収が高い会社は？",
   "トヨタとテスラを比べて", "アメリカの住宅会社の決算状況は？", "再生可能エネルギーを営む会社は？", "医薬品の決算状況は？"];
@@ -436,6 +739,8 @@ async function answerQuestion(q, st = {}, base = {}) {
   // 文脈: 業界も会社も書かれていなければ、前の質問かページの対象を引き継ぐ
   let scopes = [...P.groups.map(id => ({ kind: "group", id })), ...P.sectors.filter(s => !(s === "2050" && P.groups.length) && !P.groups.some(g => P.V.groups[g]?.sector === s)).map(id => ({ kind: "sector", id }))];
   const asks = P.met.length || P.overview || P.dx || P.themes.length || P.biz.length || P.cmp || P.markets.length || P.why;
+  // 会社ページで「株主構成は？」「子会社は？」のように主語を省いた、その会社についての質問
+  if (!scopes.length && !P.cos.length && base.co && !P.all && (P.topics.length || (P.biz.includes("overseas") && !P.themes.length))) P.cos = [base.co];
   if (!scopes.length && !P.cos.length && asks) {
     if (P.all) scopes = [{ kind: "all" }];
     else if (st.scope) scopes = [st.scope];
@@ -450,15 +755,23 @@ async function answerQuestion(q, st = {}, base = {}) {
     const cs = await rowsOf(P.cos.slice(0, 8));
     if (cs.length > 1) return { ...ansCompanies(cs, P), st: {} };
     // 「〜を進化させるには？」「買収したら？」のような戦略の問いは、シナリオの計算（#sim=）へ案内する
+    // 会社についての質問（株主・グループ・事業別・推移など）。「同業と比べて利益率は？」のように指標つきの比較は下の ansCompany へ
+    let tps = P.topics.filter(t => !(t === "peers" && P.met.length) && !(t === "history" && P.met.length && !P.met.some(m => HIST[m.key])));
+    if (cs.length === 1 && !tps.length && P.biz.includes("overseas") && !P.themes.length) tps = ["regions"];
     if (cs.length === 1 && SIM_WORDS.test(qn(q))) {
-      const r = await ansCompany(cs[0], P), href = `#sim=${cs[0].id}&q=${encodeURIComponent(q)}`;
+      const r = tps.length ? await ansTopics(cs[0], tps, P) : await ansCompany(cs[0], P), href = `#sim=${cs[0].id}&q=${encodeURIComponent(q)}`;
       return { ...r, a: `この問いは、打ち手を組み合わせたシナリオで計算してみるのが近道です。買収・売却・利益率の改善・新しい地域などを${nm(cs[0])}の決算と事業ごとの数字で試し、結果から次の一手を重ねられます。\n\n` + r.a,
         html: more(href, `${nm(cs[0])}のシナリオで試す`) + (r.html || ""), st: {} };
     }
+    if (cs.length === 1 && tps.length) return { ...await ansTopics(cs[0], tps, P), st: {} };
     if (cs.length === 1) return { ...await ansCompany(cs[0], P), st: {},
       chips: [P.dx ? `${nm(cs[0])}の利益率は同業と比べてどう？` : `${nm(cs[0])}のDXは？`, ...(cs[0].market === "jp" && !P.met.some(m => m.key === "salary") ? [`${nm(cs[0])}の平均年収は？`] : [])] };
   }
-  if (!scopes.length) return ansFallback(P);
+  if (!scopes.length) {
+    if (base.co) { const [c] = await rowsOf([base.co]); if (c) return ansCoFallback(c); }
+    if (P.topics.length) return { ...ansFallback(P), a: "どの会社についての質問か読み取れませんでした。会社名を入れて聞いてください（例: 積水ハウスの株主構成は？）。会社ページの質問欄なら、会社名を省いても答えます。", chips: ["積水ハウスの株主構成は？", "トヨタの事業別の売上は？", "鹿島の売上の推移は？"] };
+    return ansFallback(P);
+  }
   const mks = P.markets.length ? P.markets : ["jp", "us"];
   const filt = rows => rows.filter(c => mks.includes(c.market));
   // 業界どうしを比べる
