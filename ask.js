@@ -765,6 +765,12 @@ async function answerQuestion(q, st = {}, base = {}) {
     const r = await ansAbroad(P, scopes, cs).catch(e => (console.error(e), null));
     if (r) return { ...r, st: {} };
   }
+  // 業界をまたぐテーマ（ゼネコンの人手不足・海外大型案件など）: 手で読み込んだテーマ横断カードがあればそれで答える（angles.js）
+  if (!x.abroad && (P.cos.length || scopes.length)) {
+    const cs = P.cos.length ? await rowsOf(P.cos.slice(0, 4)) : [], card = await themeCard(P, scopes, cs).catch(e => (console.error(e), null));
+    const r = card && await ansTopic(card, P, cs).catch(e => (console.error(e), null));
+    if (r) return { ...r, st: {} };
+  }
   // 会社
   if (P.cos.length) {
     const cs = await rowsOf(P.cos.slice(0, 8));
