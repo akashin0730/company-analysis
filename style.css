@@ -386,3 +386,46 @@ label.ctl input { min-height: 40px; border-radius: 999px; border: 1px solid var(
 
 /* 換算した金額に添える元の通貨の金額 */
 small.orig { display: block; font-size: 11px; color: var(--text-2); font-weight: 400; white-space: nowrap; }
+
+/* シナリオで試す（#sim=ID） */
+.sim-entry { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 14px 0 0; }
+.sim-hero { margin: 18px 0; display: flex; flex-direction: column; gap: 12px; }
+.sim-hero h1 { margin: 0; font-size: 28px; }
+.sim-base { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.sim-base div { background: var(--surface); border-radius: 12px; padding: 10px 14px; box-shadow: 0 1px 0 var(--border); }
+.sim-base span { display: block; font-size: 12px; color: var(--text-2); }
+.sim-base b { font-size: 18px; }
+.sim-ctx { margin: 0; padding-left: 20px; color: var(--text-2); font-size: 14px; line-height: 1.7; }
+.sim-assume, .sim-round, .sim-insight { margin-bottom: 16px; }
+.sim-row { display: flex; gap: 12px 18px; flex-wrap: wrap; align-items: flex-end; }
+.sim-row label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
+.sim-row input, .sim-row select { min-height: 40px; padding: 0 10px; border: 1px solid var(--chip); border-radius: 10px; background: var(--soft); color: var(--text); font: inherit; width: 160px; }
+.sim-row small { font-size: 11px; }
+.sim-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 8px 0 16px; }
+.sim-card { border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: var(--soft); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sim-card header { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+.sim-card p { margin: 0; }
+.sim-x { border: 0; background: none; color: var(--text-2); font-size: 18px; cursor: pointer; min-width: 32px; min-height: 32px; }
+.sim-levers { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 2; }
+.sim-levers li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px; }
+.sim-lt { font-size: 11px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 6px; padding: 0 6px; height: 22px; line-height: 22px; text-align: center; margin-top: 4px; white-space: nowrap; }
+.sim-levers input { width: 72px; min-height: 28px; padding: 0 6px; border: 1px solid var(--chip); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.sim-levers select { min-height: 28px; max-width: 170px; border: 1px solid var(--chip); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; }
+.sim-tgt { font-weight: 700; }
+.sim-bar { position: relative; height: 10px; background: var(--grid); border-radius: 5px; }
+.sim-bar::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--text-2); }
+.sim-bar span { position: absolute; top: 0; bottom: 0; border-radius: 5px; }
+.sim-bar span.pos { background: var(--pos); } .sim-bar span.neg { background: var(--neg); }
+.sim-res { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+.sim-read { font-size: 13px; line-height: 1.7; border-left: 3px solid var(--warm-b); padding-left: 10px; }
+.sim-tbl td, .sim-tbl th { white-space: nowrap; }
+.sim-tbl tr.base td { color: var(--text-2); }
+.sim-take { background: var(--warm); border: 1px solid var(--warm-b); border-radius: 14px; padding: 12px 16px; margin-top: 14px; }
+.sim-take p { margin: 4px 0 0; line-height: 1.75; }
+.sim-take ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.7; font-size: 14px; }
+.sim-next { margin-top: 14px; }
+.sim-next ul { list-style: none; padding: 0; margin: 8px 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.sim-next label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.sim-next label span { display: flex; flex-direction: column; gap: 2px; }
+.sim-next em { font-style: normal; font-size: 13px; color: var(--text-2); line-height: 1.6; }
+.sim-next input { margin-top: 5px; width: 18px; height: 18px; }
