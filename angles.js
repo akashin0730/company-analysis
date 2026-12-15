@@ -542,7 +542,7 @@ async function ansTopic(card, P, cs) {
     + (!hasMoney || !peers.length ? "" : L.length > 1 ? `\n儲けは${L.map(c => `${c.name}が ${oku(c.profit)}`).join("、")}で、利益率は${best.name}（${pct(mg(best))}）が最も高く、${card.peer.label}の真ん中は ${pct(pm)} です。` : `\n${card.peer.label}の利益率の真ん中は ${pct(pm)} です。`);
   const srcs = L.map(c => `<a href="${esc(c.src.url)}" target="_blank" rel="noopener">${esc(c.name)} ${esc(c.src.desc)}</a>`).join("、");
   return { a, html: angleHTML([money, peer, issue, subs, act, oth].filter(Boolean), { note: `${esc(card.caveat || "")}${peers.length ? "同業の数字は決算データをその場で集計したもの。" : ""}出典: ${srcs}（読み取り ${esc(card.made)}）。` }),
-    chips: card.next.filter(q => !only || !q.includes("日本の")).slice(0, 4), src: peers.length ? "有価証券報告書の原文から読み取った数字と、決算データの集計を組み合わせた回答" : "有価証券報告書の原文から読み取った数字と課題をまとめた回答" };
+    chips: card.next.filter(q => !only || !q.includes("日本の")).slice(0, 4), src: `${card.doc_word || "有価証券報告書"}の原文から読み取った${peers.length ? "数字と、決算データの集計を組み合わせた回答" : "数字と課題をまとめた回答"}` };
 }
 // カードが無いとき: 重点38社の有報の原文（経営成績の分析・リスク・方針）と、事業別の数字・関係会社から自動で拾う
 async function ansAbroadAuto(P, scopes, cs, region) {

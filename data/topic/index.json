@@ -74,6 +74,45 @@
     "JP_1801",
     "JP_1808"
    ]
+  },
+  {
+   "id": "us-home-rate",
+   "kind": "theme",
+   "title": "米国のホームビルダーの金利と値引き",
+   "match": {
+    "groups": [
+     "home"
+    ],
+    "markets": [
+     "us"
+    ],
+    "words": [
+     "金利",
+     "値引き",
+     "値下げ",
+     "インセンティブ",
+     "住宅ローン",
+     "買い控え",
+     "粗利",
+     "買い下げ",
+     "バイダウン",
+     "re:buy ?-?down",
+     "incentive",
+     "買いにく",
+     "affordab"
+    ]
+   },
+   "companies": [
+    "US_DHI",
+    "US_LEN",
+    "US_PHM",
+    "US_NVR",
+    "US_TOL",
+    "US_KBH",
+    "US_MTH",
+    "US_MHO",
+    "US_DFH"
+   ]
   }
  ]
 }
