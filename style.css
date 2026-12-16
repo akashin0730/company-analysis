@@ -452,3 +452,41 @@ small.orig { display: block; font-size: 11px; color: var(--text-2); font-weight:
 .tq { margin: 0 0 8px; } .tq p { margin: 0 0 2px; font-size: 13px; }
 .tq blockquote { margin: 0; padding: 4px 0 4px 10px; border-left: 3px solid var(--ink-line); font-size: 12px; line-height: 1.7; color: var(--ink-muted); }
 .tq cite { display: block; font-style: normal; font-size: 11px; opacity: .8; } .tq cite::before { content: "— 有価証券報告書 "; }
+
+/* ================================================================ 未来予測 */
+.fc-lead { font-size: 17px; font-weight: 700; margin: 4px 0 14px; }
+.fc-facts b { font-size: 22px; }
+.fc-chart { height: 300px; margin: 8px 0 16px; }
+.fc-chart.sm { height: 220px; }
+.fc-tbl td, .fc-tbl th { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fc-tbl small.orig { display: block; font-size: 11px; color: var(--text-2); }
+.fc-tbl tr.muted td { color: var(--text-2); }
+.fc-try { border: 1px solid var(--border); border-radius: 14px; padding: 4px 16px 10px; margin: 18px 0; background: var(--soft); }
+.fc-try label { display: grid; grid-template-columns: minmax(120px, 160px) minmax(0, 1fr) 70px; gap: 12px; align-items: center; min-height: 44px; }
+.fc-try input[type=range] { width: 100%; accent-color: var(--accent); }
+.fc-try b { text-align: right; font-variant-numeric: tabular-nums; }
+.fc-try p { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.fc-ctl { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 4px 0 10px; }
+.fc-ctl select { min-height: 44px; border-radius: 999px; border: 1px solid var(--chip); background: var(--surface); color: var(--text); padding: 0 14px; font: inherit; }
+.fc-secs { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 2px 18px; }
+.fc-sec { display: grid; grid-template-columns: minmax(110px, 1.2fr) minmax(60px, 1fr) 58px 58px; gap: 8px; align-items: center; min-height: 36px;
+  border: 0; background: none; color: inherit; font: inherit; font-size: 14px; text-align: left; padding: 2px 6px; border-radius: 8px; cursor: pointer; }
+.fc-sec:hover { background: var(--hover); }
+.fc-sec.me { background: var(--accent-soft); font-weight: 700; }
+.fc-sec b { text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
+.fc-bar { position: relative; height: 12px; background: var(--hover); border-radius: 4px; overflow: hidden; }
+.fc-bar::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--text-2); opacity: .4; }
+.fc-bar i { position: absolute; top: 0; bottom: 0; background: var(--pos); opacity: .7; border-radius: 3px; }
+.fc-bar i.neg { background: var(--neg); }
+.fc-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+.home-fc { margin-top: 16px; }
+.home-fc h3 { font-size: 14px; margin: 14px 0 6px; }
+@media (max-width: 640px) {
+  .fc-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .fc-facts div { padding: 8px; }
+  .fc-facts b { font-size: 14px; }
+  .fc-facts em, .fc-facts span { font-size: 10px; }
+  .fc-try label { grid-template-columns: 1fr 64px; }
+  .fc-try label span { grid-column: 1 / -1; }
+  .fc-secs { grid-template-columns: 1fr; }
+}

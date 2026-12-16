@@ -39,6 +39,11 @@ jobs:
           ARGS=""
           if [ -n "${{ github.event.inputs.only }}" ]; then ARGS="--only ${{ github.event.inputs.only }}"; fi
           python scripts/fetch.py $ARGS
+      - name: Forecast
+        # 未来予測: 過去の決算で式を作り直し、全社の1〜3年後を data/forecast/ に書く（通信なし、数十秒）
+        run: |
+          pip install --quiet numpy
+          python scripts/forecast_fit.py
       - name: Commit
         if: always()
         run: |

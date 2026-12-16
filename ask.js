@@ -759,6 +759,11 @@ async function answerQuestion(q, st = {}, base = {}) {
     else scopes = [{ kind: "all" }]; // 業種の指定がなければ日米の全業種から
     if (!P.markets.length && st.markets && !P.cmp) P.markets = st.markets;
   }
+  // 「3年後の売上は？」「来年伸びそうな業界は？」のような未来の問いは、予測（forecast.js）で答える
+  if (typeof ansForecast === "function" && FC_WORDS.test(qn(q)) && !SIM_WORDS.test(qn(q))) {
+    const r = await ansForecast(q, P, scopes, base).catch(e => (console.error(e), null));
+    if (r) return { ...r, st: {} };
+  }
   // 日本の会社の海外事業・海外子会社（angles.js）
   if (x.abroad && (P.cos.length || scopes.length || !base.co)) {
     const cs = P.cos.length ? await rowsOf(P.cos.slice(0, 4)) : [];
