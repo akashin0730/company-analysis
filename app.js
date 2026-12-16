@@ -448,6 +448,7 @@ async function renderCompany(id) {
     ["ROE", pct(c.roe)], ["自己資本比率", pct(c.equity_ratio)]];
   const O = await loadOnto(), on = O?.byId[id] ? await ontoDetail(id) : null;
   const topicCards = ((await getJSON("data/topic/index.json"))?.cards || []).filter(t => (t.companies || []).includes(id));
+  const gc = await getJSON(`data/groupco/${encodeURIComponent(id)}.json`);
   const TABS0 = uni ? [["auto", "ひと目で"], ...(ex ? [["ex", "事業とDX（原文）"]] : []), ["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
   const TABS1 = on ? [TABS0[0], ["rel", "つながり"], ...TABS0.slice(1)] : TABS0;
   const TABS = [["fc", "未来予測"], ...TABS1];
@@ -502,7 +503,7 @@ async function renderCompany(id) {
     if (t === "biz") body.innerHTML = `<h2>事業の柱</h2>` + (ins ? `<p>${esc(ins.business.summary)}</p><div class="pillars">${ins.business.pillars.map(p => `<div><b>${esc(p.name)}</b><span>${esc(p.detail)}</span></div>`).join("")}</div>` : noCard("business"));
     if (t === "strat") body.innerHTML = `<h2>戦略と課題</h2>` + (ins ? `<p>${esc(ins.strategy.summary)}</p>${pointList(ins.strategy.points)}` : noCard(v.market === "jp" ? "policy" : "mdna"));
     if (t === "risk") body.innerHTML = `<h2>主なリスク</h2>` + (ins ? pointList(ins.risks) : noCard("risks"));
-    if (t === "rel") { body.innerHTML = relTab(O, on, ins, txt?.sections?.business || ex?.business || "", topicCards);
+    if (t === "rel") { body.innerHTML = relTab(O, on, ins, txt?.sections?.business || ex?.business || "", topicCards, gc);
       $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
     if (t === "num") drawNumbers(body, v, ins);
     if (t === "fc") drawForecast(body, v, id, ins);
@@ -1046,7 +1047,7 @@ const plainName = s => nfk(s).replace(/\s*\/[A-Z]{2,}\/?\s*$/, "").replace(/,?\s
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
 
 // つながりの要点: 会社ページの図・「要するに」と、質問欄の「つながりは？」で共通に使う
-function linkFacts(O, n, ins, bizText) {
+function linkFacts(O, n, ins, bizText, gc) {
   const L = n.links || {}, nmOf = x => nfk(short(O.byId[x.id]?.name || (typeof holderName === "function" ? holderName(x.name || "") : x.name || ""))), me = plainName(short(n.name));
   const H = L.holders || [], up = L.up || [], down = L.down || [];
   const parent = up.find(x => x.rel === "parent"), other = up.filter(x => x.rel !== "parent");
@@ -1075,6 +1076,12 @@ function linkFacts(O, n, ins, bizText) {
   const coHolders = H.filter(h => h.kind === "company");
   const ccTxt = cc => Object.entries(cc).filter(([k]) => k !== "不明").map(([k, v]) => `${k}${v}社`).join("・");
 
+  // 会社サイトの「グループ会社一覧」（手で読み取った data/groupco/<id>.json があれば）
+  const G = gc?.items?.length ? (() => {
+    const cnt = k => { const m = new Map(); gc.items.forEach(x => m.set(x[k], (m.get(x[k]) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1]); };
+    const home = n.market === "jp" ? "日本" : "米国", dom = gc.items.filter(x => x.country === home).length;
+    return { n: gc.items.length, dom, abroad: gc.items.length - dom, byC: cnt("country"), byB: cnt("biz"), home };
+  })() : null;
   const lines = [];
   const named = segs.filter(x => !/^(その他|全社|調整|消去|Other|Corporate)/i.test(x.label));
   if (named.length > 1) {
@@ -1092,13 +1099,16 @@ function linkFacts(O, n, ins, bizText) {
   if (lst.length) lines.push(`上場している${lst.some(x => x.rel === "subsidiary") ? "子会社・" : ""}関連会社: ${lst.slice(0, 8).map(x => `**${nmOf(x)}**${x.vote ? `（${x.vote}%）` : ""}`).join("、")}${lst.length > 8 ? ` など ${lst.length}社` : ""}。`);
   const hd = holding.filter(x => !cross.some(c => c.id === x.id));
   if (hd.length) lines.push(`ほかに **${hd.length}社の上場会社の大株主**です（${hd.slice(0, 4).map(x => `${nmOf(x)} ${pct(x.ratio)}`).join("、")}${hd.length > 4 ? " など" : ""}）。`);
-  if (tot || byBiz.length) {
+  if (G) {
+    const ab = G.byC.filter(([c]) => c !== G.home);
+    lines.push(`会社サイトの「グループ会社一覧」には **${G.n}社**（${G.home === "日本" ? "国内" : "本国"} ${G.dom}社・海外 ${G.abroad}社、海外は${ab.slice(0, 4).map(([c, k]) => `${c} ${k}`).join("・")}${ab.length > 4 ? ` など${ab.length}か国` : ""}）。${tot ? `連結子会社 ${tot}社との差は、${gc.why_gap ? "米国などで事業や案件ごとに作る会社が一覧に載らないためとみられます（推測）" : "一覧に主な会社しか載らないため"}。` : ""}`);
+  } else if (tot || byBiz.length) {
     const top = byBiz.slice(0, 3).map(b => `${b.k} ${b.list.length}社${ccTxt(b.cc) && !/^日本\d+社$/.test(ccTxt(b.cc)) ? `（${ccTxt(b.cc)}）` : ""}`);
     lines.push(`${tot ? `連結子会社は **${tot}社**。` : ""}${byBiz.length ? `有報に名前が載る主な子会社 ${subs.length}社の内訳は、${top.join("、")}${byBiz.length > 3 ? " など" : ""}。` : ""}`);
   }
   const sim = (n.similar || []).filter(c => !c.cross).slice(0, 3), simX = (n.similar || []).filter(c => c.cross).slice(0, 3);
   if (sim.length) lines.push(`似ている会社は${sim.map(c => plainName(short(c.name))).join("・")}${simX.length ? `、${n.market === "jp" ? "米国" : "日本"}では${simX.map(c => plainName(short(c.name))).join("・")}` : ""}。`);
-  return { lines, segs, parent, other, cross, listed, holding, subs, byBiz, tot, totA, trust, trustSum, coHolders, H, nmOf, me };
+  return { G, gc, lines, segs, parent, other, cross, listed, holding, subs, byBiz, tot, totA, trust, trustSum, coHolders, H, nmOf, me };
 }
 
 // つながりの図: 左 = 株を持っている側、真ん中 = この会社と事業、右 = この会社が出資している側
@@ -1119,7 +1129,8 @@ function linkMap(O, n, F) {
     ...hold.slice(0, 5).map(x => box(x, `大株主・${pct(x.ratio)}`)),
     ...(hold.length > 5 ? [`<span class="lm-node faint"><b>ほか ${hold.length - 5}社の大株主</b><em>${esc(hold.slice(5).map(x => F.nmOf(x)).join("、"))}</em></span>`] : []),
     ...(n.market === "us" && n.links?.n_sub ? [`<span class="lm-node faint"><b>子会社 ${n.links.n_sub}社</b><em>10-K の子会社一覧（Exhibit 21）から</em></span>`] : []),
-    ...F.byBiz.slice(0, 4).map(b => `<span class="lm-node faint"><b>${esc(b.k)}の子会社 ${b.list.length}社</b><em>${esc(Object.entries(b.cc).filter(([k]) => k !== "不明").map(([k, v]) => `${k}${v}`).join("・"))}${b.list.length ? `｜${esc(b.list.slice(0, 2).map(x => nfk(x.name).replace(/㈱|株式会社/g, "")).join("、"))}${b.list.length > 2 ? " など" : ""}` : ""}</em></span>`),
+    ...(F.G ? [`<span class="lm-node faint"><b>グループ会社 ${F.G.n}社（会社サイトの一覧）</b><em>${esc(F.G.byC.map(([c, k]) => `${c}${k}`).join("・"))}</em></span>`] : []),
+    ...(F.G ? [] : F.byBiz).slice(0, 4).map(b => `<span class="lm-node faint"><b>${esc(b.k)}の子会社 ${b.list.length}社</b><em>${esc(Object.entries(b.cc).filter(([k]) => k !== "不明").map(([k, v]) => `${k}${v}`).join("・"))}${b.list.length ? `｜${esc(b.list.slice(0, 2).map(x => nfk(x.name).replace(/㈱|株式会社/g, "")).join("、"))}${b.list.length > 2 ? " など" : ""}` : ""}</em></span>`),
   ];
   const all = F.segs.reduce((s, x) => s + x.sales, 0);
   const seg = F.segs.length > 1 ? `<div class="lm-seg">${F.segs.map((s, i) => `<span style="flex:${Math.max(s.sales / all, 0.02)}" class="c${i % 5}" title="${esc(s.label)} ${pct(s.sales / all)}"></span>`).join("")}</div>
@@ -1134,9 +1145,9 @@ function linkMap(O, n, F) {
   </div>`;
 }
 
-function relTab(O, n, ins, bizText, topics) {
+function relTab(O, n, ins, bizText, topics, gc) {
   const BASIS = { hand: "手で決めた分類", sic: "SEC の業種コードから", text: "事業の内容の言葉から自動で推定" };
-  const F = linkFacts(O, n, ins, bizText);
+  const F = linkFacts(O, n, ins, bizText, gc);
   const coLink = c => `<a class="chip" href="#co=${c.id}"><i class="dot ${c.market}"></i>${esc(nfk(short(c.name)))}</a>`;
   // 根拠の文: 同じ文の抜き出しが何度も並ばないよう、重なる文は1つにまとめる
   const ev = [];
@@ -1171,6 +1182,7 @@ function relTab(O, n, ins, bizText, topics) {
       <details><summary>判定の根拠（原文）</summary><ul class="points">${ev.map(e => `<li><b>${e.ids.map(b => esc(O.label("biz", b.id))).join("・")}</b><span>${esc(e.quote || "")}</span></li>`).join("")}</ul></details>`
       : '<p class="muted">事業の内容の抜き出しが短く、判定できませんでした。</p>'}
     ${groupHtml(O, n, F)}
+    ${gcHtml(F)}
     <h3>取り組みテーマ</h3>${n.themes.length ? `<ul class="points">${n.themes.map(t => `<li><b>${relLink(O, "theme", t.id)}</b><span>${esc(t.quote || "")}</span><em>${t.by === "card" ? "特徴カードと原文から" : t.by === "policy" ? "有報の「経営方針・対処すべき課題」から" : "原文から"}・言及 ${t.n} 回</em></li>`).join("")}</ul>`
       : '<p class="muted">年次報告書の抜き出しの中に、決まったテーマの言葉は見つかりませんでした。</p>'}
     <h3>似ている会社</h3>
@@ -1179,6 +1191,22 @@ function relTab(O, n, ins, bizText, topics) {
     <p class="note">同じ業種の中で、売上の規模・税引前利益率・ROE・自己資本比率・売上の伸び・事業の種類の重なりが近い順です。</p>
     ${n.doc?.url ? `<h3>出典</h3><p><a href="${esc(n.doc.url)}" target="_blank" rel="noopener">${esc(n.doc.desc || "年次報告書")}</a> <span class="muted">提出 ${esc(n.doc.filed || "")}</span></p>` : ""}
     <p class="note">事業の種類とテーマは、決まった言葉が原文に出てくるかで判定しています。言葉が出てくるだけで、主力とは限りません。</p>`;
+}
+
+// 会社サイトの「グループ会社一覧」を国・事業で並べる（有報には主な子会社の名前しか無いため）
+function gcHtml(F) {
+  const G = F.G, gc = F.gc;
+  if (!G) return "";
+  const mx = Math.max(...G.byC.map(x => x[1])), mb = Math.max(...G.byB.map(x => x[1]));
+  const bars = (rows, m) => `<ul class="gc-bars">${rows.map(([k, v]) => `<li><span>${esc(k)}</span><i style="width:${(v / m * 100).toFixed(0)}%"></i><b>${v}</b></li>`).join("")}</ul>`;
+  const byC = G.byC.map(([c]) => [c, gc.items.filter(x => x.country === c)]);
+  return `<h3>グループ会社の全体像（会社サイトの一覧から）</h3>
+    <p>有報には主な子会社の名前しか載らないので、${esc(F.me)}が自社サイトに出している「グループ会社一覧」を読み取りました。<b>${G.n}社</b>のうち海外が <b>${G.abroad}社</b>です。${F.tot ? `連結子会社は全部で ${esc(F.tot)}社${F.totA ? `・持分法の関連会社 ${esc(F.totA)}社` : ""}あり、一覧はその代表的な会社です。` : ""}</p>
+    <div class="gc-grid"><div><h4 class="h-sub">国・地域</h4>${bars(G.byC, mx)}</div><div><h4 class="h-sub">事業</h4>${bars(G.byB, mb)}</div></div>
+    ${gc.why_gap ? `<p class="note">${esc(gc.why_gap)}</p>` : ""}
+    <details><summary>${G.n}社の一覧（国・地域ごと）</summary><div class="tbl-wrap"><table><thead><tr><th class="l">会社</th><th class="l">事業</th><th class="l">何をしているか</th></tr></thead><tbody>
+      ${byC.map(([c, xs]) => `<tr><th class="l" colspan="3">${esc(c)}（${xs.length}社）</th></tr>` + xs.map(x => `<tr><td class="l">${esc(x.name)}</td><td class="l">${esc(x.biz)}</td><td class="l">${esc(x.desc || "")}</td></tr>`).join("")).join("")}</tbody></table></div></details>
+    <p class="note">出典: <a href="${esc(gc.source.url)}" target="_blank" rel="noopener">${esc(gc.source.label)}</a>（${esc(gc.read)} に読み取り）。${esc(gc.about)}</p>`;
 }
 
 // 親会社・大株主・子会社（有報の「関係会社の状況」「大株主の状況」、米国は 10-K の子会社一覧）
