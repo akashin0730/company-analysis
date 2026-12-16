@@ -481,6 +481,7 @@ small.orig { display: block; font-size: 11px; color: var(--text-2); font-weight:
 .fc-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
 .home-fc { margin-top: 16px; }
 /* 入口: 時間を動かす未来マップ ＋ 今日の未来ランキング */
+.fcx-mk { display: flex; justify-content: center; margin: 0 0 14px; }
 .fcx-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; }
 @media (max-width: 900px) { .fcx-grid { grid-template-columns: 1fr; } }
 .fcx-tl { display: flex; align-items: center; gap: 14px; margin: 4px 0; flex-wrap: wrap; }
