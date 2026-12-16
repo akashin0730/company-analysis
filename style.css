@@ -161,7 +161,7 @@ br.sp { display: none; }
 .pillars div { border: 1px solid var(--border); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 4px; }
 .pillars span { font-size: 13px; color: var(--text-2); }
 .h-sm { font-size: 18px !important; }
-.peer { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr) 56px; gap: 12px; align-items: center; font-size: 14px;
+.peer { display: grid; grid-template-columns: minmax(110px, 170px) minmax(0, 1fr) 80px; gap: 12px; align-items: center; font-size: 14px;
   color: var(--text); text-decoration: none; padding: 4px 0; }
 .peer:hover { background: var(--hover); }
 .peer.me { font-weight: 700; }
@@ -538,3 +538,4 @@ a.lm-node > .dot { left: 8px; top: 13px; width: 8px; height: 8px; margin: 0; }
 .gc-bars li i { display: block; height: 10px; border-radius: 5px; background: var(--s1); min-width: 3px; }
 .gc-bars li b { text-align: right; font-variant-numeric: tabular-nums; }
 a.lm-node.faint { padding-left: 11px; }
+.peer b { white-space: nowrap; min-width: 56px; }

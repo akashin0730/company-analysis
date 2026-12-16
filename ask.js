@@ -487,7 +487,9 @@ function ansCompanies(cs, P) {
   const met = P.met[0] || P.V.metrics.find(m => m.key === "margin");
   const r = cs.filter(c => sortVal(met, c) != null).sort((a, b) => sortVal(met, b) - sortVal(met, a)), to = cmpCur(cs);
   const fm = c => fmtMx(met, c, met.fmt === "money" ? to : null);
-  const a = [`${cs.map(nm).join("・")}を比べました。`,
+  const bySize = cs.filter(c => yenSize(c) != null).sort((a, b) => yenSize(b) - yenSize(a)), yen = c => moneyIn(c.revenue, c.currency, "JPY");
+  const sizeLine = !P.met.length && bySize.length >= 2 ? `売上（規模）は **${nm(bySize[0])}**（${yen(bySize[0])}）が${bySize.length === 2 ? `${nm(bySize[1])}（${yen(bySize[1])}）の **${(yenSize(bySize[0]) / yenSize(bySize[1])).toFixed(1)}倍**` : `最も大きく、${nm(bySize.at(-1))}（${yen(bySize.at(-1))}）が最も小さい`}です。` : "";
+  const a = [`${cs.map(nm).join("・")}を比べました。`, sizeLine,
     r.length === 2 ? `${met.label}は **${nm(r[0])}**（${fm(r[0])}）が ${nm(r[1])}（${fm(r[1])}）より${met.key === "size" ? "大きい" : "高い"}です。`
       : r.length > 2 ? `${met.label}は **${nm(r[0])}**（${fm(r[0])}）が最も${met.key === "size" ? "大きく" : "高く"}、${nm(r.at(-1))}（${fm(r.at(-1))}）が最も${met.key === "size" ? "小さい" : "低い"}です。` : "",
     ...cs.filter(c => DIGEST[c.id]?.one_liner).map(c => `- **${nm(c)}**: ${DIGEST[c.id].one_liner}`)].filter(Boolean).join("\n");
@@ -496,6 +498,8 @@ function ansCompanies(cs, P) {
     { h: "自己資本比率", v: c => pct(c.equity_ratio) }, ...(cs.some(c => c.avg_salary) ? [{ h: "平均年収", v: c => FMT.yen(c.avg_salary) }] : []),
     ...(P.met[0] && !["size", "growth", "margin", "roe", "equity", "salary"].includes(P.met[0].key) ? [{ h: esc(P.met[0].label), v: c => fmtM(P.met[0], c, to) }] : [])])
     + (met.fmt === "money" && cs.some(c => (c.currency || "USD") !== to) ? `<p class="qa-note">${fxNote(cs, to)}</p>` : "")
+    // 指標の指定がなければ、利益率だけでなく売上（規模）の棒も出す
+    + (!P.met.length && cs.filter(c => yenSize(c) != null).length > 1 ? qaBars(cs.filter(c => yenSize(c) != null).sort((a, b) => yenSize(b) - yenSize(a)).map(c => ({ c, v: yenSize(c), q: `${nm(c)}の売上の推移は？` })), { cap: "売上（規模、円に換算）", fmt: x => moneyIn(x.c.revenue, x.c.currency, "JPY"), spot: false }) : "")
     + (r.length > 1 && met.fmt !== "money" ? qaBars(r.map(c => ({ c, v: val(met, c), signed: met.fmt === "signPct", q: coQ(c, met) })), { cap: met.label, fmt: x => fmtM(met, x.c), neg: NEG_WORD[met.key] }) : "");
   return { a, html };
 }
@@ -785,6 +789,36 @@ function tNoData(c, F) {
     html: filingNote(c, F), chips: topicChips(c) };
 }
 
+// 「〇〇のDXは？」: 利益率の順位ではなく、その会社の DX・デジタルの中身（特徴カード・テーマ・原文）と、同業のテーマとの比べ
+async function tDX(c, F, P) {
+  const n = nm(c), O = P.O, I = F.ins, me = O?.byId?.[c.id];
+  const lines = [`**${n}のDX・デジタル**`];
+  if (I?.dx) lines.push(I.dx.summary, ...I.dx.points.map(p => `- **${p.title}**: ${p.detail}`));
+  const th = F.onto?.themes || [];
+  if (th.length) lines.push("", `年次報告書で触れている取り組みテーマ: ${th.map(t => `${O.themes[t.id]}（${t.n}回）`).join("、")}`);
+  // 同業（同じ細分類か業種・同じ国）のテーマと比べる
+  const peers = (O?.companies || []).filter(x => x.id !== c.id && x.mk === c.market && (me?.sub ? x.sub === me.sub : x.s === me?.s) && (x.rev || 0) > 0)
+    .sort((a, b) => toYen(b.rev, b.cur) - toYen(a.rev, a.cur)).slice(0, 12);
+  const nT = x => Object.keys(x.t || {}).length, mine = Object.keys(me?.t || {});
+  if (peers.length >= 3) {
+    const cnt = {}; peers.forEach(x => Object.keys(x.t || {}).forEach(k => cnt[k] = (cnt[k] || 0) + 1));
+    const common = Object.entries(cnt).filter(([k, v]) => v >= Math.max(2, peers.length / 3) && !mine.includes(k)).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${O.themes[k]}（${v}社）`);
+    const only = mine.filter(k => !cnt[k]).map(k => O.themes[k]);
+    const grp = me?.sub ? O.subs[me.sub] : O.sectors[me?.s];
+    lines.push("", `**同じ${grp}の大手${peers.length}社と比べると**`);
+    if (common.length) lines.push(`- 同業が多く触れているのに${n}の有報に出てこないテーマ: ${common.slice(0, 4).join("、")}`);
+    if (only.length) lines.push(`- ${n}だけが触れているテーマ: ${only.join("、")}`);
+    const top = peers.slice().sort((a, b) => nT(b) - nT(a))[0];
+    if (top && nT(top) > nT(me || {})) lines.push(`- 触れているテーマが最も多いのは${short(top.name)}（${nT(top)}つ）。${n}は ${mine.length}つです。`);
+  }
+  const qs = typeof dxSentences === "function" ? dxSentences(F.text, 5) : [];
+  const html = (qs.length ? `<p class="ang-lbl">原文でデジタル・AI・システムなどに触れている文</p>${qs.map(x => `<blockquote class="tq">「${esc(x.t)}」<cite>${esc(x.sec)}</cite></blockquote>`).join("")}` : (F.text?.dx?.length ? `<p class="ang-lbl">年次報告書で DX・デジタルに触れた文</p>${F.text.dx.slice(0, 4).map(t => `<blockquote class="tq">「${esc(t.slice(0, 200))}」</blockquote>`).join("")}` : ""))
+    + (peers.length >= 3 ? qaTable([me, ...peers].filter(Boolean).slice(0, 10), [{ h: "会社", l: 1, v: x => `<a href="#co=${x.id}">${esc(short(x.name))}</a>` }, { h: "テーマの数", v: x => nT(x) }, { h: "主なテーマ（言及の多い順）", l: 1, v: x => esc(Object.entries(x.t || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => O.themes[k]).join("、") || "—") }]) : "")
+    + `<p class="qa-note">テーマは、年次報告書の DX に触れた文${c.market === "jp" ? "と「経営方針」" : ""}に決まった言葉が出てくるかで判定しています。書いていないことは、取り組んでいないという意味ではありません。</p>` + filingNote(c, F);
+  if (lines.length === 1) lines.push("年次報告書の抜き出しの中に、DX・デジタルの取り組みの言葉は見つかりませんでした。");
+  return { a: lines.join("\n"), html, chips: [peers[0] ? `${short(peers[0].name)}のDXは？` : null, `${n}のつながりは？`].filter(Boolean) };
+}
+
 // 「〇〇のつながりは？」: 株主・出資先・子会社・事業・似ている会社をまとめて（app.js の linkFacts / linkMap と同じ中身）
 function tLinks(c, F, P) {
   const n = nm(c);
@@ -828,7 +862,7 @@ async function ansPair(a, b, P) {
     chips: [`${na}の株主構成は？`, `${nb}の株主構成は？`] };
 }
 
-const TOPIC_FN = { links: tLinks, holders: tHolders, parent: (c, F, P) => tGroup(c, F, P, "parent"), group: tGroup, segments: tSegments, regions: tRegions, history: tHistory,
+const TOPIC_FN = { links: tLinks, dx: tDX, holders: tHolders, parent: (c, F, P) => tGroup(c, F, P, "parent"), group: tGroup, segments: tSegments, regions: tRegions, history: tHistory,
   dividend: tDividend, valuation: tValuation, business: tBusiness, strategy: tStrategy, risks: tRisks, peers: tPeers, profile: tProfile, nodata: tNoData };
 async function ansTopics(c, topics, P) {
   const F = await coFiles(c.id);
@@ -920,6 +954,8 @@ async function answerQuestion(q, st = {}, base = {}) {
     // 会社についての質問（株主・グループ・事業別・推移など）。「同業と比べて利益率は？」のように指標つきの比較は下の ansCompany へ
     let tps = P.topics.filter(t => !(t === "links" && (P.met.length || P.themes.length) && !/つながり|繋がり|資本|持ち合/.test(q)) && !(t === "peers" && P.met.length) && !(t === "history" && P.met.length && !P.met.some(m => HIST[m.key])));
     if (cs.length === 1 && !tps.length && P.biz.includes("overseas") && !P.themes.length) tps = ["regions"];
+    // 「〇〇のDXは？」: 指標の指定がなければ、その会社の DX の中身で答える
+    if (cs.length === 1 && !tps.length && P.dx && !P.met.length) tps = ["dx"];
     if (cs.length === 1 && SIM_WORDS.test(qn(q))) {
       const r = tps.length ? await ansTopics(cs[0], tps, P) : await ansCompany(cs[0], P), href = `#sim=${cs[0].id}&q=${encodeURIComponent(q)}`;
       return { ...r, a: `この問いは、打ち手を組み合わせたシナリオで計算してみるのが近道です。買収・売却・利益率の改善・新しい地域などを${nm(cs[0])}の決算と事業ごとの数字で試し、結果から次の一手を重ねられます。\n\n` + r.a,

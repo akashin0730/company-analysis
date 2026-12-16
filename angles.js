@@ -527,6 +527,15 @@ async function ansTopic(card, P, cs) {
       + (pg < 0 ? `現地の同業も売上が減っており、市場全体が逆風です。` : ""),
     html: barsOf([...L.map(c => ({ label: `${c.name}の${card.region_label}など`, v: mg(c), mk: "jp" })), ...peers.slice(0, 6).map(c => ({ c, v: mv(m, c), q: coQ(c, m) }))].sort((a, b) => b.v - a.v), `利益率（青は日本の会社の海外事業、橙は${card.peer.label}の大手）`, m),
     q: `${card.peer.market === "us" ? "アメリカ" : ""}の${P.V.groups[card.peer.group]?.words?.[0] || "同業"}の決算状況は？` } : null;
+  // 現地の同業と規模（売上）でも比べる
+  const sizeCmp = !(peers.length >= 3 && hasMoney) ? null : (() => {
+    const ps = peers.filter(c => yenSize(c) != null).sort((a, b) => yenSize(b) - yenSize(a));
+    const items = [...L.map(c => ({ label: `${c.name}の${card.region_label}など`, v: c.sales * 1e8, mk: "jp", f: oku(c.sales) })), ...ps.slice(0, 8).map(c => ({ c, v: yenSize(c), f: moneyIn(c.revenue, c.currency, "JPY"), q: `${nm(c)}の売上の推移は？` }))].sort((a, b) => b.v - a.v);
+    const rk = c => ps.filter(p => yenSize(p) > c.sales * 1e8).length + 1;
+    return { key: "size", title: "規模（売上）で見ると", score: 8.5,
+      say: L.map(c => `**${c.name}**の${card.region_label}などの売上 ${oku(c.sales)}は、${card.peer.label}${ps.length}社と並べると **${rk(c)}位**の規模です${ps[0] ? `（最大の${nm(ps[0])}は ${moneyIn(ps[0].revenue, ps[0].currency, "JPY")}）` : ""}。`).join("\n"),
+      html: qaBars(items, { cap: `売上の規模（円に換算。日本の会社は海外の事業の売上、橙は${card.peer.label}の会社全体）`, fmt: x => x.f, spot: false }) };
+  })();
   const byTag = Object.keys(tags).map(t => ({ t, cs: L.filter(c => (c.issues || []).some(i => i.tag === t)) })).filter(x => x.cs.length).sort((a, b) => b.cs.length - a.cs.length);
   const issue = !byTag.length ? null : { key: "issue", title: card.issue_title || "何が課題か", score: 7,
     say: byTag.slice(0, 4).map(x => `**${tags[x.t]}**（${x.cs.map(c => c.name).join("・")}）`).join("、") + `が挙がっています。下は各社の${card.doc_word || "有価証券報告書"}の言葉です。`,
@@ -541,13 +550,14 @@ async function ansTopic(card, P, cs) {
   // 1社について「課題と今後は？」と聞かれたら、課題 → 今後の打ち手（会社の方針の原文）の順に深掘りする
   if (L.length === 1 && DEEP_RE.test(P.q)) {
     const d = await deepAbroad(L[0], card, P);
-    if (d) return { ...(await ansTopicBody()), a: d.a + (peers.length && hasMoney ? `\n\n${card.peer.label}の利益率の真ん中は ${pct(pm)}。${L[0].name}は ${pct(mg(L[0]))} です。` : ""), html: d.html + angleHTML([money, peer, issue, subs].filter(Boolean), { note: `${esc(card.caveat || "")}出典: ${L.map(c => `<a href="${esc(c.src.url)}" target="_blank" rel="noopener">${esc(c.name)} ${esc(c.src.desc)}</a>`).join("、")}（読み取り ${esc(card.made)}）。` }) };
+    if (d) return { ...(await ansTopicBody()), a: d.a + (sizeCmp ? `\n\n${sizeCmp.say}` : "") + (peers.length && hasMoney ? `\n${card.peer.label}の利益率の真ん中は ${pct(pm)}。${L[0].name}は ${pct(mg(L[0]))} です。` : ""), html: d.html + angleHTML([money, sizeCmp, peer, issue, subs].filter(Boolean), { note: `${esc(card.caveat || "")}出典: ${L.map(c => `<a href="${esc(c.src.url)}" target="_blank" rel="noopener">${esc(c.name)} ${esc(c.src.desc)}</a>`).join("、")}（読み取り ${esc(card.made)}）。` }) };
   }
   function ansTopicBody() { return { chips: [`${L[0].name}の子会社・グループ会社は？`, `${L[0].name}の海外事業を進化させるには？`, card.peer ? `アメリカの${P.V.groups[card.peer.group]?.words?.[0] || "同業"}の決算状況は？` : null].filter(Boolean), src: "有価証券報告書の原文から読み取った課題と方針に、決算データの集計を組み合わせた回答" }; }
   const a = (only ? L.map(c => `**${c.name}の${card.focus || `海外（${card.region_label}が中心）の事業`}**: ${c.summary}`).join("\n") : card.lead)
     + (!hasMoney || !peers.length ? "" : L.length > 1 ? `\n儲けは${L.map(c => `${c.name}が ${oku(c.profit)}`).join("、")}で、利益率は${best.name}（${pct(mg(best))}）が最も高く、${card.peer.label}の真ん中は ${pct(pm)} です。` : `\n${card.peer.label}の利益率の真ん中は ${pct(pm)} です。`);
+  const a2 = a + (only && sizeCmp ? `\n${sizeCmp.say}` : "");
   const srcs = L.map(c => `<a href="${esc(c.src.url)}" target="_blank" rel="noopener">${esc(c.name)} ${esc(c.src.desc)}</a>`).join("、");
-  return { a, html: angleHTML([money, peer, issue, subs, act, oth].filter(Boolean), { note: `${esc(card.caveat || "")}${peers.length ? "同業の数字は決算データをその場で集計したもの。" : ""}出典: ${srcs}（読み取り ${esc(card.made)}）。` }),
+  return { a: a2, html: angleHTML([money, sizeCmp, peer, issue, subs, act, oth].filter(Boolean), { note: `${esc(card.caveat || "")}${peers.length ? "同業の数字は決算データをその場で集計したもの。" : ""}出典: ${srcs}（読み取り ${esc(card.made)}）。` }),
     chips: card.next.filter(q => !only || !q.includes("日本の")).slice(0, 4), src: `${card.doc_word || "有価証券報告書"}の原文から読み取った${peers.length ? "数字と、決算データの集計を組み合わせた回答" : "数字と課題をまとめた回答"}` };
 }
 // 「課題と今後」の深掘り（1社）: 今の課題（カードの issues）→ 今後（カードの actions、特徴カードの戦略、有報「経営方針」の海外の文）→ 規模感

@@ -473,7 +473,7 @@ async function renderCompany(id) {
       <div class="co-left">
         <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${coState.tab === k}">${l}</button>`).join("")}</div>
         <section class="panel" id="tab-body" role="tabpanel"></section>
-        <section class="panel"><h2 class="h-sm">${uni ? "同じ業種・同じ国で売上が近い会社" : "同じ業種の中での位置"}（${c.pretax_margin != null ? "税引前利益率" : "営業利益率"}）</h2><div id="peers"></div></section>
+        <section class="panel"><h2 class="h-sm" id="peers-h"></h2><p class="chips" id="peers-tabs"></p><div id="peers"></div></section>
       </div>
       <aside class="ask" id="co-ask"></aside>
     </div>`;
@@ -499,7 +499,14 @@ async function renderCompany(id) {
       <div class="facts">${ins.facts.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>
       ${segChart(ins.segments, v.market)}${regionChart(ins.regions, v.market)}
       <p class="note">${esc(ins.doc_desc || "")}の本文から Claude が読み取ってまとめました。数字は丸めています。</p>`;
-    if (t === "dx") body.innerHTML = `<h2>DX・デジタルへの取り組み</h2>` + (ins ? `<p>${esc(ins.dx.summary)}</p>${pointList(ins.dx.points)}` : noCard(v.market === "jp" ? "policy" : "business"));
+    if (t === "dx") {
+      const qs = dxSentences(txt), th = (on?.themes || []);
+      body.innerHTML = `<h2>DX・デジタルへの取り組み</h2>` + (ins ? `<p>${esc(ins.dx.summary)}</p>${pointList(ins.dx.points)}` : noCard(v.market === "jp" ? "policy" : "business"))
+        + (th.length ? `<h3>年次報告書で触れている取り組みテーマ</h3><p class="chips">${th.map(x => `<a class="chip" href="#rel=theme:${x.id}">${esc(O.themes[x.id])} <span class="muted">${x.n}</span></a>`).join("")}</p><p class="note">数字は言及の回数。チップを押すと、同じテーマに取り組む会社の一覧へ移ります。</p>` : "")
+        + (qs.length ? `<h3>原文でデジタル・AI・システムなどに触れている文</h3><ul class="quotes">${qs.map(x => `<li>${esc(x.t)}<br><span class="muted small">「${esc(x.sec)}」より</span></li>`).join("")}</ul>` : "")
+        + `<p class="chips lm-ask"><span class="muted small">質問欄で深掘り</span><button type="button" class="chip" data-ask="${esc(short(v.name))}のDXは？">同業とDXを比べる</button><button type="button" class="chip" data-ask="${esc(v.sector_name === "建設業" && O?.byId[id]?.sub ? (O.subs[O.byId[id].sub] || "") : v.sector_name)}でAIに取り組む会社は？">同じ業界でAIに取り組む会社</button></p>`;
+      $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); });
+    }
     if (t === "biz") body.innerHTML = `<h2>事業の柱</h2>` + (ins ? `<p>${esc(ins.business.summary)}</p><div class="pillars">${ins.business.pillars.map(p => `<div><b>${esc(p.name)}</b><span>${esc(p.detail)}</span></div>`).join("")}</div>` : noCard("business"));
     if (t === "strat") body.innerHTML = `<h2>戦略と課題</h2>` + (ins ? `<p>${esc(ins.strategy.summary)}</p>${pointList(ins.strategy.points)}` : noCard(v.market === "jp" ? "policy" : "mdna"));
     if (t === "risk") body.innerHTML = `<h2>主なリスク</h2>` + (ins ? pointList(ins.risks) : noCard("risks"));
@@ -518,12 +525,22 @@ async function renderCompany(id) {
   $$("[data-tab]").forEach(b => b.onclick = () => { coState.tab = b.dataset.tab; drawTab(); });
   drawTab();
 
-  // 同業比較
-  const peers = peerRows.filter(x => margin(x) != null).sort((a, b) => margin(b) - margin(a));
-  const mmax = Math.max(0.01, ...peers.map(margin));
-  $("#peers").innerHTML = peers.map(p => `<a class="peer${p.id === id ? " me" : ""}" href="#co=${p.id}">
+  // 同業比較: 売上（規模）・売上の伸び・利益率を切り替えて見る
+  const PEER_M = { size: { l: "売上", v: x => yenSize(x), f: x => { const y = yenSize(x), pre = (x.currency || "JPY") === "JPY" ? "" : "約"; return pre + (y >= 1e12 ? (y / 1e12).toFixed(1) + "兆円" : Math.round(y / 1e8).toLocaleString("ja-JP") + "億円"); } }, growth: { l: "売上の前期比", v: x => x.rev_growth, f: x => signPct(x.rev_growth) },
+    margin: { l: c.pretax_margin != null ? "税引前利益率" : "営業利益率", v: margin, f: x => pct(margin(x)) } };
+  const drawPeers = k => {
+    const M = PEER_M[k], peers = peerRows.filter(x => M.v(x) != null && isFinite(M.v(x))).sort((a, b) => M.v(b) - M.v(a));
+    const mx = Math.max(1e-9, ...peers.map(x => Math.abs(M.v(x))));
+    const rank = peers.findIndex(x => x.id === id);
+    $("#peers-h").textContent = `${uni ? "同じ業種・同じ国で売上が近い会社" : "同じ業種の中での位置"}（${M.l}）`;
+    $("#peers-tabs").innerHTML = Object.entries(PEER_M).map(([kk, m]) => `<button type="button" class="chip" aria-pressed="${kk === k}" data-pk="${kk}">${esc(m.l.replace(/（.*）/, ""))}</button>`).join("")
+      + (rank >= 0 ? `<span class="muted small">${esc(short(v.name))}は ${peers.length}社中 ${rank + 1}位</span>` : "");
+    $("#peers").innerHTML = peers.map(p => `<a class="peer${p.id === id ? " me" : ""}" href="#co=${p.id}">
       <span>${esc(short(p.name))}<i class="dot ${p.market}"></i></span>
-      <span class="bar"><span class="${p.market}" style="width:${Math.max(0, margin(p)) / mmax * 100}%"></span></span><b>${pct(margin(p))}</b></a>`).join("");
+      <span class="bar"><span class="${p.market}" style="width:${Math.max(0, M.v(p)) / mx * 100}%"></span></span><b>${M.f(p)}</b></a>`).join("");
+    $$("[data-pk]").forEach(b => b.onclick = () => drawPeers(b.dataset.pk));
+  };
+  drawPeers("size");
 
   askPanel($("#co-ask"), { target: id, title: `${v.name}に聞く`, note: "開示資料と決算データをもとに用意した回答です。出典つき。",
     faq: ins?.faq || [], srcLabel, placeholder: "何でも聞いてください", base: { co: id } });
@@ -1035,6 +1052,24 @@ async function loadOnto() {
 const ontoDetail = id => getJSON(`data/onto/co/${id}.json`);
 const REL_KIND = { sec: "業種", sub: "建設業の細分類", main: "主力事業", biz: "営んでいる事業", theme: "取り組みテーマ", grp: "グループ" };
 const relLink = (O, kind, k, n) => `<a class="chip" href="#rel=${kind}:${k}">${esc(O.label(kind, k))}${n != null ? ` <span class="muted">${n}</span>` : ""}</a>`;
+
+// 年次報告書の本文から DX・デジタルに触れた文を拾う（会社ページの DX タブと質問欄の「〇〇のDXは？」で共通）
+const DX_RE = { test: t => /DX|ＤＸ|デジタル|ＡＩ|人工知能|IoT|ＩｏＴ|ICT|ＩＣＴ|BIM|ＢＩＭ|クラウド|データ活用|データ基盤|(情報|基幹|管理|生産|設計)システム|システム開発|オンライン|ＷＥＢ|SNS|ＳＮＳ|アプリ|ロボット|自動化|遠隔|ドローン|デジタルツイン|3次元|３次元|ＥＣ|(^|[^A-Za-z])(AI|WEB|Web|EC)(?![A-Za-z])/.test(t) || /\b(digital|cloud|automat\w*|software|online|artificial intelligence)\b/i.test(t) };
+const DX_SECT = { policy: "経営方針・対処すべき課題", mdna: "経営者による分析", rnd: "研究開発活動", sustainability: "サステナビリティ", business: "事業の内容", risks: "事業等のリスク" };
+function dxSentences(text, max = 8) {
+  const out = [], seen = new Set(), secs = text?.sections || {};
+  for (const k of ["policy", "mdna", "rnd", "sustainability", "business", "risks"]) {
+    for (const raw of String(secs[k] || "").split(/(?<=[。．])|(?<=\.)\s+/)) {
+      const t = raw.trim().replace(/^[①-⑳・\s]+/, "");
+      if (t.length < 25 || t.length > 260 || !DX_RE.test(t) || /単位|百万円|^\(|^（\s*[0-9０-９]/.test(t) || /システム障害|情報システムへの不正|サイバー攻撃等により/.test(t) && k === "risks") continue;
+      const key = t.slice(0, 30); if (seen.has(key)) continue; seen.add(key);
+      out.push({ t, k, sec: DX_SECT[k] });
+    }
+  }
+  // 取り組みの文（〜を進める・導入・活用）を先に、リスクの文を後に
+  const score = x => (/推進|導入|活用|開発|進め|取り組|取組|構築|強化|実現|開始/.test(x.t) ? 2 : 0) + (x.k === "risks" ? -2 : 0) + (/DX|ＤＸ|デジタル|AI|ＡＩ/.test(x.t) ? 1 : 0);
+  return out.sort((a, b) => score(b) - score(a)).slice(0, max);
+}
 
 // 全角の英数字・空白をそろえる（「Ｇｒｅｅｎ　Ｅａｒｔｈ」→「Green Earth」）
 const nfk = s => String(s || "").normalize("NFKC").replace(/\s+/g, " ").trim();
