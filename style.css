@@ -490,3 +490,44 @@ small.orig { display: block; font-size: 11px; color: var(--text-2); font-weight:
   .fc-try label span { grid-column: 1 / -1; }
   .fc-secs { grid-template-columns: 1fr; }
 }
+
+/* ---- つながりの図（会社ページの「つながり」タブ） */
+.lm { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.05fr) 24px minmax(0, 1fr); gap: 10px; align-items: start;
+  margin: 14px 0 6px; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: var(--soft); }
+.lm h4 { margin: 0 0 8px; font-size: 12px; font-weight: 600; color: var(--text-2); letter-spacing: .04em; }
+.lm-col { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lm-arrow { align-self: center; text-align: center; font-size: 20px; color: var(--text-2); }
+.lm-node { display: flex; flex-direction: column; gap: 1px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 10px;
+  background: var(--surface); color: var(--text); text-decoration: none; font-size: 13px; line-height: 1.4; min-width: 0; }
+a.lm-node:hover { background: var(--hover); }
+.lm-node b { font-weight: 600; overflow-wrap: anywhere; }
+.lm-node b .dot, .lm-node > .dot { margin: 0 4px 0 0; }
+.lm-node > .dot { position: absolute; }
+.lm-node em { font-style: normal; font-size: 11.5px; color: var(--text-2); overflow-wrap: anywhere; }
+.lm-node.strong { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.lm-node.faint { background: transparent; border-style: dashed; }
+a.lm-node { position: relative; padding-left: 24px; }
+a.lm-node > .dot { left: 8px; top: 13px; width: 8px; height: 8px; margin: 0; }
+.lm-x { display: inline-block; font-size: 11px; font-weight: 600; color: var(--us-text); background: var(--warm); border: 1px solid var(--warm-b); border-radius: 999px; padding: 0 7px; margin-top: 2px; width: fit-content; }
+.lm-center { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; padding: 16px 10px; border-radius: 14px;
+  background: var(--ink); color: var(--ink-text); margin-bottom: 12px; }
+.lm-center b { font-size: 20px; font-family: "Zen Kaku Gothic New", system-ui, sans-serif; font-weight: 900; }
+.lm-center span { font-size: 12px; color: var(--ink-muted); }
+.lm-seg { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; }
+.lm-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.lm-legend li { display: flex; align-items: baseline; gap: 6px; }
+.lm-legend b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.lm-legend i { flex: none; width: 10px; height: 10px; border-radius: 3px; transform: translateY(1px); }
+.lm .c0 { background: var(--s1); } .lm .c1 { background: var(--s2); } .lm .c2 { background: var(--s3); } .lm .c3 { background: #9a8fc9; } .lm .c4 { background: var(--chip); }
+.lm-sum { margin-top: 14px; padding: 12px 16px; border-radius: 12px; background: var(--accent-soft); }
+.lm-sum h3 { margin: 0 0 4px !important; }
+.lm-sum ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.lm-ask { margin-top: 12px; }
+.lm-ask button.chip { cursor: pointer; font: inherit; font-size: 13px; }
+.h-sub { font-size: 13px; margin: 14px 0 4px; color: var(--text-2); }
+@media (max-width: 760px) {
+  .lm { grid-template-columns: minmax(0, 1fr); }
+  .lm-arrow { transform: rotate(90deg); }
+  .lm-me { order: -1; }
+  .lm-me + .lm-arrow { display: none; }
+}

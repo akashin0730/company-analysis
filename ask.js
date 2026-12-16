@@ -163,7 +163,7 @@ async function parseQuestion(q) {
     const used = []; kept = [];
     for (const h of hits) if (!h.out && !used.some(([s, e]) => h.i < e && s < h.i + h.n)) { used.push([h.i, h.i + h.n]); kept.push(h); }
     // カタカナ・英字の呼び名は、続きの文字が別の言葉に読めていないとき（「メタバース」「インストール」）は外して読み直す
-    const bad = kept.filter(h => h.strict && [h.i - 1, h.i + h.n].some(j => sameKind(t[j], t[j < h.i ? h.i : h.i + h.n - 1]) && !kept.some(o => o !== h && o.i <= j && j < o.i + o.n)));
+    const bad = kept.filter(h => h.strict && !t.startsWith("グループ", h.i + h.n) && [h.i - 1, h.i + h.n].some(j => sameKind(t[j], t[j < h.i ? h.i : h.i + h.n - 1]) && !kept.some(o => o !== h && o.i <= j && j < o.i + o.n)));
     if (!bad.length) break;
     bad.forEach(h => h.out = true);
   }
@@ -523,9 +523,9 @@ const TOPIC_Q = {
   holders: n => `${n}の株主構成は？`, parent: n => `${n}の親会社は？`, group: n => `${n}の子会社・グループ会社は？`, segments: n => `${n}の事業別の売上と利益は？`,
   regions: n => `${n}の地域別の売上は？`, history: n => `${n}の売上の推移は？`, dividend: n => `${n}の配当は？`, valuation: n => `${n}の株価と時価総額は？`,
   business: n => `${n}はどんな会社？`, strategy: n => `${n}の今後の方針は？`, risks: n => `${n}のリスクは？`, peers: n => `${n}の競合はどこ？`,
-  profile: n => `${n}の決算期と会計基準は？`, compare: n => `${n}の利益率は同業と比べてどう？`, dx: n => `${n}のDXは？`,
+  profile: n => `${n}の決算期と会計基準は？`, compare: n => `${n}の利益率は同業と比べてどう？`, dx: n => `${n}のDXは？`, links: n => `${n}のつながりは？`,
 };
-const topicChips = (c, skip = []) => ["holders", "segments", "history", "group", "peers", "business", "dividend", "strategy", "compare", "dx"]
+const topicChips = (c, skip = []) => ["holders", "links", "segments", "history", "group", "peers", "business", "dividend", "strategy", "compare", "dx"]
   .filter(k => !skip.includes(k)).slice(0, 4).map(k => TOPIC_Q[k](nm(c)));
 
 function tHolders(c, F) {
@@ -779,7 +779,50 @@ function tNoData(c, F) {
     html: filingNote(c, F), chips: topicChips(c) };
 }
 
-const TOPIC_FN = { holders: tHolders, parent: (c, F, P) => tGroup(c, F, P, "parent"), group: tGroup, segments: tSegments, regions: tRegions, history: tHistory,
+// 「〇〇のつながりは？」: 株主・出資先・子会社・事業・似ている会社をまとめて（app.js の linkFacts / linkMap と同じ中身）
+function tLinks(c, F, P) {
+  const n = nm(c);
+  if (!F.onto || !P.O) return { a: `**${n}のつながり**\nこの会社のつながりのデータはまだありません。`, html: filingNote(c, F) };
+  const bt = F.text?.business || F.text?.sections?.business || "";
+  const L = linkFacts(P.O, F.onto, F.ins, bt);
+  return { a: [`**${n}のつながり**（株主・出資先・子会社・事業）`, ...L.lines.map(l => `- ${l}`)].join("\n"),
+    html: linkMap(P.O, F.onto, L) + more(`#co=${c.id}&t=rel`, `${n}の「つながり」タブで詳しく見る`),
+    chips: [...L.cross.slice(0, 1).map(x => `${n}と${L.nmOf(x)}の関係は？`), `${n}の株主構成は？`, `${n}の子会社・グループ会社は？`] };
+}
+
+// 「AとBの関係は？」: 2社の間の資本のつながり（親子・出資・持ち合い・同じグループ）と、事業の重なり
+async function ansPair(a, b, P) {
+  const [Fa, Fb] = await Promise.all([coFiles(a.id), coFiles(b.id)]), O = P.O;
+  const na = nm(a), nb = nm(b), lines = [`**${na}と${nb}の関係**`];
+  const RJ = { parent: "親会社", other_related: "その他の関係会社", subsidiary: "子会社", associate: "関連会社" };
+  // x が y の株をどれだけ持つか（x の「関係会社の状況」、y の「大株主の状況」「関係会社の状況（親会社など）」のどれかから）
+  const owns = (Fx, Fy, x, y) => {
+    const d = (Fx.onto?.links?.down || []).find(z => z.id === y.id), u = (Fy.onto?.links?.up || []).find(z => z.id === x.id), h = (Fy.onto?.links?.holders || []).find(z => z.id === x.id);
+    if (!d && !u && !h) return null;
+    const vote = d?.rel !== "holding" ? d?.vote ?? u?.vote : u?.vote, kind = d && d.rel !== "holding" ? RJ[d.rel] : null;
+    return { vote, ratio: h?.ratio ?? d?.ratio, rank: h?.rank, kind };
+  };
+  const say = (o, nx, ny) => `${nx} → ${ny}: ${nx}が${o.vote != null ? `${ny}の議決権の **${o.vote}%**` : `${ny}の株の **${pct(o.ratio)}**`}を持っています${o.kind ? `（${ny}は${nx}の${o.kind}）` : o.rank ? `（${ny}の大株主の${o.rank}位）` : "（大株主）"}。`;
+  const ab = owns(Fa, Fb, a, b), ba = owns(Fb, Fa, b, a);
+  if (ab && ba) lines.push(`**お互いに株を持ち合う関係です。**`);
+  if (ab) lines.push(`- ${say(ab, na, nb)}`);
+  if (ba) lines.push(`- ${say(ba, nb, na)}`);
+  const pa = (Fa.onto?.links?.up || []).find(x => x.rel === "parent" && x.id), pb = (Fb.onto?.links?.up || []).find(x => x.rel === "parent" && x.id);
+  if (pa && pb && pa.id === pb.id) lines.push(`- どちらも**${nfk(short(O.byId[pa.id]?.name || pa.name))}**の子会社で、同じグループです。`);
+  if (!ab && !ba && !(pa && pb && pa.id === pb.id)) lines.push(`有報の「関係会社の状況」「大株主の状況」では、2社の間に出資の関係は見つかりませんでした（大株主の上位10名と、主な関係会社の範囲で見ています）。`);
+  // 事業の重なり
+  const ba_ = new Set(Fa.onto?.business || []), bb = Fb.onto?.business || [], both = bb.filter(k => ba_.has(k)).map(k => O.business_types[k]).filter(Boolean);
+  const sa = Fa.onto?.sector, sb = Fb.onto?.sector, secN = F => F.onto?.sector_name || F.view?.sector_name || "—";
+  const same = sa && sa === sb, simi = (Fa.onto?.similar || []).some(x => x.id === b.id) || (Fb.onto?.similar || []).some(x => x.id === a.id);
+  lines.push("", `**事業の重なり**`, `- ${same ? `同じ業種（${secN(Fa)}）です。` : `業種は${secN(Fa)}と${secN(Fb)}で違います。`}${simi ? "規模や稼ぐ力も近い「似ている会社」どうしです。" : ""}`);
+  if (both.length) lines.push(`- どちらも営んでいる事業: ${both.join("、")}`);
+  const r = ansCompanies([a, b], P);
+  lines.push("", r.a.split("\n").slice(1).join("\n"));
+  return { a: lines.join("\n"), html: (r.html || "") + more(`#co=${a.id}&t=rel`, `${na}のつながりを見る`) + more(`#co=${b.id}&t=rel`, `${nb}のつながりを見る`),
+    chips: [`${na}の株主構成は？`, `${nb}の株主構成は？`] };
+}
+
+const TOPIC_FN = { links: tLinks, holders: tHolders, parent: (c, F, P) => tGroup(c, F, P, "parent"), group: tGroup, segments: tSegments, regions: tRegions, history: tHistory,
   dividend: tDividend, valuation: tValuation, business: tBusiness, strategy: tStrategy, risks: tRisks, peers: tPeers, profile: tProfile, nodata: tNoData };
 async function ansTopics(c, topics, P) {
   const F = await coFiles(c.id);
@@ -787,6 +830,7 @@ async function ansTopics(c, topics, P) {
   let ts = topics.filter(t => TOPIC_FN[t]);
   if (ts.length > 1) ts = ts.filter(t => t !== "nodata");
   if (ts.includes("group") && ts.includes("parent")) ts = ts.filter(t => t !== "parent");
+  if (ts.length > 1 && ts.includes("links")) ts = ts.filter(t => t !== "links");
   ts = ts.slice(0, 2);
   const rs = await Promise.all(ts.map(t => TOPIC_FN[t](c, F, P)));
   return { a: rs.map(r => r.a).join("\n\n"), html: rs.map(r => r.html || "").join(""), src: `${c.market === "jp" ? "有価証券報告書" : "10-K"}などから取り出したデータで、その場で組み立てた回答`,
@@ -857,10 +901,12 @@ async function answerQuestion(q, st = {}, base = {}) {
   // 会社
   if (P.cos.length) {
     const cs = await rowsOf(P.cos.slice(0, 8));
+    // 「AとBの関係は？」: 2社の資本のつながりと事業の重なり
+    if (cs.length === 2 && P.topics.includes("links")) return { ...await ansPair(cs[0], cs[1], P), st: {} };
     if (cs.length > 1) return { ...ansCompanies(cs, P), st: {} };
     // 「〜を進化させるには？」「買収したら？」のような戦略の問いは、シナリオの計算（#sim=）へ案内する
     // 会社についての質問（株主・グループ・事業別・推移など）。「同業と比べて利益率は？」のように指標つきの比較は下の ansCompany へ
-    let tps = P.topics.filter(t => !(t === "peers" && P.met.length) && !(t === "history" && P.met.length && !P.met.some(m => HIST[m.key])));
+    let tps = P.topics.filter(t => !(t === "links" && (P.met.length || P.themes.length) && !/つながり|繋がり|資本|持ち合/.test(q)) && !(t === "peers" && P.met.length) && !(t === "history" && P.met.length && !P.met.some(m => HIST[m.key])));
     if (cs.length === 1 && !tps.length && P.biz.includes("overseas") && !P.themes.length) tps = ["regions"];
     if (cs.length === 1 && SIM_WORDS.test(qn(q))) {
       const r = tps.length ? await ansTopics(cs[0], tps, P) : await ansCompany(cs[0], P), href = `#sim=${cs[0].id}&q=${encodeURIComponent(q)}`;
@@ -868,7 +914,7 @@ async function answerQuestion(q, st = {}, base = {}) {
         html: more(href, `${nm(cs[0])}のシナリオで試す`) + (r.html || ""), st: {} };
     }
     // 「トヨタグループってどんな感じ？」: 上場している子会社・関連会社をまとめて見る
-    if (cs.length === 1 && /グループ|系列/.test(q) && !/子会社|関係会社|関連会社|グループ会社|どこのグループ|どこの系列/.test(q) && !P.met.length) { const r = await ansGroup(cs[0], P); if (r) return { ...r, st: {} }; }
+    if (cs.length === 1 && /グループ|系列/.test(q) && !/子会社|関係会社|関連会社|グループ会社|どこのグループ|どこの系列/.test(q) && !P.met.length) { const r = await ansGroup(cs[0], P); if (r) return { ...r, st: {} }; if (!tps.length) tps = ["links"]; }
     if (cs.length === 1 && tps.length) return { ...await ansTopics(cs[0], tps, P), st: {} };
     if (cs.length === 1) return { ...await ansCompany(cs[0], P), st: {},
       chips: [P.dx ? `${nm(cs[0])}の利益率は同業と比べてどう？` : `${nm(cs[0])}のDXは？`, ...(cs[0].market === "jp" && !P.met.some(m => m.key === "salary") ? [`${nm(cs[0])}の平均年収は？`] : [])] };

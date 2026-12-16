@@ -337,7 +337,7 @@ def main() -> None:
             "対象: 日米の上場企業（日本は EDINET の上場企業、米国は NYSE/Nasdaq 等で年次報告書を出す会社）。業種は東証33業種（米国は SEC の業種コード SIC を読み替え）。",
             "細分類: 建設業だけ。重点38社のハウスメーカー・プラントは手で決めた分類、米国は SIC、日本は事業の内容の言葉から自動で推定。",
             "事業セグメント: 年次報告書の XBRL（日本は有報、米国は 10-K）からセグメントごとの売上（内部取引を含む）と利益を自動で取り出す。取れない会社（単一セグメントなど）は特徴カードの手書き。売上が最大のセグメントの種類を『主力』とする（決まらないときは業種から推定）。",
-            "事業の種類とテーマ: 年次報告書の『事業の内容』と DX に触れた文に、決まった言葉が何回出てくるかで判定（一般的な言葉の種類は2回以上、ほかは1回以上）。根拠の文を残す。業種から当然営む事業（銀行なら預金・貸出など）は『業種から』として足す。",
+            "事業の種類とテーマ: 年次報告書の『事業の内容』と DX に触れた文（テーマは、重点38社の日本企業なら『経営方針・対処すべき課題』も）に、決まった言葉が何回出てくるかで判定（一般的な言葉の種類は2回以上、ほかは1回以上）。根拠の文を残す。業種から当然営む事業（銀行なら預金・貸出など）は『業種から』として足す。",
             "親子会社・大株主: 日本は有報の『関係会社の状況』の表（親会社・子会社・関連会社・その他の関係会社、議決権の割合）と『大株主の状況』（上位10位）、米国は 10-K の Exhibit 21（子会社の名前だけ）。上場会社どうしは名前を突き合わせてつなぐ（法人の種類・全角半角・空白をそろえて完全一致）。信託銀行などの名義（信託口・常任代理人）は『信託・名義』として分ける。",
             "似ている会社: 同じ業種の中で、売上規模（対数）・税引前利益率・ROE・自己資本比率・売上の伸び・細分類・事業の種類の重なりの近さ。",
         ],
@@ -415,10 +415,13 @@ def main() -> None:
 
         themes = []
         pool = ins_dx + dx + bsents
+        # 重点38社（日本）は有報の「経営方針・対処すべき課題」も読む（DX の文が少ない会社でも、脱炭素などの取り組みを拾えるように）
+        policy = sentences(((load(DATA / "text" / f"{cid}.json") or {}).get("sections") or {}).get("policy") or "") if cid in watch else []
         for k, (count, first) in THEME_F.items():
-            n = sum(count(s) for s in ins_dx + dx) + count(business)
+            n = sum(count(s) for s in ins_dx + dx + policy) + count(business)
             if n >= 1:
-                themes.append({"id": k, "n": n, "quote": first(pool), "by": "card" if first(ins_dx) else "text"})
+                q = first(pool)
+                themes.append({"id": k, "n": n, "quote": q or first(policy), "by": "card" if first(ins_dx) else "text" if q else "policy"})
         themes.sort(key=lambda x: -x["n"])
 
         m = sec.get(cid, {})
