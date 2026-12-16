@@ -316,11 +316,16 @@ const FC_WHEN = ["今", "1年後", "2年後", "3年後"];
 const fcG = (c, h) => h === 0 ? 1 : c["g" + h];
 const fcM = (c, h) => h === 0 ? c.m0 : h === 1 ? c.m1 : h === 2 ? (c.m1 != null && c.m3 != null ? (c.m1 + c.m3) / 2 : c.m1) : c.m3;
 
-async function homeForecast(el) {
+// 国の切り替え（日本／アメリカ／全体）。初期は日本、選んだものは次に開いたときも残す
+const FC_MK = [["jp", "日本"], ["us", "アメリカ"], ["all", "全体"]];
+const fcHomeMk = () => { try { const v = localStorage.getItem("fcHomeMk"); return FC_MK.some(([k]) => k === v) ? v : "jp"; } catch { return "jp"; } };
+async function homeForecast(el, mk = fcHomeMk()) {
   const U = await loadUni(); if (!U || !el.isConnected) return;
-  const rows = await fcRows(U); if (!rows.length || !el.isConnected) return;
+  const allRows = await fcRows(U); if (!allRows.length || !el.isConnected) return;
+  const rows = mk === "all" ? allRows : allRows.filter(c => c.market === mk);
   const byId = Object.fromEntries(rows.map(c => [c.id, c]));
   const focus = INDEX.companies.map(w => byId[w.id] && { ...byId[w.id], name: w.name, grp: w.sector }).filter(Boolean);
+  const mkL = FC_MK.find(([k]) => k === mk)[1], fcHref = mk === "all" ? "#fc" : `#fc=m=${mk}`;
   const grps = { all: "すべて", ...Object.fromEntries(Object.entries(INDEX.sectors).filter(([k]) => focus.some(c => c.grp === k))) };
   const fin = new Set(U.financial || []);
   const nf = rows.filter(c => !fin.has(c.sector)), big = nf.filter(c => (c.ry ?? 0) >= 1e12);
@@ -334,19 +339,20 @@ async function homeForecast(el) {
     return `<article class="fcx-card"><span class="fcx-tag ${tc}">${tag}</span><h3>${h}</h3><p class="fcx-sub">${sub}</p><ol>${list.map((c, i) => { const v = val(c);
       return `<li><a href="#co=${c.id}&t=fc">${i + 1}. <i class="dot ${c.market}"></i>${esc(fcNm(c.name))}</a><b class="${yen ? "" : cls(v)}">${yen ? fcYenS(v) : signPct(v)}</b><span class="fcx-mini"><i class="${v < 0 ? "neg" : ""}" style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%"></i></span></li>`; }).join("")}</ol><a class="fcx-more" href="${href}">もっと見る →</a></article>`;
   };
-  el.innerHTML = `<div class="fcx-grid"><section class="panel"><div class="panel-head"><div><h2>時間を動かして、3年後を見る</h2><p class="muted">建設・ハウスメーカーの重点${focus.length}社。丸の大きさ＝売上、横＝営業利益率、縦＝今からの売上の伸び</p></div>
+  el.innerHTML = `<div class="fcx-mk"><div class="seg" id="fcx-mk" role="group" aria-label="国">${FC_MK.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${k === mk}">${l}</button>`).join("")}</div></div>
+    <div class="fcx-grid"><section class="panel"><div class="panel-head"><div><h2>時間を動かして、3年後を見る</h2><p class="muted">建設・ハウスメーカーの重点${focus.length}社（${mkL}）。丸の大きさ＝売上、横＝営業利益率、縦＝今からの売上の伸び</p></div>
       <p class="chips" id="fcx-grp">${Object.entries(grps).map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${k === "all"}">${esc(l)}</button>`).join("")}</p></div>
       <div class="fcx-tl"><span class="fcx-yr" id="fcx-yr">今</span><button type="button" class="fcx-play" id="fcx-play">▶ 再生</button>
         <div class="fcx-tr"><input type="range" id="fcx-t" min="0" max="3" step="1" value="0" aria-label="時点（今〜3年後）"><div class="fcx-ticks">${FC_WHEN.map(w => `<span>${w}</span>`).join("")}</div></div></div>
       <svg id="fcx-map" viewBox="0 0 760 460" role="img" aria-label="重点企業の売上と利益率の予測マップ"></svg>
       <p class="fcx-legend"><span><i class="dot jp"></i>日本</span><span><i class="dot us"></i>米国</span><span>丸を押すと会社の未来予測へ</span></p></section>
     <aside class="panel"><h2 class="fcx-h">売上の大きさ順位</h2><p class="muted small" id="fcx-rs"></p><ol class="fcx-rank" id="fcx-rank"></ol></aside></div>
-    <div class="fcx-head"><h2>今日の未来ランキング</h2><a class="btn-soft" href="#fc">一覧で見る →</a></div>
-    <section class="panel fcx-strip"><b>来期の業界の伸び（中央値）</b><div>${secs.map(s => `<a class="chip" href="#fc=s=${s.s}"><b>${esc(s.l)}</b>&nbsp;<span class="${cls(s.g)}">${signPct(s.g)}</span></a>`).join("")}</div></section>
+    <div class="fcx-head"><h2>今日の未来ランキング</h2><a class="btn-soft" href="${fcHref}">一覧で見る →</a></div>
+    <section class="panel fcx-strip"><b>来期の業界の伸び（${mkL}、中央値）</b><div>${secs.map(s => `<a class="chip" href="#fc=s=${s.s}${mk === "all" ? "" : "&m=" + mk}"><b>${esc(s.l)}</b>&nbsp;<span class="${cls(s.g)}">${signPct(s.g)}</span></a>`).join("")}</div></section>
     <div class="fcx-cards">
-      ${card("伸びる", "", "3年で売上が一番伸びそうな大手", "売上1兆円以上、3年後までの年あたりの伸び", top(big, c => cagr(c.g3, 3)), c => cagr(c.g3, 3), false, "#fc")}
-      ${card("利益", "", "3年後に利益が大きく増えそうな大手", "売上1兆円以上、営業利益の3年後までの伸び", top(big, p3), p3, false, "#fc")}
-      ${card("注意", "warn", "来期に売上が減りそうな大手", "売上1兆円以上、来期の売上の伸びが小さい順", top(big, c => c.g1 - 1, 5, 1), c => c.g1 - 1, false, "#fc")}
+      ${card("伸びる", "", "3年で売上が一番伸びそうな大手", `${mkL}・売上1兆円以上、3年後までの年あたりの伸び`, top(big, c => cagr(c.g3, 3)), c => cagr(c.g3, 3), false, fcHref)}
+      ${card("利益", "", "3年後に利益が大きく増えそうな大手", `${mkL}・売上1兆円以上、営業利益の3年後までの伸び`, top(big, p3), p3, false, fcHref)}
+      ${card("注意", "warn", "来期に売上が減りそうな大手", `${mkL}・売上1兆円以上、来期の売上の伸びが小さい順`, top(big, c => c.g1 - 1, 5, 1), c => c.g1 - 1, false, fcHref)}
       ${card("規模", "vol", "3年後の建設・ハウスメーカー売上ランキング", `重点${focus.length}社、3年後の売上（円換算）`, top(focus, c => c.ry * c.g3), c => c.ry * c.g3, true, "#ind=home")}
     </div>
     <p class="note">過去の決算と今期の期中決算から決まった式で作った目安です（会社の業績予想ではありません）。</p>`;
@@ -376,7 +382,7 @@ async function homeForecast(el) {
       ci.setAttribute("cx", x); ci.setAttribute("cy", y); ci.setAttribute("r", r); ci.style.opacity = on.has(c.id) ? 1 : 0.08; ci.style.pointerEvents = on.has(c.id) ? "" : "none";
       lb.setAttribute("x", x); lb.setAttribute("y", y - r - 3); lb.style.opacity = on.has(c.id) && named.has(c.id) ? 1 : 0;
     }
-    const rk = [...show].sort((a, b) => b.ry * fcG(b, t) - a.ry * fcG(a, t)).slice(0, 10), mx = rk[0].ry * fcG(rk[0], t);
+    const rk = [...show].sort((a, b) => b.ry * fcG(b, t) - a.ry * fcG(a, t)).slice(0, 10), mx = rk.length ? rk[0].ry * fcG(rk[0], t) : 1;
     $("#fcx-rs", el).textContent = `${FC_WHEN[t]}の売上（円換算）、上位${rk.length}社`;
     $("#fcx-rank", el).innerHTML = rk.map((c, i) => { const y = c.ry * fcG(c, t), d = fcG(c, t) - 1;
       return `<li><span class="n">${i + 1}</span><a href="#co=${c.id}&t=fc"><i class="dot ${c.market}"></i>${esc(short(c.name))}</a><span><b>${fcYenS(y)}</b>${t ? ` <small class="${cls(d)}">${signPct(d)}</small>` : ""}</span><i class="bar ${c.market}" style="width:${(y / mx * 100).toFixed(1)}%"></i></li>`; }).join("");
@@ -384,6 +390,8 @@ async function homeForecast(el) {
   const setT = v => { t = v; $("#fcx-t", el).value = v; draw(); };
   $("#fcx-t", el).oninput = e => { clearInterval(timer); setT(+e.target.value); };
   $("#fcx-grp", el).onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; grp = b.dataset.g; $("#fcx-grp", el).querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); };
+  $("#fcx-mk", el).onclick = e => { const b = e.target.closest("[data-v]"); if (!b || b.dataset.v === mk) return; clearInterval(timer);
+    try { localStorage.setItem("fcHomeMk", b.dataset.v); } catch {} homeForecast(el, b.dataset.v).catch(err => console.error(err)); };
   $("#fcx-play", el).onclick = () => { clearInterval(timer); setT(0); timer = setInterval(() => { if (t >= 3 || !el.isConnected) return clearInterval(timer); setT(t + 1); }, 1100); };
   draw();
 }
