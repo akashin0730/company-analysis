@@ -507,11 +507,11 @@ const CO_FILES = {};
 function coFiles(id) {
   const e = encodeURIComponent(id);
   return CO_FILES[id] ||= (async () => {
-    const [view, ins, text, rel, seg, onto] = await Promise.all([
+    const [view, ins, text, rel, seg, onto, gc] = await Promise.all([
       getJSON(`data/view/${e}.json`).then(v => v || getJSON(`data/u/view/${e}.json`)), getJSON(`data/insight/${e}.json`),
       getJSON(`data/text/${e}.json`).then(t => t || getJSON(`data/u/text/${e}.json`)), getJSON(`data/u/rel/${e}.json`), getJSON(`data/u/seg/${e}.json`),
-      (await loadOnto())?.byId?.[id] ? ontoDetail(id) : null]);
-    return { view, ins, text, rel, seg, onto };
+      (await loadOnto())?.byId?.[id] ? ontoDetail(id) : null, getJSON(`data/groupco/${e}.json`)]);
+    return { view, ins, text, rel, seg, onto, gc };
   })();
 }
 const srcNote = (url, label, filed) => url ? `<p class="qa-note">出典: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>${filed ? `（提出 ${esc(filed)}）` : ""}</p>` : "";
@@ -575,6 +575,12 @@ function tGroup(c, F, P, focus) {
   if (up.length) lines.push(`- 親会社・関係の深い会社: ${up.map(x => `**${short(x.name)}**（${RJ[x.rel] || "親会社"}${x.vote != null ? `・議決権 ${x.vote}%` : ""}）`).join("、")}`);
   else if (c.market === "jp" && (L || F.rel)) lines.push(`- 有報の「関係会社の状況」に親会社の記載はありません（どこかのグループの子会社ではなく、独立した上場会社です）。`);
   if (tot) lines.push(`- グループの規模: 連結子会社 ${tot}社${totA ? `・持分法適用関連会社 ${totA}社` : ""}（「事業の内容」から）`);
+  if (F.gc?.items?.length) {
+    const cnt = k => { const m = new Map(); F.gc.items.forEach(x => m.set(x[k], (m.get(x[k]) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1]); };
+    lines.push(`- 会社サイトの「グループ会社一覧」: **${F.gc.items.length}社**（国・地域別: ${cnt("country").map(([k, v]) => `${k} ${v}`).join("、")}）`,
+      `- 事業別: ${cnt("biz").map(([k, v]) => `${k} ${v}`).join("、")}`);
+    if (F.gc.why_gap) lines.push(`- ${F.gc.why_gap}`);
+  }
   if (!down.length && !up.length) {
     return { a: lines.concat(c.market === "us" ? "10-K の子会社一覧（Exhibit 21）を取り出せていません。" : "有報の「関係会社の状況」を取り出せていません。原文でご確認ください。").join("\n"), html: filingNote(c, F) };
   }
@@ -784,7 +790,7 @@ function tLinks(c, F, P) {
   const n = nm(c);
   if (!F.onto || !P.O) return { a: `**${n}のつながり**\nこの会社のつながりのデータはまだありません。`, html: filingNote(c, F) };
   const bt = F.text?.business || F.text?.sections?.business || "";
-  const L = linkFacts(P.O, F.onto, F.ins, bt);
+  const L = linkFacts(P.O, F.onto, F.ins, bt, F.gc);
   return { a: [`**${n}のつながり**（株主・出資先・子会社・事業）`, ...L.lines.map(l => `- ${l}`)].join("\n"),
     html: linkMap(P.O, F.onto, L) + more(`#co=${c.id}&t=rel`, `${n}の「つながり」タブで詳しく見る`),
     chips: [...L.cross.slice(0, 1).map(x => `${n}と${L.nmOf(x)}の関係は？`), `${n}の株主構成は？`, `${n}の子会社・グループ会社は？`] };

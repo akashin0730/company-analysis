@@ -1,0 +1,499 @@
+{
+ "id": "JP_1911",
+ "name": "住友林業",
+ "about": "会社サイトの「グループ会社一覧」を Claude が読み取って手で整理したもの（by: hand）。国・事業は一覧の見出しと事業内容から。「〇〇 Group」は複数の会社をまとめて1行で載せている。持分法の関連会社（熊谷組など）も含む。",
+ "by": "hand",
+ "read": "2026-12-16",
+ "source": {
+  "label": "住友林業「グループ会社一覧」",
+  "url": "https://sfc.jp/information/company/cooperation/"
+ },
+ "totals": {
+  "consolidated": 509,
+  "equity_method": 248,
+  "src": "有価証券報告書（第86期）「事業の内容」"
+ },
+ "why_gap": "一覧に載るのは事業を代表する会社（米国の「DRB Group」などはグループで1行）。連結子会社509社との差の多くは、米国・豪州の住宅や集合住宅の開発で、事業や案件ごとに作る会社とみられます（会社は内訳を開示していないため推測）。",
+ "items": [
+  {
+   "name": "Sumitomo Forestry Crest",
+   "country": "日本",
+   "biz": "木材建材",
+   "desc": "住宅資材・接着剤の製造販売"
+  },
+  {
+   "name": "Sumitomo Forestry Forest Services",
+   "country": "日本",
+   "biz": "木材建材",
+   "desc": "国産材の調達販売・林業"
+  },
+  {
+   "name": "Nihei",
+   "country": "日本",
+   "biz": "木材建材",
+   "desc": "住宅資材・住設機器の販売と施工"
+  },
+  {
+   "name": "Home Eco Logistics",
+   "country": "日本",
+   "biz": "木材建材",
+   "desc": "住宅資材の物流"
+  },
+  {
+   "name": "Home Express Structural Design",
+   "country": "日本",
+   "biz": "木材建材",
+   "desc": "木造戸建の構造設計支援・ソフト販売"
+  },
+  {
+   "name": "Kowanomori",
+   "country": "日本",
+   "biz": "木材建材",
+   "desc": "国産材の製材・集成材の製造販売"
+  },
+  {
+   "name": "Kaneki Suzuki Zozai",
+   "country": "日本",
+   "biz": "木材建材",
+   "desc": "原木生産・チップ・木質バイオマス燃料"
+  },
+  {
+   "name": "Nichiha Fuji Tech",
+   "country": "日本",
+   "biz": "木材建材",
+   "desc": "窯業系建材の製造販売"
+  },
+  {
+   "name": "Sumitomo Forestry Home Service",
+   "country": "日本",
+   "biz": "住宅",
+   "desc": "不動産の売買仲介"
+  },
+  {
+   "name": "Sumitomo Forestry Residential",
+   "country": "日本",
+   "biz": "住宅",
+   "desc": "賃貸住宅の賃貸・管理"
+  },
+  {
+   "name": "Sumitomo Forestry Home Tech",
+   "country": "日本",
+   "biz": "住宅",
+   "desc": "リフォーム・アフターメンテナンス"
+  },
+  {
+   "name": "Sumitomo Forestry Landscaping",
+   "country": "日本",
+   "biz": "住宅",
+   "desc": "緑化・外構・造園"
+  },
+  {
+   "name": "Sumitomo Forestry Home Engineering",
+   "country": "日本",
+   "biz": "住宅",
+   "desc": "注文住宅の施工・施工管理"
+  },
+  {
+   "name": "Sumitomo Forestry Archi Techno",
+   "country": "日本",
+   "biz": "住宅",
+   "desc": "注文住宅の設計・申請の支援"
+  },
+  {
+   "name": "Sasazawa Construction",
+   "country": "日本",
+   "biz": "住宅",
+   "desc": "別荘・住宅の設計施工販売、土地開発"
+  },
+  {
+   "name": "LeTech",
+   "country": "日本",
+   "biz": "住宅",
+   "desc": "賃貸マンション（LEGALAND）の開発・管理・売却"
+  },
+  {
+   "name": "COHNAN KENSETSU",
+   "country": "日本",
+   "biz": "建築",
+   "desc": "中大規模の建築・土木工事"
+  },
+  {
+   "name": "AIM CREATE",
+   "country": "日本",
+   "biz": "建築",
+   "desc": "空間づくり・商業施設・広告"
+  },
+  {
+   "name": "熊谷組",
+   "country": "日本",
+   "biz": "建築",
+   "desc": "建設業（持分法の関連会社）"
+  },
+  {
+   "name": "Kawasaki Biomass Electric Power",
+   "country": "日本",
+   "biz": "資源環境",
+   "desc": "木質バイオマス発電"
+  },
+  {
+   "name": "Mombetsu Biomass Electric Power",
+   "country": "日本",
+   "biz": "資源環境",
+   "desc": "木質バイオマス発電"
+  },
+  {
+   "name": "Hachinohe Biomass Electric Power",
+   "country": "日本",
+   "biz": "資源環境",
+   "desc": "木質バイオマス発電"
+  },
+  {
+   "name": "Tomakomai Biomass Power",
+   "country": "日本",
+   "biz": "資源環境",
+   "desc": "木質バイオマス発電"
+  },
+  {
+   "name": "Kanda Biomass Energy",
+   "country": "日本",
+   "biz": "資源環境",
+   "desc": "木質バイオマス発電"
+  },
+  {
+   "name": "Morinomiyako Biomass Energy",
+   "country": "日本",
+   "biz": "資源環境",
+   "desc": "木質バイオマス発電"
+  },
+  {
+   "name": "BPS Ikoma Kitatawara Power Plant",
+   "country": "日本",
+   "biz": "資源環境",
+   "desc": "木質バイオマス発電"
+  },
+  {
+   "name": "Sumitomo Forestry Information Systems",
+   "country": "日本",
+   "biz": "その他",
+   "desc": "システム開発"
+  },
+  {
+   "name": "Sumirin Wood Peace",
+   "country": "日本",
+   "biz": "その他",
+   "desc": "しいたけ栽培・木工品・印刷"
+  },
+  {
+   "name": "Sumirin Enterprise",
+   "country": "日本",
+   "biz": "その他",
+   "desc": "保険代理・リース・事務サービス"
+  },
+  {
+   "name": "Sumirin Business Service",
+   "country": "日本",
+   "biz": "その他",
+   "desc": "人材派遣・研修・業務受託"
+  },
+  {
+   "name": "Kawanokita Development",
+   "country": "日本",
+   "biz": "その他",
+   "desc": "ゴルフ場の運営"
+  },
+  {
+   "name": "Sumirin Fill Care",
+   "country": "日本",
+   "biz": "その他",
+   "desc": "有料老人ホームの運営"
+  },
+  {
+   "name": "Sumirin Care Life",
+   "country": "日本",
+   "biz": "その他",
+   "desc": "有料老人ホーム・訪問介護"
+  },
+  {
+   "name": "Sumitomo Forestry Asset Management",
+   "country": "日本",
+   "biz": "その他",
+   "desc": "投資助言・不動産開発"
+  },
+  {
+   "name": "Japan Forest Asset",
+   "country": "日本",
+   "biz": "その他",
+   "desc": "森林の管理・再造林"
+  },
+  {
+   "name": "SUMITOMO FORESTRY AMERICA",
+   "country": "米国",
+   "biz": "統括・木材建材",
+   "desc": "米国の関係会社の統括、木材建材の販売"
+  },
+  {
+   "name": "Canyon Creek Cabinet Company",
+   "country": "米国",
+   "biz": "木材建材",
+   "desc": "キッチンキャビネットの製造販売"
+  },
+  {
+   "name": "Bloomfield Homes Group",
+   "country": "米国",
+   "biz": "戸建住宅",
+   "desc": "分譲住宅の建築販売"
+  },
+  {
+   "name": "MainVue Homes Group",
+   "country": "米国",
+   "biz": "戸建住宅",
+   "desc": "分譲住宅の建築販売"
+  },
+  {
+   "name": "DRB Group",
+   "country": "米国",
+   "biz": "戸建住宅",
+   "desc": "分譲住宅の建築販売"
+  },
+  {
+   "name": "Edge Homes Group",
+   "country": "米国",
+   "biz": "戸建住宅",
+   "desc": "分譲住宅の建築販売"
+  },
+  {
+   "name": "Crescent Communities Group",
+   "country": "米国",
+   "biz": "集合住宅・不動産開発",
+   "desc": "集合住宅・商業複合施設の開発"
+  },
+  {
+   "name": "Mark III Properties",
+   "country": "米国",
+   "biz": "集合住宅・不動産開発",
+   "desc": "宅地の開発販売"
+  },
+  {
+   "name": "JPI Group",
+   "country": "米国",
+   "biz": "集合住宅・不動産開発",
+   "desc": "集合住宅の開発・建設"
+  },
+  {
+   "name": "FLT Group",
+   "country": "米国",
+   "biz": "木材建材",
+   "desc": "躯体（フレーミング）・内外装の工事請負"
+  },
+  {
+   "name": "Structural Group",
+   "country": "米国",
+   "biz": "木材建材",
+   "desc": "トラス・壁パネルの製造販売"
+  },
+  {
+   "name": "TrussWorks Group",
+   "country": "米国",
+   "biz": "木材建材",
+   "desc": "トラス・壁パネルの製造販売"
+  },
+  {
+   "name": "Eastwood Forests",
+   "country": "米国",
+   "biz": "資源環境",
+   "desc": "森林ファンドの運営"
+  },
+  {
+   "name": "Sumitomo Forestry Australia",
+   "country": "豪州",
+   "biz": "統括・木材建材",
+   "desc": "豪州の関係会社の統括、木材建材の輸出入"
+  },
+  {
+   "name": "Henley Properties Group",
+   "country": "豪州",
+   "biz": "戸建住宅",
+   "desc": "注文住宅・分譲住宅"
+  },
+  {
+   "name": "Wisdom Properties Group",
+   "country": "豪州",
+   "biz": "戸建住宅",
+   "desc": "注文住宅・分譲住宅"
+  },
+  {
+   "name": "Scott Park Group",
+   "country": "豪州",
+   "biz": "戸建住宅",
+   "desc": "注文住宅"
+  },
+  {
+   "name": "Regal Innovations",
+   "country": "豪州",
+   "biz": "建築",
+   "desc": "外構・造園・土木"
+  },
+  {
+   "name": "Metricon Homes",
+   "country": "豪州",
+   "biz": "戸建住宅",
+   "desc": "注文住宅・分譲住宅"
+  },
+  {
+   "name": "Sumitomo Forestry NZ",
+   "country": "ニュージーランド",
+   "biz": "統括・木材建材",
+   "desc": "NZの関係会社の統括"
+  },
+  {
+   "name": "Nelson Pine Industries",
+   "country": "ニュージーランド",
+   "biz": "木材建材",
+   "desc": "MDF・単板・LVLの製造販売"
+  },
+  {
+   "name": "Tasman Pine Forests",
+   "country": "ニュージーランド",
+   "biz": "資源環境",
+   "desc": "大規模植林"
+  },
+  {
+   "name": "Open Bay Timber",
+   "country": "パプアニューギニア",
+   "biz": "資源環境",
+   "desc": "大規模植林"
+  },
+  {
+   "name": "PT. Sumitomo Forestry Indonesia",
+   "country": "インドネシア",
+   "biz": "統括・木材建材",
+   "desc": "木材建材の輸出入・卸"
+  },
+  {
+   "name": "PT. Mayangkara Tanaman Industri",
+   "country": "インドネシア",
+   "biz": "資源環境",
+   "desc": "大規模植林"
+  },
+  {
+   "name": "PT. Wana Subur Lestari",
+   "country": "インドネシア",
+   "biz": "資源環境",
+   "desc": "大規模植林"
+  },
+  {
+   "name": "PT. Kubu Mulia Forestry",
+   "country": "インドネシア",
+   "biz": "資源環境",
+   "desc": "大規模植林"
+  },
+  {
+   "name": "PT. Bina Ovivipari Semesta",
+   "country": "インドネシア",
+   "biz": "資源環境",
+   "desc": "マングローブ林の保全"
+  },
+  {
+   "name": "PT. Kutai Timber Indonesia",
+   "country": "インドネシア",
+   "biz": "木材建材",
+   "desc": "合板・パーティクルボードの製造販売"
+  },
+  {
+   "name": "PT. Rimba Partikel Indonesia",
+   "country": "インドネシア",
+   "biz": "木材建材",
+   "desc": "パーティクルボードの製造販売"
+  },
+  {
+   "name": "PT. Sinar Rimba Pasifik",
+   "country": "インドネシア",
+   "biz": "木材建材",
+   "desc": "木質内装材の製造販売"
+  },
+  {
+   "name": "PT. AST Indonesia",
+   "country": "インドネシア",
+   "biz": "木材建材",
+   "desc": "楽器部品・木質建材の製造販売"
+  },
+  {
+   "name": "PT. Summa Sinar Fajar",
+   "country": "インドネシア",
+   "biz": "戸建住宅",
+   "desc": "戸建住宅の開発・販売"
+  },
+  {
+   "name": "Sumitomo Forestry (Singapore)",
+   "country": "シンガポール",
+   "biz": "統括・木材建材",
+   "desc": "アジアの関係会社の統括、木材建材の輸出入"
+  },
+  {
+   "name": "SFKG Property Asia",
+   "country": "シンガポール",
+   "biz": "集合住宅・不動産開発",
+   "desc": "アジアの不動産開発"
+  },
+  {
+   "name": "SF Holdings (Thailand)",
+   "country": "タイ",
+   "biz": "統括・木材建材",
+   "desc": "タイの関係会社の統括"
+  },
+  {
+   "name": "Grand Star",
+   "country": "タイ",
+   "biz": "集合住宅・不動産開発",
+   "desc": "分譲マンションの開発"
+  },
+  {
+   "name": "Grand River Forest",
+   "country": "タイ",
+   "biz": "集合住宅・不動産開発",
+   "desc": "分譲マンションの開発"
+  },
+  {
+   "name": "PF Forestry",
+   "country": "タイ",
+   "biz": "戸建住宅",
+   "desc": "戸建住宅の開発・販売"
+  },
+  {
+   "name": "Sumitomo Forestry Vietnam",
+   "country": "ベトナム",
+   "biz": "統括・木材建材",
+   "desc": "木材建材の輸出入・卸"
+  },
+  {
+   "name": "Vina Eco Board",
+   "country": "ベトナム",
+   "biz": "木材建材",
+   "desc": "パーティクルボードの製造販売"
+  },
+  {
+   "name": "An Cuong Wood-Working",
+   "country": "ベトナム",
+   "biz": "木材建材",
+   "desc": "化粧板・木質内装材の製造販売"
+  },
+  {
+   "name": "Sumitomo Forestry (Dalian)",
+   "country": "中国",
+   "biz": "統括・木材建材",
+   "desc": "木材建材の輸出入・卸"
+  },
+  {
+   "name": "Dalian Sumirin Information Technology Service",
+   "country": "中国",
+   "biz": "その他",
+   "desc": "住宅CAD・事務処理・ソフト開発"
+  },
+  {
+   "name": "Sumitomo Forestry Europe",
+   "country": "英国",
+   "biz": "集合住宅・不動産開発",
+   "desc": "欧州の不動産開発、木材建材の輸出入"
+  }
+ ]
+}
