@@ -538,11 +538,37 @@ async function ansTopic(card, P, cs) {
   const act = !L.some(c => c.actions?.length) ? null : { key: "act", title: card.act_title || "会社はどう手を打っているか", score: 5, say: L.filter(c => c.actions?.length).map(c => `**${c.name}**: ${c.actions.join("、")}。`).join("\n") };
   const oth = !only && card.others?.length ? { key: "oth", title: "ほかの会社は", score: 4, say: card.others.map(o => `**${o.name}**: ${o.text}`).join("\n") } : null;
   const best = L.slice().sort((a, b) => mg(b) - mg(a))[0];
+  // 1社について「課題と今後は？」と聞かれたら、課題 → 今後の打ち手（会社の方針の原文）の順に深掘りする
+  if (L.length === 1 && DEEP_RE.test(P.q)) {
+    const d = await deepAbroad(L[0], card, P);
+    if (d) return { ...(await ansTopicBody()), a: d.a + (peers.length && hasMoney ? `\n\n${card.peer.label}の利益率の真ん中は ${pct(pm)}。${L[0].name}は ${pct(mg(L[0]))} です。` : ""), html: d.html + angleHTML([money, peer, issue, subs].filter(Boolean), { note: `${esc(card.caveat || "")}出典: ${L.map(c => `<a href="${esc(c.src.url)}" target="_blank" rel="noopener">${esc(c.name)} ${esc(c.src.desc)}</a>`).join("、")}（読み取り ${esc(card.made)}）。` }) };
+  }
+  function ansTopicBody() { return { chips: [`${L[0].name}の子会社・グループ会社は？`, `${L[0].name}の海外事業を進化させるには？`, card.peer ? `アメリカの${P.V.groups[card.peer.group]?.words?.[0] || "同業"}の決算状況は？` : null].filter(Boolean), src: "有価証券報告書の原文から読み取った課題と方針に、決算データの集計を組み合わせた回答" }; }
   const a = (only ? L.map(c => `**${c.name}の${card.focus || `海外（${card.region_label}が中心）の事業`}**: ${c.summary}`).join("\n") : card.lead)
     + (!hasMoney || !peers.length ? "" : L.length > 1 ? `\n儲けは${L.map(c => `${c.name}が ${oku(c.profit)}`).join("、")}で、利益率は${best.name}（${pct(mg(best))}）が最も高く、${card.peer.label}の真ん中は ${pct(pm)} です。` : `\n${card.peer.label}の利益率の真ん中は ${pct(pm)} です。`);
   const srcs = L.map(c => `<a href="${esc(c.src.url)}" target="_blank" rel="noopener">${esc(c.name)} ${esc(c.src.desc)}</a>`).join("、");
   return { a, html: angleHTML([money, peer, issue, subs, act, oth].filter(Boolean), { note: `${esc(card.caveat || "")}${peers.length ? "同業の数字は決算データをその場で集計したもの。" : ""}出典: ${srcs}（読み取り ${esc(card.made)}）。` }),
     chips: card.next.filter(q => !only || !q.includes("日本の")).slice(0, 4), src: `${card.doc_word || "有価証券報告書"}の原文から読み取った${peers.length ? "数字と、決算データの集計を組み合わせた回答" : "数字と課題をまとめた回答"}` };
+}
+// 「課題と今後」の深掘り（1社）: 今の課題（カードの issues）→ 今後（カードの actions、特徴カードの戦略、有報「経営方針」の海外の文）→ 規模感
+const DEEP_RE = /課題|今後|これから|将来|見通し|展望|戦略|方針|どうなる|どうする|打ち手|深掘り|リスク|現状/;
+async function deepAbroad(e, card, P) {
+  const [text, ins, gc] = await Promise.all([getJSON(`data/text/${encodeURIComponent(e.id)}.json`), getJSON(`data/insight/${encodeURIComponent(e.id)}.json`), getJSON(`data/groupco/${encodeURIComponent(e.id)}.json`)]);
+  const RG = /海外|米国|アメリカ|北米|豪州|オーストラリア|アジア|欧州|グローバル/;
+  const pol = String(text?.sections?.policy || "").split(/(?<=。)/).map(x => x.trim().replace(/^[（(]\s*[0-9０-９]+\s*[)）]\s*/, ""))
+    .filter(x => RG.test(x) && /てまいります|推進|取り組んで|取組|目指|進めて|強化|拡充|図って/.test(x) && !/経済は|景気|^\*|人財|DEI/.test(x) && x.length < 200);
+  const strat = (ins?.strategy?.points || []).filter(p => RG.test(p.title + p.detail));
+  // 特徴カードのリスクは、テーマ横断カードの課題が少ないときだけ足す（同じ話が2回並ばないように）
+  const risks = (e.issues || []).length >= 2 ? [] : (ins?.risks || []).filter(p => RG.test(p.title + p.detail));
+  const tgt = (ins?.facts || []).find(f => /目標/.test(f.label));
+  const ab = gc?.items?.filter(x => x.country !== "日本") || [];
+  const cnt = {}; ab.forEach(x => cnt[x.country] = (cnt[x.country] || 0) + 1);
+  const lines = [`**${e.name}の海外事業: 今の課題と今後**`, e.summary, "", "**今の課題**", ...(e.issues || []).map(i => `- ${i.text}`), ...risks.map(r => `- ${r.title}: ${r.detail}`), "",
+    "**今後（会社の方針と打ち手）**", ...(e.actions || []).map(x => `- ${x}`), ...strat.map(p => `- ${p.title}: ${p.detail}`)];
+  if (tgt) lines.push(`- 全社の目標: ${tgt.value}（${tgt.note || tgt.label}）`);
+  if (ab.length) lines.push("", `**規模感**: 会社サイトのグループ会社一覧では、海外に ${ab.length}社（${Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${v}`).join("、")}）。`);
+  const html = pol.length ? `<div class="ang"><p class="ang-lbl">有価証券報告書「経営方針・対処すべき課題」で海外について書かれていること（原文）</p>${pol.slice(0, 5).map(x => `<blockquote class="tq">「${esc(x)}」</blockquote>`).join("")}</div>` : "";
+  return { a: lines.join("\n"), html };
 }
 // カードが無いとき: 重点38社の有報の原文（経営成績の分析・リスク・方針）と、事業別の数字・関係会社から自動で拾う
 async function ansAbroadAuto(P, scopes, cs, region) {
