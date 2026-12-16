@@ -539,3 +539,13 @@ a.lm-node > .dot { left: 8px; top: 13px; width: 8px; height: 8px; margin: 0; }
 .gc-bars li b { text-align: right; font-variant-numeric: tabular-nums; }
 a.lm-node.faint { padding-left: 11px; }
 .peer b { white-space: nowrap; min-width: 56px; }
+
+/* 中計・DXタブ */
+.plan-head { font-weight: 600; background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; }
+.plan-tbl th, .plan-tbl td { vertical-align: top; text-align: left; white-space: normal; }
+.plan-tbl td:first-child { min-width: 120px; }
+.plan-tbl td:nth-child(3) { white-space: nowrap; }
+.plan-tbl td:last-child { min-width: 140px; }
+.plan-tbl .st { font-weight: 600; }
+.plan-tbl .st.ok { color: var(--jp-text); }
+.plan-tbl .st.ng { color: var(--us-text); }
