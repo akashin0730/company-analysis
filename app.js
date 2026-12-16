@@ -218,7 +218,7 @@ function renderHome() {
       <p class="home-links small"><a href="#fc">これから伸びそうな会社・業界</a><a href="#all">全業種を日米で比べる</a><a href="#rel=">事業・テーマのつながりで探す</a><a href="#map">業界マップ</a></p>
     </section>
     <section class="panel" id="home-ask" hidden></section>
-    <section class="panel home-fc" id="home-fc" hidden></section>`;
+    <div class="home-fc" id="home-fc" hidden></div>`;
   $("#q").focus();
   if (typeof homeForecast === "function") homeForecast($("#home-fc")).catch(e => console.error(e));
   // 検索とおすすめ
