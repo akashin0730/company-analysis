@@ -449,8 +449,9 @@ async function renderCompany(id) {
   const O = await loadOnto(), on = O?.byId[id] ? await ontoDetail(id) : null;
   const topicCards = ((await getJSON("data/topic/index.json"))?.cards || []).filter(t => (t.companies || []).includes(id));
   const gc = await getJSON(`data/groupco/${encodeURIComponent(id)}.json`);
+  const deep = await getJSON(`data/deep/${encodeURIComponent(id)}.json`); // 中計・DX戦略（会社サイト・適時開示から手で読み取り）
   const TABS0 = uni ? [["auto", "ひと目で"], ...(ex ? [["ex", "事業とDX（原文）"]] : []), ["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
-  const TABS1 = on ? [TABS0[0], ["rel", "つながり"], ...TABS0.slice(1)] : TABS0;
+  const TABS1 = [TABS0[0], ...(deep ? [["plan", "中計・DX"]] : []), ...(on ? [["rel", "つながり"]] : []), ...TABS0.slice(1)];
   const TABS = [["fc", "未来予測"], ...TABS1];
   if (coState.want) { coState.tab = coState.want; coState.want = null; }
   else if (!TABS.some(([k]) => k === coState.tab) || coState.id !== id) coState.tab = TABS[0][0];
@@ -463,7 +464,7 @@ async function renderCompany(id) {
         <div class="co-meta"><span class="badge ${v.market}">${place(v)} ${esc(v.code)}</span>
           <span class="muted small">${esc(txt?.desc || v.segment || "")}${v.accounting ? `・${esc(v.accounting)}` : ""}</span></div>
         <h1>${esc(v.name)}</h1>
-        <p class="lead">${esc(ins?.one_liner || auto?.lead || `${place(v)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}${c.currency && !["JPY", "USD"].includes(c.currency) && toYen(c.revenue, c.currency) != null ? `（${moneyIn(c.revenue, c.currency, "JPY")}）` : ""}。`)}</p>
+        <p class="lead">${esc(ins?.one_liner || deep?.one_liner || auto?.lead || `${place(v)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}${c.currency && !["JPY", "USD"].includes(c.currency) && toYen(c.revenue, c.currency) != null ? `（${moneyIn(c.revenue, c.currency, "JPY")}）` : ""}。`)}</p>
         <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
         <p class="sim-entry"><a class="btn-soft" href="#sim=${esc(id)}">シナリオで試す →</a><span class="muted small">買収・売却・利益率の改善などを組み合わせて計算</span></p>
       </div>
@@ -512,6 +513,8 @@ async function renderCompany(id) {
     if (t === "risk") body.innerHTML = `<h2>主なリスク</h2>` + (ins ? pointList(ins.risks) : noCard("risks"));
     if (t === "rel") { body.innerHTML = relTab(O, on, ins, txt?.sections?.business || ex?.business || "", topicCards, gc);
       $$("[data-jump]", body).forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+      $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
+    if (t === "plan") { body.innerHTML = planTab(deep, v);
       $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
     if (t === "num") drawNumbers(body, v, ins);
     if (t === "fc") drawForecast(body, v, id, ins);
@@ -668,6 +671,36 @@ function splitFactor(x) {
 }
 const priceTxt = (x, cur) => cur === "JPY" ? Math.round(x).toLocaleString("ja-JP") + "円" : "$" + x.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const capTxt = (x, cur) => moneyU(x, cur);
+
+// 中計・DX戦略タブ（data/deep/<id>.json。会社サイト・適時開示・有報を Claude が読んで手で整理）
+function planTab(d, v) {
+  const P = d.plan, X = d.dx, srcs = ss => (ss || []).length ? `<ul class="src">${ss.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join("")}</ul>` : "";
+  const stCls = s => /達成|超過/.test(s || "") ? "ok" : /未達/.test(s || "") ? "ng" : "";
+  const n = short(v.name);
+  let h = d.headline ? `<p class="plan-head">${esc(d.headline)}</p>` : "";
+  if (d.pillars?.length) h += `<h2>事業の柱</h2><div class="pillars">${d.pillars.map(p => `<div><b>${esc(p.name)}</b><span>${esc(p.detail)}</span></div>`).join("")}</div>`;
+  if (P) {
+    h += `<h2>中期経営計画</h2><p><b>${esc(P.name)}</b><br><span class="muted small">${esc(P.period || "")}${P.status ? `・${esc(P.status)}` : ""}</span></p><p>${esc(P.summary || "")}</p>`;
+    if (P.targets?.length) h += `<h3>目標と今の実績</h3><div class="tbl-wrap"><table class="plan-tbl"><thead><tr><th>項目</th><th>目標</th><th>今の実績</th><th>状況</th></tr></thead><tbody>${P.targets.map(t =>
+      `<tr><td>${esc(t.label)}</td><td><b>${esc(t.target)}</b></td><td>${t.actual ? `${esc(t.actual)}<br><span class="muted small">${esc(t.actual_when || "")}</span>` : '<span class="muted">—</span>'}</td><td><span class="st ${stCls(t.status)}">${esc(t.status || "")}</span>${t.note ? `${t.status ? "<br>" : ""}<span class="muted small">${esc(t.note)}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
+    if (P.policies?.length) h += `<h3>重点施策</h3><ul class="points">${P.policies.map(p => `<li><b>${esc(p.title)}</b><span>${esc(p.detail || "")}</span></li>`).join("")}</ul>`;
+    if (P.invest?.length) h += `<h3>お金の使い道（投資計画）</h3><div class="facts">${P.invest.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>`;
+    if (P.returns) h += `<p><b>株主還元:</b> ${esc(P.returns)}</p>`;
+    if (P.review?.items?.length) h += `<details><summary>${esc(P.review.name)}</summary><div class="tbl-wrap"><table class="plan-tbl"><thead><tr><th>項目</th><th>目標</th><th>実績</th></tr></thead><tbody>${P.review.items.map(t => `<tr><td>${esc(t.label)}</td><td>${esc(t.target)}</td><td>${esc(t.actual)}</td></tr>`).join("")}</tbody></table></div></details>`;
+    h += `<p class="note">出典</p>${srcs(P.src)}`;
+  } else h += `<h2>中期経営計画</h2><p class="muted">${esc(d.no_plan || "中期経営計画は公表されていないか、まだ読み取れていません。")}</p>`;
+  if (X) {
+    h += `<h2>DX戦略${X.name ? ` <span class="muted small">「${esc(X.name)}」</span>` : ""}</h2><p>${esc(X.summary || "")}</p>`;
+    if (X.points?.length) h += `<ul class="points">${X.points.map(p => `<li><b>${esc(p.title)}</b><span>${esc(p.detail || "")}</span></li>`).join("")}</ul>`;
+    if (X.kpis?.length) h += `<h3>DXの数字</h3><div class="facts">${X.kpis.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>`;
+    else h += `<p class="note">DXの数値目標（投資額・削減時間など）は、読んだ資料には見当たりませんでした。</p>`;
+    h += `<p class="note">出典</p>${srcs(X.src)}`;
+  }
+  if (d.takeaways?.length) h += `<h2>読みどころ</h2><ul>${d.takeaways.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
+  h += `<p class="chips lm-ask"><span class="muted small">質問欄で深掘り</span><button type="button" class="chip" data-ask="${esc(n)}の中計は？">中計の進み具合</button><button type="button" class="chip" data-ask="${esc(n)}のDXは？">同業とDXを比べる</button></p>`;
+  h += `<p class="note">会社サイト・適時開示・有価証券報告書を Claude が ${esc(d.read || "")} に読んで手で整理しました。実績は決算の数字です。${esc(d.caveat || "")} 誤りを含むことがあるので、大事な判断には出典をご確認ください。</p>`;
+  return h;
+}
 
 function autoCard(v, c, S, U, ex, P) {
   const m = v.market, rows = (S?.companies || []).filter(x => x.market === m);

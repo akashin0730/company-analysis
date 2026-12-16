@@ -511,11 +511,11 @@ const CO_FILES = {};
 function coFiles(id) {
   const e = encodeURIComponent(id);
   return CO_FILES[id] ||= (async () => {
-    const [view, ins, text, rel, seg, onto, gc] = await Promise.all([
+    const [view, ins, text, rel, seg, onto, gc, deep] = await Promise.all([
       getJSON(`data/view/${e}.json`).then(v => v || getJSON(`data/u/view/${e}.json`)), getJSON(`data/insight/${e}.json`),
       getJSON(`data/text/${e}.json`).then(t => t || getJSON(`data/u/text/${e}.json`)), getJSON(`data/u/rel/${e}.json`), getJSON(`data/u/seg/${e}.json`),
-      (await loadOnto())?.byId?.[id] ? ontoDetail(id) : null, getJSON(`data/groupco/${e}.json`)]);
-    return { view, ins, text, rel, seg, onto, gc };
+      (await loadOnto())?.byId?.[id] ? ontoDetail(id) : null, getJSON(`data/groupco/${e}.json`), getJSON(`data/deep/${e}.json`)]);
+    return { view, ins, text, rel, seg, onto, gc, deep };
   })();
 }
 const srcNote = (url, label, filed) => url ? `<p class="qa-note">出典: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>${filed ? `（提出 ${esc(filed)}）` : ""}</p>` : "";
@@ -740,8 +740,21 @@ function tBusiness(c, F, P) {
   return { a: lines.filter(Boolean).join("\n"), html: (F.text?.url ? srcNote(F.text.url, F.text.desc || docName(c), F.text.filed) : filingNote(c, F)) };
 }
 
+// data/deep/<id>.json（会社サイト・適時開示から手で読み取った中計）で答える
+function planAnswer(c, F) {
+  const n = nm(c), P = F.deep?.plan;
+  const lines = [`**${n}の中期経営計画**`, P.name, `期間: ${P.period || "—"}${P.status ? "（" + P.status + "）" : ""}`, P.summary];
+  if (P.targets?.length) lines.push("", "**目標と今の実績**", ...P.targets.map(t => `- ${t.label}: 目標 ${t.target}${t.actual ? ` → 実績 ${t.actual}（${t.actual_when}）` : ""}${t.status ? `【${t.status}】` : ""}`));
+  if (P.policies?.length) lines.push("", "**重点施策**: " + P.policies.map(p => p.title).join("、"));
+  if (F.deep.takeaways?.length) lines.push("", "**読みどころ**", ...F.deep.takeaways.map(t => `- ${t}`));
+  const html = `<p class="qa-chips"><a class="chip" href="#co=${encodeURIComponent(c.id)}&t=plan">中計・DXタブで詳しく</a></p>`
+    + `<p class="qa-note">出典: ${(P.src || []).map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join("、")}（${esc(F.deep.read || "")} に読み取り）</p>`;
+  return { a: lines.filter(x => x != null).join("\n"), html, chips: [`${n}のDXは？`, `${n}の利益率は同業と比べてどう？`] };
+}
+
 function tStrategy(c, F) {
   const n = nm(c), I = F.ins, sim = more(`#sim=${c.id}`, `${n}の打ち手をシナリオで試す`);
+  if (F.deep?.plan) { const r = planAnswer(c, F); r.html = sim + r.html; return r; }
   if (I?.strategy) return { a: [`**${n}の今後の方針と課題**`, I.strategy.summary, ...I.strategy.points.map(p => `- **${p.title}**: ${p.detail}`)].join("\n"), html: sim + (I.doc_url ? srcNote(I.doc_url, I.doc_desc || docName(c)) : "") };
   const t = F.text?.sections?.policy;
   if (t) return { a: `**${n}の今後の方針と課題**\n有報の「経営方針・対処すべき課題」の冒頭（原文）:\n「${t.slice(0, 400)}…」`, html: sim + (F.text.source ? srcNote(F.text.source, F.text.desc) : "") };
@@ -792,8 +805,11 @@ function tNoData(c, F) {
 // 「〇〇のDXは？」: 利益率の順位ではなく、その会社の DX・デジタルの中身（特徴カード・テーマ・原文）と、同業のテーマとの比べ
 async function tDX(c, F, P) {
   const n = nm(c), O = P.O, I = F.ins, me = O?.byId?.[c.id];
-  const lines = [`**${n}のDX・デジタル**`];
-  if (I?.dx) lines.push(I.dx.summary, ...I.dx.points.map(p => `- **${p.title}**: ${p.detail}`));
+  const lines = [`**${n}のDX・デジタル**`], D = F.deep?.dx;
+  if (D) {
+    lines.push(`会社が掲げるDX戦略${D.name ? `「${D.name}」` : ""}: ${D.summary}`, ...(D.points || []).map(p => `- **${p.title}**: ${p.detail}`));
+    if (D.kpis?.length) lines.push(`- 数字: ${D.kpis.map(k => `${k.label} ${k.value}`).join("、")}`);
+  } else if (I?.dx) lines.push(I.dx.summary, ...I.dx.points.map(p => `- **${p.title}**: ${p.detail}`));
   const th = F.onto?.themes || [];
   if (th.length) lines.push("", `年次報告書で触れている取り組みテーマ: ${th.map(t => `${O.themes[t.id]}（${t.n}回）`).join("、")}`);
   // 同業（同じ細分類か業種・同じ国）のテーマと比べる
@@ -814,6 +830,7 @@ async function tDX(c, F, P) {
   const qs = typeof dxSentences === "function" ? dxSentences(F.text, 5) : [];
   const html = (qs.length ? `<p class="ang-lbl">原文でデジタル・AI・システムなどに触れている文</p>${qs.map(x => `<blockquote class="tq">「${esc(x.t)}」<cite>${esc(x.sec)}</cite></blockquote>`).join("")}` : (F.text?.dx?.length ? `<p class="ang-lbl">年次報告書で DX・デジタルに触れた文</p>${F.text.dx.slice(0, 4).map(t => `<blockquote class="tq">「${esc(t.slice(0, 200))}」</blockquote>`).join("")}` : ""))
     + (peers.length >= 3 ? qaTable([me, ...peers].filter(Boolean).slice(0, 10), [{ h: "会社", l: 1, v: x => `<a href="#co=${x.id}">${esc(short(x.name))}</a>` }, { h: "テーマの数", v: x => nT(x) }, { h: "主なテーマ（言及の多い順）", l: 1, v: x => esc(Object.entries(x.t || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => O.themes[k]).join("、") || "—") }]) : "")
+    + (D?.src?.length ? `<p class="qa-note">DX戦略の出典: ${D.src.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join("、")}</p>` : "")
     + `<p class="qa-note">テーマは、年次報告書の DX に触れた文${c.market === "jp" ? "と「経営方針」" : ""}に決まった言葉が出てくるかで判定しています。書いていないことは、取り組んでいないという意味ではありません。</p>` + filingNote(c, F);
   if (lines.length === 1) lines.push("年次報告書の抜き出しの中に、DX・デジタルの取り組みの言葉は見つかりませんでした。");
   return { a: lines.join("\n"), html, chips: [peers[0] ? `${short(peers[0].name)}のDXは？` : null, `${n}のつながりは？`].filter(Boolean) };
