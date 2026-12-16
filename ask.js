@@ -892,6 +892,12 @@ async function answerQuestion(q, st = {}, base = {}) {
     const r = await ansForecast(q, P, scopes, base).catch(e => (console.error(e), null));
     if (r) return { ...r, st: {} };
   }
+  // 「国際の今の課題と今後」のように、海外を表す言葉と「課題・今後」が離れていても、日本の会社1社についてなら海外事業の問いとして読む
+  if (!x.abroad && P.cos.length === 1 && P.cos[0].startsWith("JP_") && typeof DEEP_RE !== "undefined" && DEEP_RE.test(q)) {
+    const G = P.V.vague || {}, t = qn(q);
+    const rg = Object.keys(G.regions || {}).find(k => G.regions[k].some(r => t.includes(qn(r))));
+    if (rg) { x.abroad = rg; P.markets = ["jp"]; P.topics = []; }
+  }
   // 日本の会社の海外事業・海外子会社（angles.js）
   if (x.abroad && (P.cos.length || scopes.length || !base.co)) {
     const cs = P.cos.length ? await rowsOf(P.cos.slice(0, 4)) : [];
