@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>未来予測トップ画面の見本 | サクッと企業未来予測</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="../style.css">
+<style>
+.mk-bar { background: var(--ink); color: var(--ink-text); font-size: 13px; }
+.mk-bar .wrap { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 16px; }
+.mk-bar a { color: var(--ink-text); padding: 4px 12px; border-radius: 999px; border: 1px solid var(--ink-line); text-decoration: none; }
+.mk-bar a[aria-current] { background: #ffd34d; color: #1f2328; border-color: #ffd34d; font-weight: 700; }
+.mk-hero { text-align: center; padding: 28px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.mk-hero h1 { font-size: clamp(26px, 4vw, 36px); font-weight: 900; margin: 0; line-height: 1.3; }
+.mk-hero p { margin: 0; color: var(--text-2); }
+.mk-hero .chips { justify-content: center; }
+.mk-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; margin-top: 16px; }
+@media (max-width: 900px) { .mk-grid { grid-template-columns: 1fr; } }
+/* A: 時間スライダー */
+.tl { display: flex; align-items: center; gap: 14px; margin: 8px 0 4px; flex-wrap: wrap; }
+.tl input[type=range] { flex: 1; min-width: 220px; accent-color: var(--text); height: 28px; }
+.tl .play { height: 40px; min-width: 40px; border-radius: 999px; border: 0; background: var(--text); color: var(--bg); font-weight: 700; cursor: pointer; padding: 0 16px; }
+.tl-r { flex: 1; min-width: 220px; display: flex; flex-direction: column; }
+.tl-r input { width: 100%; }
+.tl-ticks { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-2); margin: -2px 0 6px; }
+.tl-ticks b { color: var(--text); }
+.yearbig { font: 900 30px/1 "Zen Kaku Gothic New", sans-serif; min-width: 120px; }
+#bub { width: 100%; height: auto; display: block; }
+#bub circle { transition: cx .6s ease, cy .6s ease, r .6s ease; }
+#bub text.lb { transition: x .6s ease, y .6s ease; font-size: 12px; fill: var(--text); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+#bub .ax { stroke: var(--grid); } #bub .ax0 { stroke: var(--chip); }
+#bub .axt { font-size: 11px; fill: var(--text-2); }
+.rank { list-style: none; margin: 0; padding: 0; position: relative; }
+.rank li { display: grid; grid-template-columns: 22px 1fr auto; gap: 6px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--grid); font-size: 14px; }
+.rank .n { color: var(--text-2); font-size: 12px; }
+.rank .bar { grid-column: 2 / 4; height: 5px; border-radius: 3px; background: var(--jp-soft); transition: width .6s ease; }
+.rank .bar.us { background: var(--us-soft); }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+.dot.jp { background: var(--jp); } .dot.us { background: var(--us); }
+/* B: カード */
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 16px; }
+.card { background: var(--surface); border-radius: 18px; padding: 18px 18px 12px; box-shadow: 0 1px 0 var(--border); }
+.card .tag { font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.card .tag.warn { background: #fdecec; color: var(--neg); } .card .tag.vol { background: var(--warm); color: #9a5a1c; }
+.card h3 { font-size: 17px; margin: 8px 0 2px; font-weight: 900; }
+.card p.sub { margin: 0 0 8px; color: var(--text-2); font-size: 12.5px; }
+.card ol { margin: 0; padding: 0; list-style: none; }
+.card li { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; padding: 6px 0; border-top: 1px solid var(--grid); font-size: 14px; }
+.card li .v { font-weight: 700; }
+.card li .mkm { padding: 0; min-height: 0; grid-column: 1 / 3; height: 4px; border-radius: 2px; background: var(--grid); overflow: hidden; }
+.card li .mkm i { display: block; height: 100%; background: var(--pos); }
+.card li .mkm i.neg { background: var(--neg); }
+.card .more { display: inline-block; margin-top: 8px; font-size: 13px; }
+.strip { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; }
+.strip .chip { white-space: nowrap; }
+/* C: 天気予報 */
+.wx { width: 100%; border-collapse: collapse; font-size: 14px; }
+.wx th, .wx td { padding: 6px 8px; border-bottom: 1px solid var(--grid); text-align: center; }
+.wx th:first-child, .wx td:first-child { text-align: left; }
+.wx td.w { font-size: 22px; line-height: 1; }
+.wx td.w small { display: block; font-size: 11.5px; color: var(--text-2); margin-top: 3px; }
+.wx tr.hot td:first-child b { background: var(--warm); padding: 0 6px; border-radius: 6px; }
+.wx thead th { font-size: 13px; color: var(--text-2); font-weight: 500; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); }
+.knob { display: grid; grid-template-columns: 76px 1fr 58px; gap: 8px; align-items: center; font-size: 14px; margin: 6px 0; }
+.knob input { accent-color: var(--text); }
+.mk-note { font-size: 12.5px; color: var(--text-2); margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="mk-bar"><div class="wrap"><b>見本</b><span>未来予測のトップ画面を見比べる:</span>
+  <a href="?v=a" data-v="a">A 時間を動かす</a><a href="?v=b" data-v="b">B 未来ランキング</a><a href="?v=c" data-v="c">C 業界の天気予報</a></div></div>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="../" aria-label="トップへ"><svg class="logo-mark" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#1f2328"/><path d="M22 6 L11 23 h8 l-3 11 L29 16 h-8 z" fill="#ffd34d"/></svg><span class="logo-txt"><span class="logo-name">サクッと<em>企業未来予測</em></span><span class="logo-sub">日米9,000社のこれからを、聞くだけで3秒</span></span></a>
+  </div>
+</header>
+<main class="wrap" id="app"><p class="muted">読み込み中…</p></main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pct = (v, d = 1) => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : "") + (v * 100).toFixed(d) + "%";
+const cls = v => v > 0 ? "pos" : v < 0 ? "neg" : "";
+const median = a => { const s = a.filter(x => x != null && isFinite(x)).sort((x, y) => x - y), n = s.length; return !n ? null : n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
+const cagr = (g, h) => Math.pow(g, 1 / h) - 1;
+const oku = y => y >= 1e12 ? (y / 1e12).toFixed(y >= 1e13 ? 0 : 1) + "兆円" : Math.round(y / 1e8).toLocaleString("ja-JP") + "億円";
+const tc = n => /[a-z]/.test(n) ? n : n.replace(/\b([A-Z])([A-Z]{3,})\b/g, (m, a, b) => a + b.toLowerCase());
+const short = n => tc(n).replace(/,? (Corp|Inc|Co|Ltd|Lp|Plc|Holdings|Group|Corporation)\.?(\b| |$)/gi, " ").replace(/ \/.*\/$/, "").trim().replace(/グループホールディングス|ホールディングス/g, "HD").replace(/コーポレーション|工業$|建設$/g, "").replace(/ Group| Industries| Services| Solutions| Construction| Communities| Homes?,? Inc\.?/g, "");
+const V = new URLSearchParams(location.search).get("v") || "a";
+document.querySelector(`.mk-bar a[data-v="${V}"]`)?.setAttribute("aria-current", "page");
+
+const hero = (h, p, ex) => `<section class="mk-hero"><h1>${h}</h1><p>${p}</p>
+  <form class="search" onsubmit="return false"><input placeholder="「積水ハウスの3年後は？」「来年伸びる建設会社は？」"><button>聞く</button></form>
+  <p class="chips">${ex.map(q => `<button type="button" class="chip">${esc(q)}</button>`).join("")}</p></section>`;
+
+(async () => {
+  const get = p => fetch("../data/" + p).then(r => r.json());
+  const [A, U, FXJ, W] = await Promise.all([get("forecast/all.json"), get("u/index.json"), get("fx.json"), get("watchlist.json")]);
+  const FX = FXJ.jpy, wl = Object.fromEntries(W.companies.map(c => [c.id, c]));
+  const rows = A.rows.map(r => Object.fromEntries(A.cols.map((k, i) => [k, r[i]])))
+    .filter(c => U.sectors[c.sector] && FX[c.currency] != null)
+    .map(c => ({ ...c, ry: c.revenue * FX[c.currency], name: wl[c.id]?.name || c.name, m2: c.m1 != null && c.m3 != null ? (c.m1 + c.m3) / 2 : c.m1 }));
+  const fin = new Set(U.financial);
+  ({ a: viewA, b: viewB, c: viewC }[V] || viewA)(rows, U, W, wl, fin);
+})();
+
+// ---------------------------------------------------------------- A: 時間を動かすと会社の丸が育つ
+function viewA(rows, U, W, wl) {
+  const GR = { all: "すべて", gc: "ゼネコン・建設", home: "ハウスメーカー", plant: "プラント" };
+  let grp = "all", t = 0, timer = null;
+  $("#app").innerHTML = hero("時間を動かして、<br>会社の3年後を見る", "スライダーを右へ。予測に合わせて会社の丸が大きくなったり小さくなったりします。", ["積水ハウスの3年後は？", "来年伸びる建設会社は？", "3年後に一番大きいハウスメーカーは？"]) +
+    `<div class="mk-grid"><section class="panel"><div class="panel-head"><div><h2>建設・ハウスメーカーの未来マップ</h2><p class="muted">日米の重点${W.companies.length}社。丸の大きさ＝売上、横＝営業利益率、縦＝今からの売上の伸び</p></div>
+      <p class="chips" id="grp">${Object.entries(GR).map(([k, l]) => `<button class="chip" data-g="${k}" aria-pressed="${k === grp}">${l}</button>`).join("")}</p></div>
+      <div class="tl"><span class="yearbig" id="yr">今</span><button class="play" id="play">▶ 再生</button><div class="tl-r"><input type="range" id="t" min="0" max="3" step="1" value="0" aria-label="時点"><div class="tl-ticks"><span>今</span><span>1年後</span><span>2年後</span><span>3年後</span></div></div></div>
+      <svg id="bub" viewBox="0 0 760 460" role="img" aria-label="会社の売上と利益率の予測マップ"></svg>
+      <p class="legend"><span><i class="dot jp"></i>日本</span><span><i class="dot us"></i>米国</span><span>丸をクリックで会社の未来予測へ</span></p></section>
+      <aside class="panel"><h2 style="font-size:18px">売上の大きさ順位</h2><p class="muted small" id="rk-sub">今</p><ol class="rank" id="rk"></ol></aside></div>
+      <p class="mk-note">予測は過去の決算と今期の期中決算から決まった式で作った目安です（会社の業績予想ではありません）。</p>`;
+  const all = rows.filter(c => wl[c.id]);
+  const X0 = 60, X1 = 740, Y0 = 20, Y1 = 420, xm = [-0.05, 0.2], ym = [-0.25, 0.85];
+  const sx = v => X0 + (Math.max(xm[0], Math.min(xm[1], v)) - xm[0]) / (xm[1] - xm[0]) * (X1 - X0);
+  const sy = v => Y1 - (Math.max(ym[0], Math.min(ym[1], v)) - ym[0]) / (ym[1] - ym[0]) * (Y1 - Y0);
+  const maxR = Math.max(...all.map(c => c.ry * c.g3));
+  const rr = y => 4 + 38 * Math.sqrt(y / maxR);
+  const gAt = (c, h) => h === 0 ? 1 : c["g" + h], mAt = (c, h) => h === 0 ? c.m0 : h === 1 ? c.m1 : h === 2 ? c.m2 : c.m3;
+  let grid = "";
+  for (let v = -0.05; v <= 0.2001; v += 0.05) grid += `<line class="ax${Math.abs(v) < 1e-9 ? "0" : ""}" x1="${sx(v)}" x2="${sx(v)}" y1="${Y0}" y2="${Y1}"/><text class="axt" x="${sx(v)}" y="${Y1 + 16}" text-anchor="middle">${Math.round(v * 100)}%</text>`;
+  for (let v = -0.2; v <= 0.8001; v += 0.2) grid += `<line class="ax${Math.abs(v) < 1e-9 ? "0" : ""}" x1="${X0}" x2="${X1}" y1="${sy(v)}" y2="${sy(v)}"/><text class="axt" x="${X0 - 6}" y="${sy(v) + 4}" text-anchor="end">${pct(v, 0)}</text>`;
+  grid += `<text class="axt" x="${X1}" y="${Y1 + 34}" text-anchor="end">営業利益率 →</text><text class="axt" x="${X0}" y="${Y0 - 6}">↑ 今からの売上の伸び</text>`;
+  const svg = $("#bub");
+  svg.innerHTML = grid + all.sort((a, b) => b.ry - a.ry).map(c => `<a href="../#co=${c.id}&t=fc"><circle data-id="${c.id}" fill="var(--${c.market}-soft)" stroke="var(--${c.market})" stroke-width="1.2"><title>${esc(c.name)}</title></circle></a>`).join("") +
+    all.map(c => `<text class="lb" data-id="${c.id}" text-anchor="middle">${esc(short(c.name))}</text>`).join("");
+  const draw = () => {
+    $("#yr").textContent = ["今", "1年後", "2年後", "3年後"][t];
+    const show = all.filter(c => grp === "all" || wl[c.id].sector === grp), on = new Set(show.map(c => c.id));
+    const big = new Set([...show].sort((a, b) => b.ry - a.ry).slice(0, grp === "all" ? 9 : 99).map(c => c.id));
+    for (const c of all) {
+      const el = svg.querySelector(`circle[data-id="${c.id}"]`), lb = svg.querySelector(`text[data-id="${c.id}"]`);
+      const g = gAt(c, t), x = sx(mAt(c, t)), y = sy(g - 1), r = rr(c.ry * g);
+      el.setAttribute("cx", x); el.setAttribute("cy", y); el.setAttribute("r", r); el.style.opacity = on.has(c.id) ? 1 : 0.08;
+      lb.setAttribute("x", x); lb.setAttribute("y", y - r - 3); lb.style.opacity = on.has(c.id) && big.has(c.id) ? 1 : 0;
+    }
+    const rk = [...show].sort((a, b) => b.ry * gAt(b, t) - a.ry * gAt(a, t)).slice(0, 10), top = rk[0].ry * gAt(rk[0], t);
+    $("#rk-sub").textContent = `${["今", "1年後", "2年後", "3年後"][t]}の売上（円換算）、上位10社`;
+    $("#rk").innerHTML = rk.map((c, i) => { const y = c.ry * gAt(c, t), d = gAt(c, t) - 1; return `<li><span class="n">${i + 1}</span><span><i class="dot ${c.market}"></i>${esc(short(c.name))}</span><span><b>${oku(y)}</b> ${t ? `<small class="${cls(d)}">${pct(d, 0)}</small>` : ""}</span><span></span><i class="bar ${c.market}" style="width:${(y / top * 100).toFixed(1)}%"></i></li>`; }).join("");
+  };
+  $("#t").oninput = e => { t = +e.target.value; draw(); };
+  $("#grp").onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; grp = b.dataset.g; $("#grp").querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); };
+  $("#play").onclick = () => { clearInterval(timer); t = 0; $("#t").value = 0; draw(); timer = setInterval(() => { if (t >= 3) return clearInterval(timer); t++; $("#t").value = t; draw(); }, 1100); };
+  const qt = new URLSearchParams(location.search).get("t"); if (qt) { t = +qt; $("#t").value = t; }
+  const qg = new URLSearchParams(location.search).get("g"); if (qg) { grp = qg; $("#grp").querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x.dataset.g === grp)); }
+  draw();
+}
+
+// ---------------------------------------------------------------- B: 今日の未来ランキング（カード）
+function viewB(rows, U, W, wl, fin) {
+  const nf = rows.filter(c => !fin.has(c.sector));
+  const big = nf.filter(c => c.ry >= 1e12);
+  const p3 = c => c.m0 > 0.03 && c.m3 != null ? c.g3 * c.m3 / c.m0 - 1 : null;
+  const card = (tag, tcls, h, sub, list, val, fmt, href) => {
+    const mx = Math.max(...list.map(c => Math.abs(val(c))));
+    return `<article class="card"><span class="tag ${tcls}">${tag}</span><h3>${h}</h3><p class="sub">${sub}</p><ol>${list.map((c, i) => { const v = val(c); return `<li><span>${i + 1}. <i class="dot ${c.market}"></i>${esc(short(c.name))}</span><span class="v ${fmt === "yen" ? "" : cls(v)}">${fmt === "yen" ? oku(v) : pct(v)}</span><div class="mkm"><i class="${v < 0 ? "neg" : ""}" style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%"></i></div></li>`; }).join("")}</ol><a class="more" href="${href}">もっと見る →</a></article>`;
+  };
+  const top = (a, f, n = 5, d = -1) => a.filter(c => f(c) != null && isFinite(f(c))).sort((x, y) => d * (f(x) - f(y))).slice(0, n);
+  const g3y = c => cagr(c.g3, 3), wlr = rows.filter(c => wl[c.id]);
+  const secs = Object.entries(U.sectors).filter(([s]) => !fin.has(s)).map(([s, l]) => { const rs = nf.filter(c => c.sector === s && c.ry >= 1e10); return { s, l, n: rs.length, g: median(rs.map(c => c.g1 - 1)) }; }).filter(s => s.n >= 10).sort((a, b) => b.g - a.g);
+  $("#app").innerHTML = hero("今日の未来ランキング", `日米 ${rows.length.toLocaleString("ja-JP")}社の予測から、注目の会社をカードで。気になるカードから深掘りできます。`, ["積水ハウスの3年後は？", "来年伸びる建設会社は？", "中計の達成が危ない会社は？"]) +
+    `<section class="panel" style="margin-top:12px;padding:14px 18px"><b style="font-size:14px">来期の業界の伸び（中央値）</b><div class="strip">${secs.map(s => `<a class="chip" href="../#fc=s=${s.s}"><b>${esc(s.l)}</b>&nbsp;<span class="${cls(s.g)}">${pct(s.g)}</span></a>`).join("")}</div></section>
+    <div class="cards">
+      ${card("伸びる", "", "3年で売上が一番伸びそうな大手", "売上1兆円以上、3年後までの年あたりの伸び", top(big, g3y), g3y, "pct", "../#fc")}
+      ${card("利益", "", "3年後に利益が大きく増えそうな大手", "売上1兆円以上、営業利益の3年後までの伸び", top(big, p3), p3, "pct", "../#fc")}
+      ${card("注意", "warn", "来期に売上が減りそうな大手", "売上1兆円以上、来期の売上の伸びが小さい順", top(big, c => c.g1 - 1, 5, 1), c => c.g1 - 1, "pct", "../#fc")}
+      ${card("規模", "vol", "3年後の建設・ハウスメーカー売上ランキング", `重点${W.companies.length}社、3年後の売上（円換算）`, top(wlr, c => c.ry * c.g3), c => c.ry * c.g3, "yen", "../#ind=home")}
+    </div>
+    <p class="mk-note">予測は過去の決算と今期の期中決算から決まった式で作った目安です（会社の業績予想ではありません）。「中計の達成が危ない会社」のカードは中計の深掘りがそろってから追加できます。</p>`;
+}
+
+// ---------------------------------------------------------------- C: 業界の天気予報
+let C_ALL = false;
+function viewC(rows, U, W, wl, fin) {
+  let mk = "all", shift = 0;
+  const icon = v => v == null ? ["", "—"] : v >= 0.07 ? ["☀️", "快晴"] : v >= 0.05 ? ["🌤️", "晴れ"] : v >= 0.03 ? ["☁️", "くもり"] : ["☔", "雨"];
+  $("#app").innerHTML = hero("業界の天気予報", "来期・2年後・3年後の売上の伸びを、業界ごとにお天気で。晴れの業界から伸びそうな会社を探せます。", ["来年伸びる業界は？", "建設業で晴れが続く会社は？", "米国の住宅は雨？"]) +
+    `<div class="mk-grid"><section class="panel"><div class="panel-head"><div><h2>これから3年の業界のお天気</h2><p class="muted">その年の売上の伸び（業界の中央値、売上100億円以上の会社）</p></div>
+      <p class="chips" id="mk">${[["all", "日米"], ["jp", "日本"], ["us", "米国"]].map(([k, l]) => `<button class="chip" data-m="${k}" aria-pressed="${k === mk}">${l}</button>`).join("")}</p></div>
+      <table class="wx"><thead><tr><th>業界</th><th>来期</th><th>2年後</th><th>3年後</th><th>社数</th></tr></thead><tbody id="wx"></tbody></table>
+      <p><button class="chip" id="wxall">すべての業界を見る</button></p><p class="legend" style="margin-top:8px"><span>☀️ +7%以上</span><span>🌤️ +5〜7%</span><span>☁️ +3〜5%</span><span>☔ +3%未満</span><span>（予測はプラス寄りなので、+3%未満を雨にしています）</span></p></section>
+      <aside class="panel"><h2 style="font-size:18px">前提を動かす</h2><p class="muted small">景気が予測より強い・弱いと、天気はどう変わる？</p>
+        <div class="knob"><span>景気の強さ</span><input type="range" id="sh" min="-4" max="4" step="1" value="0"><b id="shv">ふつう</b></div>
+        <p class="muted small">見本では、全業界の毎年の伸びを一律に上下させています。円安・金利・住宅着工など個別の前提は、式に組み込んでから追加します。</p>
+        <h3 style="margin-top:18px">晴れが3年続く業界</h3><p class="chips" id="sunny"></p></aside></div>
+      <p class="mk-note">予測は過去の決算と今期の期中決算から決まった式で作った目安です（会社の業績予想ではありません）。</p>`;
+  const draw = () => {
+    const sh = shift / 100;
+    const T = Object.entries(U.sectors).filter(([s]) => !fin.has(s)).map(([s, l]) => {
+      const rs = rows.filter(c => c.sector === s && c.ry >= 1e10 && (mk === "all" || c.market === mk));
+      const y = [median(rs.map(c => c.g1 - 1)), median(rs.map(c => c.g2 / c.g1 - 1)), median(rs.map(c => c.g3 / c.g2 - 1))].map(v => v == null ? null : v + sh);
+      return { s, l, n: rs.length, y };
+    }).filter(x => x.n >= 8).sort((a, b) => (b.y[0] + b.y[1] + b.y[2]) - (a.y[0] + a.y[1] + a.y[2]));
+    $("#wx").innerHTML = (C_ALL ? T : [...T.slice(0, 8), ...T.filter(x => x.s === "2050" && T.indexOf(x) >= 8), ...T.slice(-4)]).map(x => `<tr class="${x.s === "2050" ? "hot" : ""}"><td><a href="../#fc=s=${x.s}"><b>${esc(x.l)}</b></a></td>${x.y.map(v => { const [i, w] = icon(v); return `<td class="w" title="${w}">${i}<small class="${cls(v)}">${pct(v)}</small></td>`; }).join("")}<td class="muted small">${x.n}</td></tr>`).join("");
+    const sun = T.filter(x => x.y.every(v => v >= 0.05));
+    $("#sunny").innerHTML = sun.length ? sun.slice(0, 8).map(x => `<a class="chip" href="../#fc=s=${x.s}">${esc(x.l)}</a>`).join("") : '<span class="muted small">なし</span>';
+    $("#shv").textContent = shift === 0 ? "ふつう" : (shift > 0 ? "強い +" : "弱い ") + shift + "pt";
+  };
+  $("#mk").onclick = e => { const b = e.target.closest("[data-m]"); if (!b) return; mk = b.dataset.m; $("#mk").querySelectorAll("[data-m]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); };
+  $("#wxall").onclick = e => { C_ALL = !C_ALL; e.target.textContent = C_ALL ? "上位と下位だけ" : "すべての業界を見る"; draw(); };
+  $("#sh").oninput = e => { shift = +e.target.value; draw(); };
+  draw();
+}
+</script>
+</body>
+</html>
