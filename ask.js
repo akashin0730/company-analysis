@@ -7,7 +7,10 @@ let VOCAB = null, CO_KEYS = null, UMAP = null;
 const SECT = {};
 const loadVocab = async () => VOCAB ||= await getJSON("data/onto/vocab.json");
 const loadSect = code => SECT[code] ||= getJSON(`data/u/sector/${code}.json`).then(d => Object.fromEntries((d?.companies || []).map(c => [c.id, c])));
-const qn = s => String(s ?? "").toLowerCase().normalize("NFKC").replace(/[\s、。,.!?「」『』()（）・･\-ー―'"]/g, m => m === "ー" ? m : "");
+const qn = s => String(s ?? "").toLowerCase().normalize("NFKC").replace(/[\s、。,.!?「」『』()（）・･\-ー―'"]/g, m => m === "ー" ? m : "")
+  .replace(/ヴ([ァィェォ]?)/g, (m, x) => ({ "ァ": "バ", "ィ": "ビ", "ェ": "ベ", "ォ": "ボ" })[x] || "ブ" + x); // 「ヴェライゾン」も「ベライゾン」で引けるように
+let NAMES_JA = null;
+const loadNamesJa = async () => NAMES_JA ||= await getJSON("data/onto/names_ja.json") || { names: {} };
 const GROUP_PAGE = { gc: "#ind=gc", home: "#ind=home", plant: "#ind=plant" };
 const FMT = {
   pct: v => pct(v), signPct: v => signPct(v), yen: v => v == null ? "—" : Math.round(v / 1e4).toLocaleString("ja-JP") + "万円",
@@ -30,7 +33,7 @@ const periodName = c => !c.latest_interim_months ? "直近" : c.latest_interim_m
 const mode = a => { const n = {}; a.forEach(x => n[x] = (n[x] || 0) + 1); return Object.entries(n).sort((x, y) => y[1] - x[1])[0]?.[0]; };
 
 // ---------------------------------------------------------------- 会社名の索引
-function buildCoKeys(U, V) {
+function buildCoKeys(U, V, N) {
   const words = new Set();
   const addW = ws => ws.forEach(w => w.startsWith("re:") || words.add(qn(w)));
   Object.values(V.markets).forEach(addW); Object.values(V.groups).forEach(g => addW(g.words)); Object.values(V.sectors).forEach(addW);
@@ -59,11 +62,73 @@ function buildCoKeys(U, V) {
       if (w1 && !/^(first|united|american|national|global|international|general|china|japan|north|south|western|eastern|pacific|atlantic|royal|great|world|digital|green|smart|super|power|energy|health|capital|trust|delta|alpha|alpha|apple|amazon)$/.test(w1) || w1 === "apple" || w1 === "amazon") add(id, w1);
     }
   }
+  // カタカナだけ・英字だけの名前は、前後に同じ種類の文字が続くときは当てない（「フォレスター」の中の「レスター」。parseQuestion で判定）
+  const strict = k => /^[\u30a0-\u30ff]+$|^[a-z0-9&]+$/.test(k);
   // 2社以上に当たる言葉（「三井」など）は、正式名でない限り使わない
-  const keys = [...map].filter(([k, ids]) => ids.size === 1 || full.has(k)).map(([k, ids]) => [k, [...ids][0]]);
-  // よく使う呼び名（トヨタ、アップルなど）
-  Object.entries(V.aliases || {}).forEach(([k, id]) => keys.push([qn(k), id]));
+  const keys = [...map].filter(([k, ids]) => ids.size === 1 || full.has(k)).map(([k, ids]) => [k, [...ids][0], strict(k), false]);
+  // よく使う呼び名（トヨタ、アップルなど）と米国企業の日本語名（names_ja.json）
+  Object.entries(V.aliases || {}).forEach(([k, id]) => { k = qn(k); keys.push([k, id, strict(k), true]); });
+  Object.entries(N?.names || {}).forEach(([id, ws]) => ws.forEach(w => { const k = qn(w); if (k) keys.push([k, id, strict(k), true]); }));
   return keys;
+}
+
+// ---------------------------------------------------------------- カタカナの社名を音で英語名に当てる
+// 辞書（names_ja.json）に無い米国企業のため。カタカナをローマ字にし、英語名も読みに近い綴りに直してから、
+// 子音の並び（母音・長音を捨てる）を比べる。ぴったり1社だけ合うときに限って使う。
+const isKana = c => !!c && /[ァ-ー]/.test(c);
+const sameKind = (a, b) => !!a && !!b && (isKana(a) && isKana(b) || /[a-z0-9]/.test(a) && /[a-z0-9]/.test(b));
+const KANA = (() => {
+  const rows = { "": "アイウエオ", k: "カキクケコ", g: "ガギグゲゴ", s: "サシスセソ", z: "ザジズゼゾ", t: "タチツテト", d: "ダヂヅデド", n: "ナニヌネノ", h: "ハヒフヘホ",
+    b: "バビブベボ", p: "パピプペポ", m: "マミムメモ", y: "ヤ_ユ_ヨ", r: "ラリルレロ", w: "ワ___ヲ" };
+  const m = {};
+  for (const [c, ks] of Object.entries(rows)) [...ks].forEach((k, i) => { if (k !== "_") m[k] = c + "aiueo"[i]; });
+  Object.assign(m, { "シ": "shi", "チ": "chi", "ツ": "tsu", "フ": "fu", "ジ": "ji", "ヂ": "ji", "ヅ": "zu", "ン": "n", "ァ": "a", "ィ": "i", "ゥ": "u", "ェ": "e", "ォ": "o",
+    "ャ": "ya", "ュ": "yu", "ョ": "yo", "ッ": "", "ー": "", "ヴ": "bu", "ヮ": "wa" });
+  return m;
+})();
+const kanaRoma = w => [...w].map(c => KANA[c] ?? "").join("").replace(/([kgsztdnhbpmrfjc]h?)(?:i|u)y([aueo])/g, "$1$2").replace(/(sh|ch|j)i([aueo])/g, "$1$2").replace(/([fw])u([aieo])/g, "$1$2").replace(/u(w)/g, "$1");
+// 読みに近い綴り。l→r、v→b、z→s、ch→t、j→g のように日本語の耳で区別しにくい音はまとめる。
+// en=true は英語名側（母音の後の r は伸ばす音になる: Horton → ホートン）、false はカタカナ側（子音の後の添え母音 u/o を落とす: スターバックス → stabaks）
+const sound = (s, en) => {
+  s = s.toLowerCase().replace(/[^a-z]/g, "");
+  if (en) s = s.replace(/^(kn|wr)/, m => m[1]).replace(/ph/g, "f").replace(/th/g, "s").replace(/ck/g, "k").replace(/qu/g, "kw").replace(/x/g, "ks")
+    .replace(/dge/g, "j").replace(/g(?=[eiy])/g, "j").replace(/sch/g, "sk").replace(/ch/g, "tsh").replace(/c(?=[eiy])/g, "s").replace(/c/g, "k").replace(/gh/g, "").replace(/mb$/, "m")
+    .replace(/([^aeiouy])e$/, "$1").replace(/([aeiouy])r(?=[^aeiouy]|$)/g, "$1").replace(/y/g, "i").replace(/w/g, "u");
+  else s = s.replace(/([^aeiou])u(?=[^aeiouy]|$)/g, "$1").replace(/([td])o(?=[^aeiouy]|$)/g, "$1").replace(/(sh|ch|j)i(?=[^aeiouy]|$)/g, "$1").replace(/y/g, "i").replace(/w/g, "u");
+  return s.replace(/sh/g, "s").replace(/ch/g, "t").replace(/ts/g, "t").replace(/[lr]+/g, "r").replace(/v/g, "b").replace(/z/g, "s").replace(/j/g, "g").replace(/([^aeiou])h/g, "$1")
+    .replace(/(.)\1+/g, "$1");
+};
+const consKey = s => s.replace(/[aeiou]/g, "").replace(/(.)\1+/g, "$1");
+const editDist = (a, b) => { let p = [...Array(b.length + 1).keys()];
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = c; } return p[b.length]; };
+let KANA_IDX = null;
+const KANA_SUFFIX = /(?:ホールディングス|グループ|コーポレーション|インク|カンパニー|ホームズ|ホーム|社)$/;
+let STOP_KANA = new Set();
+function katakanaGuess(t, kept, U, O) {
+  if (!KANA_IDX) {
+    KANA_IDX = new Map();
+    // 候補は、売上がおよそ100億円以上か、建設・住宅・プラントの細分類に入る米国企業だけ（小さな会社の社名は普通の英単語と重なりやすい）
+    const ok = new Set((O?.companies || []).filter(c => c.mk === "us" && (c.sub || (toYen(c.rev, c.cur) ?? 0) >= 1e10)).map(c => c.id));
+    const put = (w, id) => { const k = consKey(w); if (k.length < 3) return; if (!KANA_IDX.has(k)) KANA_IDX.set(k, new Map()); KANA_IDX.get(k).set(w, (KANA_IDX.get(k).get(w) || new Set()).add(id)); };
+    for (const [id, name, en] of U.companies) {
+      if (!id.startsWith("US_") || !ok.has(id)) continue;
+      const ws = String(en || name).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9 ]/g, " ")
+        .replace(/\b(inc|corp|corporation|co|ltd|limited|holdings?|group|company|plc|the|sa|ag|nv|lp|llc|trust|new|de|homes?)\b/g, " ").trim().split(/\s+/).filter(Boolean);
+      if (!ws.length) continue;
+      put(sound(ws.join(""), true), id); // 社名まるごと（Inc. や Homes などは除く）。最初の1語だけで当てると普通の英単語と重なる
+    }
+  }
+  const out = [];
+  for (const m of t.matchAll(/[ァ-ー]{4,}/g)) {
+    const i = m.index, n = m[0].length;
+    if (kept.some(h => h.i < i + n && i < h.i + h.n) || STOP_KANA.has(m[0])) continue; // 一部でも別の言葉に読めたカタカナと、社名と重なる普通の言葉（names_ja.json の not_company）は触らない
+    const w = sound(kanaRoma(m[0].replace(KANA_SUFFIX, ""))), ids = new Set();
+    // 子音の並びが同じで、母音まで含めてもほぼ同じ英語名（読みが6文字以下は完全一致、11文字以下は1文字違い、それより長ければ2文字違いまで）
+    const tol = w.length <= 6 ? 0 : w.length <= 11 ? 1 : 2;
+    for (const [e, s] of KANA_IDX.get(consKey(w)) || []) if (editDist(w, e) <= tol) s.forEach(id => ids.add(id));
+    if (ids.size === 1) out.push({ kind: "co", id: [...ids][0], i, n, guess: true });
+  }
+  return out;
 }
 
 // 戦略の問い（シナリオで試す画面へ案内する）
@@ -71,10 +136,11 @@ const SIM_WORDS = /進化|伸ばすには|伸ばせ|強化するには|成長さ
 
 // ---------------------------------------------------------------- 質問を読み取る
 async function parseQuestion(q) {
-  const [V, U, O] = await Promise.all([loadVocab(), loadUni(), loadOnto()]);
+  const [V, U, O, N] = await Promise.all([loadVocab(), loadUni(), loadOnto(), loadNamesJa()]);
   if (!V || !U) return null;
   UMAP ||= Object.fromEntries(U.companies.map(c => [c[0], c]));
-  CO_KEYS ||= buildCoKeys(U, V);
+  CO_KEYS ||= buildCoKeys(U, V, N);
+  if (!STOP_KANA.size) STOP_KANA = new Set((N?.not_company || []).map(qn));
   const t = qn(q), hits = [];
   const scan = (kind, id, ws) => ws.forEach(w => {
     if (w.startsWith("re:")) { const re = new RegExp(w.slice(3), "gi"); let m; while ((m = re.exec(t))) { if (m[0]) hits.push({ kind, id, i: m.index, n: m[0].length }); else re.lastIndex++; } return; }
@@ -89,18 +155,30 @@ async function parseQuestion(q) {
   Object.entries(V.business_types).forEach(([k, ws]) => scan("biz", k, ws));
   Object.entries(O?.business_types || {}).forEach(([k, l]) => scan("biz", k, [l]));
   Object.entries(V.company_topics || {}).forEach(([k, ws]) => scan("topic", k, ws));
-  for (const [k, id] of CO_KEYS) for (let i = t.indexOf(k); i >= 0; i = t.indexOf(k, i + 1)) hits.push({ kind: "co", id, i, n: k.length });
-  // 長い言葉を優先し、重なる短い言葉は捨てる（「日米」の中の「米」、「住宅ローン」の中の「住宅」など）
-  hits.sort((a, b) => b.n - a.n || a.i - b.i);
-  const used = [], kept = [];
-  for (const h of hits) if (!used.some(([s, e]) => h.i < e && s < h.i + h.n)) { used.push([h.i, h.i + h.n]); kept.push(h); }
+  for (const [k, id, strict, alias] of CO_KEYS) for (let i = t.indexOf(k); i >= 0; i = t.indexOf(k, i + 1)) hits.push({ kind: "co", id, i, n: k.length, strict, alias });
+  // 長い言葉を優先し、重なる短い言葉は捨てる（「日米」の中の「米」、「住宅ローン」の中の「住宅」など）。同じ長さなら呼び名の辞書を優先
+  hits.sort((a, b) => b.n - a.n || a.i - b.i || b.alias - a.alias);
+  let kept = [];
+  for (let round = 0; round < 3; round++) {
+    const used = []; kept = [];
+    for (const h of hits) if (!h.out && !used.some(([s, e]) => h.i < e && s < h.i + h.n)) { used.push([h.i, h.i + h.n]); kept.push(h); }
+    // カタカナ・英字の呼び名は、続きの文字が別の言葉に読めていないとき（「メタバース」「インストール」）は外して読み直す
+    const bad = kept.filter(h => h.strict && [h.i - 1, h.i + h.n].some(j => sameKind(t[j], t[j < h.i ? h.i : h.i + h.n - 1]) && !kept.some(o => o !== h && o.i <= j && j < o.i + o.n)));
+    if (!bad.length) break;
+    bad.forEach(h => h.out = true);
+  }
+  kept.sort((a, b) => a.i - b.i);
+  // 辞書に無い米国企業も、カタカナの読みが英語名と音で合えば拾う（「〇〇の売上」のように会社も業界も読めなかった質問だけ）
+  if (!kept.some(h => ["co", "sec", "grp", "theme", "biz"].includes(h.kind))) for (const g of katakanaGuess(t, kept, U, O)) kept.push(g);
   kept.sort((a, b) => a.i - b.i);
   const of = kind => [...new Set(kept.filter(h => h.kind === kind).map(h => h.id))];
   const cos = of("co");
   // グラフから作った質問の「大林組（1802）」「Ford（F）」: かっこの中のコードはそのまま会社として読む
   for (const m of q.normalize("NFKC").matchAll(/\(([0-9A-Z][0-9A-Z.]{0,8})\)/g)) for (const id of ["JP_" + m[1], "US_" + m[1]]) if ((UMAP[id] || INDEX.companies.some(c => c.id === id)) && !cos.includes(id)) cos.push(id);
   // ティッカー（DHI など）と証券コード（1812 など）
-  for (const m of q.matchAll(/(?<![A-Za-z])[A-Z]{2,5}(?![A-Za-z])/g)) if (!V.stop_tickers.includes(m[0]) && UMAP["US_" + m[0]] && !cos.includes("US_" + m[0])) cos.push("US_" + m[0]);
+  // 会社名として読んだ部分の中の英字（「KBホーム」の KB）はティッカーと見なさない
+  const inCo = m => { const j = qn(q.slice(0, m.index)).length; return kept.some(h => h.kind === "co" && h.i <= j && j < h.i + h.n); };
+  for (const m of q.matchAll(/(?<![A-Za-z])[A-Z]{2,5}(?![A-Za-z])/g)) if (!V.stop_tickers.includes(m[0]) && UMAP["US_" + m[0]] && !cos.includes("US_" + m[0]) && !inCo(m)) cos.push("US_" + m[0]);
   for (const m of q.normalize("NFKC").matchAll(/(?<![0-9])[0-9]{3}[0-9A-Z](?![0-9年期月日%万億円社人歳])/g)) if (UMAP["JP_" + m[0]] && !cos.includes("JP_" + m[0])) cos.push("JP_" + m[0]);
   const has = ws => ws.some(w => t.includes(qn(w)));
   const mk = of("mk"), mets = of("met").sort((a, b) => V.metrics.findIndex(m => m.key === a) - V.metrics.findIndex(m => m.key === b));

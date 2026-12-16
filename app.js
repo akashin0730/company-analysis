@@ -223,15 +223,17 @@ function renderHome() {
   const input = $("#q"), sugg = $("#sugg");
   const items = [...secs.map(([k, l]) => ({ type: "ind", id: k, label: l, sub: "業界を日米で比べる", keys: [l] })),
     ...INDEX.companies.map(c => ({ type: "co", id: c.id, label: c.name, sub: `${mkt(c.market)}・${INDEX.sectors[c.sector]}`, keys: [c.name, c.code, c.name_en || ""] }))];
-  const norm = s => s.toLowerCase().normalize("NFKC").replace(/\s/g, "");
+  const norm = s => s.toLowerCase().normalize("NFKC").replace(/[\s・･]/g, "");
   // 全業種の名簿は、検索欄に触れたときに読み込んで候補に足す
   input.onfocus = async () => {
     if (items.uni) return; items.uni = true;
-    const U = await loadUni(); if (!U) return;
+    const [U, NJ] = await Promise.all([loadUni(), getJSON("data/onto/names_ja.json")]); if (!U) return;
+    const ja = NJ?.names || {}; // 米国企業のカタカナ名（「メリテージ」「KBホーム」）でも候補に出す
+    items.forEach(it => it.type === "co" && ja[it.id] && it.keys.push(...ja[it.id]));
     const have = new Set(INDEX.companies.map(c => c.id));
     Object.entries(U.sectors).forEach(([k, l]) => items.push({ type: "sec", id: k, label: l, sub: `全業種・日米 ${(U.stats[k]?.jp?.n || 0) + (U.stats[k]?.us?.n || 0)}社`, keys: [l] }));
     U.companies.forEach(([id, name, en, code, sec]) => have.has(id) || items.push({ type: "co", id, label: name,
-      sub: `${id.startsWith("JP_") ? "日本" : "米国"}・${U.sectors[sec]}`, keys: [name, code, en] }));
+      sub: `${id.startsWith("JP_") ? "日本" : "米国"}・${U.sectors[sec]}`, keys: [name, code, en, ...(ja[id] || [])] }));
     const O = await loadOnto();
     if (O && $("#home-n")) $("#home-n").textContent = O.companies.length.toLocaleString("ja-JP");
     if (O) for (const kind of ["sub", "biz", "theme"]) {
