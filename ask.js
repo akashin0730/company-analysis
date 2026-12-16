@@ -487,7 +487,9 @@ function ansCompanies(cs, P) {
   const met = P.met[0] || P.V.metrics.find(m => m.key === "margin");
   const r = cs.filter(c => sortVal(met, c) != null).sort((a, b) => sortVal(met, b) - sortVal(met, a)), to = cmpCur(cs);
   const fm = c => fmtMx(met, c, met.fmt === "money" ? to : null);
-  const a = [`${cs.map(nm).join("・")}を比べました。`,
+  const bySize = cs.filter(c => yenSize(c) != null).sort((a, b) => yenSize(b) - yenSize(a)), yen = c => moneyIn(c.revenue, c.currency, "JPY");
+  const sizeLine = !P.met.length && bySize.length >= 2 ? `売上（規模）は **${nm(bySize[0])}**（${yen(bySize[0])}）が${bySize.length === 2 ? `${nm(bySize[1])}（${yen(bySize[1])}）の **${(yenSize(bySize[0]) / yenSize(bySize[1])).toFixed(1)}倍**` : `最も大きく、${nm(bySize.at(-1))}（${yen(bySize.at(-1))}）が最も小さい`}です。` : "";
+  const a = [`${cs.map(nm).join("・")}を比べました。`, sizeLine,
     r.length === 2 ? `${met.label}は **${nm(r[0])}**（${fm(r[0])}）が ${nm(r[1])}（${fm(r[1])}）より${met.key === "size" ? "大きい" : "高い"}です。`
       : r.length > 2 ? `${met.label}は **${nm(r[0])}**（${fm(r[0])}）が最も${met.key === "size" ? "大きく" : "高く"}、${nm(r.at(-1))}（${fm(r.at(-1))}）が最も${met.key === "size" ? "小さい" : "低い"}です。` : "",
     ...cs.filter(c => DIGEST[c.id]?.one_liner).map(c => `- **${nm(c)}**: ${DIGEST[c.id].one_liner}`)].filter(Boolean).join("\n");
@@ -496,6 +498,8 @@ function ansCompanies(cs, P) {
     { h: "自己資本比率", v: c => pct(c.equity_ratio) }, ...(cs.some(c => c.avg_salary) ? [{ h: "平均年収", v: c => FMT.yen(c.avg_salary) }] : []),
     ...(P.met[0] && !["size", "growth", "margin", "roe", "equity", "salary"].includes(P.met[0].key) ? [{ h: esc(P.met[0].label), v: c => fmtM(P.met[0], c, to) }] : [])])
     + (met.fmt === "money" && cs.some(c => (c.currency || "USD") !== to) ? `<p class="qa-note">${fxNote(cs, to)}</p>` : "")
+    // 指標の指定がなければ、利益率だけでなく売上（規模）の棒も出す
+    + (!P.met.length && cs.filter(c => yenSize(c) != null).length > 1 ? qaBars(cs.filter(c => yenSize(c) != null).sort((a, b) => yenSize(b) - yenSize(a)).map(c => ({ c, v: yenSize(c), q: `${nm(c)}の売上の推移は？` })), { cap: "売上（規模、円に換算）", fmt: x => moneyIn(x.c.revenue, x.c.currency, "JPY"), spot: false }) : "")
     + (r.length > 1 && met.fmt !== "money" ? qaBars(r.map(c => ({ c, v: val(met, c), signed: met.fmt === "signPct", q: coQ(c, met) })), { cap: met.label, fmt: x => fmtM(met, x.c), neg: NEG_WORD[met.key] }) : "");
   return { a, html };
 }

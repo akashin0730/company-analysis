@@ -473,7 +473,7 @@ async function renderCompany(id) {
       <div class="co-left">
         <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${coState.tab === k}">${l}</button>`).join("")}</div>
         <section class="panel" id="tab-body" role="tabpanel"></section>
-        <section class="panel"><h2 class="h-sm">${uni ? "同じ業種・同じ国で売上が近い会社" : "同じ業種の中での位置"}（${c.pretax_margin != null ? "税引前利益率" : "営業利益率"}）</h2><div id="peers"></div></section>
+        <section class="panel"><h2 class="h-sm" id="peers-h"></h2><p class="chips" id="peers-tabs"></p><div id="peers"></div></section>
       </div>
       <aside class="ask" id="co-ask"></aside>
     </div>`;
@@ -518,12 +518,22 @@ async function renderCompany(id) {
   $$("[data-tab]").forEach(b => b.onclick = () => { coState.tab = b.dataset.tab; drawTab(); });
   drawTab();
 
-  // 同業比較
-  const peers = peerRows.filter(x => margin(x) != null).sort((a, b) => margin(b) - margin(a));
-  const mmax = Math.max(0.01, ...peers.map(margin));
-  $("#peers").innerHTML = peers.map(p => `<a class="peer${p.id === id ? " me" : ""}" href="#co=${p.id}">
+  // 同業比較: 売上（規模）・売上の伸び・利益率を切り替えて見る
+  const PEER_M = { size: { l: "売上", v: x => yenSize(x), f: x => { const y = yenSize(x), pre = (x.currency || "JPY") === "JPY" ? "" : "約"; return pre + (y >= 1e12 ? (y / 1e12).toFixed(1) + "兆円" : Math.round(y / 1e8).toLocaleString("ja-JP") + "億円"); } }, growth: { l: "売上の前期比", v: x => x.rev_growth, f: x => signPct(x.rev_growth) },
+    margin: { l: c.pretax_margin != null ? "税引前利益率" : "営業利益率", v: margin, f: x => pct(margin(x)) } };
+  const drawPeers = k => {
+    const M = PEER_M[k], peers = peerRows.filter(x => M.v(x) != null && isFinite(M.v(x))).sort((a, b) => M.v(b) - M.v(a));
+    const mx = Math.max(1e-9, ...peers.map(x => Math.abs(M.v(x))));
+    const rank = peers.findIndex(x => x.id === id);
+    $("#peers-h").textContent = `${uni ? "同じ業種・同じ国で売上が近い会社" : "同じ業種の中での位置"}（${M.l}）`;
+    $("#peers-tabs").innerHTML = Object.entries(PEER_M).map(([kk, m]) => `<button type="button" class="chip" aria-pressed="${kk === k}" data-pk="${kk}">${esc(m.l.replace(/（.*）/, ""))}</button>`).join("")
+      + (rank >= 0 ? `<span class="muted small">${esc(short(v.name))}は ${peers.length}社中 ${rank + 1}位</span>` : "");
+    $("#peers").innerHTML = peers.map(p => `<a class="peer${p.id === id ? " me" : ""}" href="#co=${p.id}">
       <span>${esc(short(p.name))}<i class="dot ${p.market}"></i></span>
-      <span class="bar"><span class="${p.market}" style="width:${Math.max(0, margin(p)) / mmax * 100}%"></span></span><b>${pct(margin(p))}</b></a>`).join("");
+      <span class="bar"><span class="${p.market}" style="width:${Math.max(0, M.v(p)) / mx * 100}%"></span></span><b>${M.f(p)}</b></a>`).join("");
+    $$("[data-pk]").forEach(b => b.onclick = () => drawPeers(b.dataset.pk));
+  };
+  drawPeers("size");
 
   askPanel($("#co-ask"), { target: id, title: `${v.name}に聞く`, note: "開示資料と決算データをもとに用意した回答です。出典つき。",
     faq: ins?.faq || [], srcLabel, placeholder: "何でも聞いてください", base: { co: id } });
