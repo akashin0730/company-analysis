@@ -167,7 +167,7 @@ async function drawForecast(body, v, id, ins) {
 }
 
 // ---------------------------------------------------------------- #fc 伸びそうな会社・業界
-const fcPage = { market: "all", sector: "all", size: 1e11, sort: "g1", dir: -1, shown: 30 };
+const fcPage = { sector: "all", size: 1e11, sort: "g1", dir: -1, shown: 30 };
 const FC_SORT = { g1: "来期の売上の伸び", g3: "3年後までの売上の伸び（年）", p3: "3年後の利益の伸び" };
 const fcVal = (c, k) => k === "g1" ? c.g1 - 1 : k === "g3" ? cagr(c.g3, 3) : c.m0 > 0.005 && c.m3 != null ? (c.g3 * c.m3) / c.m0 - 1 : null;
 async function fcRows(U) {
@@ -180,7 +180,7 @@ async function renderForecast(q) {
   $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
   const p = new URLSearchParams(q || "");
   if (p.get("s")) fcPage.sector = p.get("s");
-  if (p.get("m")) fcPage.market = p.get("m");
+  if (p.get("m") && p.get("m") !== MK) { setMK(p.get("m")); return; } // 古いリンク（#fc=m=jp）は共通の切り替えへ
   if (p.get("k") && FC_SORT[p.get("k")]) fcPage.sort = p.get("k");
   if (p.get("d")) fcPage.dir = +p.get("d") || -1;
   const [U, M] = await Promise.all([loadUni(), loadFcModel()]);
@@ -192,9 +192,8 @@ async function renderForecast(q) {
     <nav class="crumb"><a href="#">← 入口</a><span>/ 未来予測</span></nav>
     <section class="panel">
       <div class="panel-head"><div><h2>これから伸びそうなのは？</h2>
-        <p class="muted">日米 ${all.length.toLocaleString("ja-JP")}社の1〜3年後の売上と利益を、過去の決算から作った式で予測しました。今期の期中決算が出ている会社（${all.filter(c => c.ytd).length.toLocaleString("ja-JP")}社）は、それを最も重く見ています。</p></div></div>
+        <p class="muted">${mkLabel()} ${all.filter(c => mkOn(c.market)).length.toLocaleString("ja-JP")}社の1〜3年後の売上と利益を、過去の決算から作った式で予測しました。今期の期中決算が出ている会社（${all.filter(c => c.ytd && mkOn(c.market)).length.toLocaleString("ja-JP")}社）は、それを最も重く見ています。</p></div></div>
       <div class="fc-ctl">
-        <div class="seg" id="fc-mk" role="group" aria-label="国">${[["all", "日米"], ["jp", "日本"], ["us", "米国"]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === fcPage.market}">${l}</button>`).join("")}</div>
         <label class="sr" for="fc-sec">業種</label>
         <select id="fc-sec"><option value="all">全業種</option>${Object.entries(U.sectors).map(([k, l]) => `<option value="${k}"${fcPage.sector === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
         <label class="sr" for="fc-size">規模</label>
@@ -209,10 +208,10 @@ async function renderForecast(q) {
       <p class="note">決まった式による目安で、会社の業績予想ではありません。${BT.rev1 ? `2024年以降の実績での答え合わせ: 1年後の売上の外れ（中央値）${pct(BT.rev1.mae)}（「去年と同じ伸び」なら ${pct(BT.rev1.naive)}）${BT.rev1y ? `、期中決算がある会社は ${pct(BT.rev1y.mae)}` : ""}。` : ""}金額は円にそろえています（為替 ${esc(FX_AS_OF)}）。売上の小さい会社は数字が跳ねやすいので、規模で絞っています。</p>
     </section>`;
   const drawList = () => {
-    const rows = all.filter(c => (fcPage.market === "all" || c.market === fcPage.market) && (fcPage.sector === "all" || c.sector === fcPage.sector) && (c.ry ?? 0) >= fcPage.size);
+    const rows = all.filter(c => mkOn(c.market) && (fcPage.sector === "all" || c.sector === fcPage.sector) && (c.ry ?? 0) >= fcPage.size);
     // 業界ごとの中央値
     const secs = Object.entries(U.sectors).map(([k, l]) => {
-      const rs = all.filter(c => c.sector === k && (fcPage.market === "all" || c.market === fcPage.market) && (c.ry ?? 0) >= Math.min(fcPage.size, 1e10));
+      const rs = all.filter(c => c.sector === k && mkOn(c.market) && (c.ry ?? 0) >= Math.min(fcPage.size, 1e10));
       return { k, l, n: rs.length, g1: median(rs.map(c => c.g1 - 1)), g3: median(rs.map(c => cagr(c.g3, 3))) };
     }).filter(s => s.n >= 5).sort((a, b) => b.g1 - a.g1);
     const gmax = Math.max(0.01, ...secs.map(s => Math.abs(s.g1)), ...secs.map(s => Math.abs(s.g3 ?? 0)));
@@ -233,7 +232,6 @@ async function renderForecast(q) {
       ${list.length > fcPage.shown ? `<p><button type="button" class="chip" id="fc-more">もっと見る</button></p>` : ""}` : '<p class="muted">条件に合う会社がありません。</p>';
     $("#fc-more")?.addEventListener("click", () => { fcPage.shown += 50; drawList(); });
   };
-  $$("#fc-mk button").forEach(b => b.onclick = () => { fcPage.market = b.dataset.v; $$("#fc-mk button").forEach(x => x.setAttribute("aria-pressed", x === b)); drawList(); });
   $("#fc-sec").onchange = e => { fcPage.sector = e.target.value; fcPage.shown = 30; drawList(); };
   $("#fc-size").onchange = e => { fcPage.size = +e.target.value; drawList(); };
   $$("[data-k]").forEach(b => b.onclick = () => { fcPage.sort = b.dataset.k; $$("[data-k]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawList(); });
@@ -308,20 +306,86 @@ async function ansForecast(q, P, scopes, base) {
     chips: [`${short(list[0].name)}の3年後の売上は？`, "来年伸びそうな業界は？"] };
 }
 
-// ---------------------------------------------------------------- 入口: 来期に伸びそうな業界と会社をひと目で
+// ---------------------------------------------------------------- 入口: 時間を動かす未来マップ ＋ 今日の未来ランキング
+const fcYenS = y => y >= 1e12 ? (y / 1e12).toFixed(y >= 1e13 ? 0 : 1) + "兆円" : Math.round(y / 1e8).toLocaleString("ja-JP") + "億円";
+// 米国の会社名は「NVIDIA CORP」のような大文字が多いので、カードでは読みやすく整える
+const fcNm = n => short(String(n).replace(/\s*\/[^/]*\/$/, "").replace(/\b([A-Z])([A-Z]{3,})\b/g, (m, a, b) => a + b.toLowerCase()).replace(/,? (Corp|Corporation|Inc|Co|Ltd|Lp|Plc|Holdings)\.?(?=\s|$)/gi, "").trim());
+const FC_WHEN = ["今", "1年後", "2年後", "3年後"];
+const fcG = (c, h) => h === 0 ? 1 : c["g" + h];
+const fcM = (c, h) => h === 0 ? c.m0 : h === 1 ? c.m1 : h === 2 ? (c.m1 != null && c.m3 != null ? (c.m1 + c.m3) / 2 : c.m1) : c.m3;
+
+// 国は画面上の共通の切り替え（MK、app.js）に従う
 async function homeForecast(el) {
+  const mk = MK;
   const U = await loadUni(); if (!U || !el.isConnected) return;
-  const rows = await fcRows(U); if (!rows.length || !el.isConnected) return;
-  const secs = Object.entries(U.sectors).map(([s, l]) => {
-    const rs = rows.filter(c => c.sector === s && (c.ry ?? 0) >= 1e10);
-    return { s, l, n: rs.length, g1: median(rs.map(c => c.g1 - 1)) };
-  }).filter(s => s.n >= 10).sort((a, b) => b.g1 - a.g1);
-  const big = rows.filter(c => (c.ry ?? 0) >= 1e12).sort((a, b) => b.g1 - a.g1);
-  const chip = s => `<a class="chip" href="#fc=s=${s.s}"><b>${esc(s.l)}</b>&nbsp;<span class="${cls(s.g1)}">${signPct(s.g1)}</span></a>`;
-  el.innerHTML = `<div class="panel-head"><div><h2>来期の見通し</h2><p class="muted">日米 ${rows.length.toLocaleString("ja-JP")}社の予測から（売上の伸び、業界は中央値）</p></div><a class="btn-soft" href="#fc">一覧で見る →</a></div>
-    <h3>伸びそうな業界</h3><p class="chips">${secs.slice(0, 5).map(chip).join("")}</p>
-    <h3>伸び悩みそうな業界</h3><p class="chips">${secs.slice(-3).reverse().map(chip).join("")}</p>
-    <h3>売上1兆円以上で、来期に大きく伸びそうな会社</h3><p class="chips">${big.slice(0, 6).map(c => `<a class="chip" href="#co=${c.id}&t=fc"><i class="dot ${c.market}"></i>&nbsp;${esc(short(c.name))}&nbsp;<span class="pos">${signPct(c.g1 - 1)}</span></a>`).join("")}</p>
+  const allRows = await fcRows(U); if (!allRows.length || !el.isConnected) return;
+  const rows = mk === "all" ? allRows : allRows.filter(c => c.market === mk);
+  const byId = Object.fromEntries(rows.map(c => [c.id, c]));
+  const focus = INDEX.companies.map(w => byId[w.id] && { ...byId[w.id], name: w.name, grp: w.sector }).filter(Boolean);
+  const mkL = mkLabel(), fcHref = "#fc";
+  const grps = { all: "すべて", ...Object.fromEntries(Object.entries(INDEX.sectors).filter(([k]) => focus.some(c => c.grp === k))) };
+  const fin = new Set(U.financial || []);
+  const nf = rows.filter(c => !fin.has(c.sector)), big = nf.filter(c => (c.ry ?? 0) >= 1e12);
+  const p3 = c => c.m0 > 0.03 && c.m3 != null ? c.g3 * c.m3 / c.m0 - 1 : null;
+  const top = (a, f, n = 5, d = -1) => a.filter(c => f(c) != null && isFinite(f(c))).sort((x, y) => d * (f(x) - f(y))).slice(0, n);
+  const secs = Object.entries(U.sectors).filter(([s]) => !fin.has(s)).map(([s, l]) => {
+    const rs = nf.filter(c => c.sector === s && (c.ry ?? 0) >= 1e10); return { s, l, n: rs.length, g: median(rs.map(c => c.g1 - 1)) };
+  }).filter(s => s.n >= 10).sort((a, b) => b.g - a.g);
+  const card = (tag, tc, h, sub, list, val, yen, href) => {
+    const mx = Math.max(...list.map(c => Math.abs(val(c)))) || 1;
+    return `<article class="fcx-card"><span class="fcx-tag ${tc}">${tag}</span><h3>${h}</h3><p class="fcx-sub">${sub}</p><ol>${list.map((c, i) => { const v = val(c);
+      return `<li><a href="#co=${c.id}&t=fc">${i + 1}. <i class="dot ${c.market}"></i>${esc(fcNm(c.name))}</a><b class="${yen ? "" : cls(v)}">${yen ? fcYenS(v) : signPct(v)}</b><span class="fcx-mini"><i class="${v < 0 ? "neg" : ""}" style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%"></i></span></li>`; }).join("")}</ol><a class="fcx-more" href="${href}">もっと見る →</a></article>`;
+  };
+  el.innerHTML = `<div class="fcx-grid"><section class="panel"><div class="panel-head"><div><h2>時間を動かして、3年後を見る</h2><p class="muted">建設・ハウスメーカーの重点${focus.length}社（${mkL}）。丸の大きさ＝売上、横＝営業利益率、縦＝今からの売上の伸び</p></div>
+      <p class="chips" id="fcx-grp">${Object.entries(grps).map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${k === "all"}">${esc(l)}</button>`).join("")}</p></div>
+      <div class="fcx-tl"><span class="fcx-yr" id="fcx-yr">今</span><button type="button" class="fcx-play" id="fcx-play">▶ 再生</button>
+        <div class="fcx-tr"><input type="range" id="fcx-t" min="0" max="3" step="1" value="0" aria-label="時点（今〜3年後）"><div class="fcx-ticks">${FC_WHEN.map(w => `<span>${w}</span>`).join("")}</div></div></div>
+      <svg id="fcx-map" viewBox="0 0 760 460" role="img" aria-label="重点企業の売上と利益率の予測マップ"></svg>
+      <p class="fcx-legend"><span><i class="dot jp"></i>日本</span><span><i class="dot us"></i>米国</span><span>丸を押すと会社の未来予測へ</span></p></section>
+    <aside class="panel"><h2 class="fcx-h">売上の大きさ順位</h2><p class="muted small" id="fcx-rs"></p><ol class="fcx-rank" id="fcx-rank"></ol></aside></div>
+    <div class="fcx-head"><h2>今日の未来ランキング</h2><a class="btn-soft" href="${fcHref}">一覧で見る →</a></div>
+    <section class="panel fcx-strip"><b>来期の業界の伸び（${mkL}、中央値）</b><div>${secs.map(s => `<a class="chip" href="#fc=s=${s.s}"><b>${esc(s.l)}</b>&nbsp;<span class="${cls(s.g)}">${signPct(s.g)}</span></a>`).join("")}</div></section>
+    <div class="fcx-cards">
+      ${card("伸びる", "", "3年で売上が一番伸びそうな大手", `${mkL}・売上1兆円以上、3年後までの年あたりの伸び`, top(big, c => cagr(c.g3, 3)), c => cagr(c.g3, 3), false, fcHref)}
+      ${card("利益", "", "3年後に利益が大きく増えそうな大手", `${mkL}・売上1兆円以上、営業利益の3年後までの伸び`, top(big, p3), p3, false, fcHref)}
+      ${card("注意", "warn", "来期に売上が減りそうな大手", `${mkL}・売上1兆円以上、来期の売上の伸びが小さい順`, top(big, c => c.g1 - 1, 5, 1), c => c.g1 - 1, false, fcHref)}
+      ${card("規模", "vol", "3年後の建設・ハウスメーカー売上ランキング", `重点${focus.length}社、3年後の売上（円換算）`, top(focus, c => c.ry * c.g3), c => c.ry * c.g3, true, "#ind=home")}
+    </div>
     <p class="note">過去の決算と今期の期中決算から決まった式で作った目安です（会社の業績予想ではありません）。</p>`;
   el.hidden = false;
+
+  // 未来マップ（SVG。丸は CSS の transition で動く）
+  const X0 = 60, X1 = 740, Y0 = 20, Y1 = 420, xm = [-0.05, 0.2], ym = [-0.25, 0.85];
+  const sx = v => X0 + (Math.max(xm[0], Math.min(xm[1], v ?? 0)) - xm[0]) / (xm[1] - xm[0]) * (X1 - X0);
+  const sy = v => Y1 - (Math.max(ym[0], Math.min(ym[1], v)) - ym[0]) / (ym[1] - ym[0]) * (Y1 - Y0);
+  const maxR = Math.max(...focus.map(c => c.ry * Math.max(1, c.g3)));
+  const rr = y => 4 + 38 * Math.sqrt(Math.max(0, y) / maxR);
+  let grid = "";
+  for (let i = -1; i <= 4; i++) { const v = i * 0.05; grid += `<line class="${i ? "ax" : "ax0"}" x1="${sx(v)}" x2="${sx(v)}" y1="${Y0}" y2="${Y1}"/><text class="axt" x="${sx(v)}" y="${Y1 + 16}" text-anchor="middle">${i * 5}%</text>`; }
+  for (let i = -1; i <= 4; i++) { const v = i * 0.2; grid += `<line class="${i ? "ax" : "ax0"}" x1="${X0}" x2="${X1}" y1="${sy(v)}" y2="${sy(v)}"/><text class="axt" x="${X0 - 6}" y="${sy(v) + 4}" text-anchor="end">${i > 0 ? "+" : ""}${i * 20}%</text>`; }
+  grid += `<text class="axt" x="${X1}" y="${Y1 + 34}" text-anchor="end">営業利益率 →</text><text class="axt" x="${X0}" y="${Y0 - 6}">↑ 今からの売上の伸び</text>`;
+  const svg = $("#fcx-map", el), sorted = [...focus].sort((a, b) => b.ry - a.ry);
+  svg.innerHTML = grid + sorted.map(c => `<a href="#co=${c.id}&t=fc"><circle data-id="${c.id}" fill="var(--${c.market}-soft)" stroke="var(--${c.market})" stroke-width="1.2"><title>${esc(c.name)}</title></circle></a>`).join("")
+    + sorted.map(c => `<text class="lb" data-id="${c.id}" text-anchor="middle">${esc(short(c.name))}</text>`).join("");
+  let t = 0, grp = "all", timer = null;
+  const draw = () => {
+    $("#fcx-yr", el).textContent = FC_WHEN[t];
+    const show = focus.filter(c => grp === "all" || c.grp === grp), on = new Set(show.map(c => c.id));
+    const named = new Set([...show].sort((a, b) => b.ry - a.ry).slice(0, grp === "all" ? 9 : 99).map(c => c.id));
+    for (const c of focus) {
+      const ci = $(`circle[data-id="${c.id}"]`, svg), lb = $(`text[data-id="${c.id}"]`, svg);
+      const g = fcG(c, t), x = sx(fcM(c, t)), y = sy(g - 1), r = rr(c.ry * g);
+      ci.setAttribute("cx", x); ci.setAttribute("cy", y); ci.setAttribute("r", r); ci.style.opacity = on.has(c.id) ? 1 : 0.08; ci.style.pointerEvents = on.has(c.id) ? "" : "none";
+      lb.setAttribute("x", x); lb.setAttribute("y", y - r - 3); lb.style.opacity = on.has(c.id) && named.has(c.id) ? 1 : 0;
+    }
+    const rk = [...show].sort((a, b) => b.ry * fcG(b, t) - a.ry * fcG(a, t)).slice(0, 10), mx = rk.length ? rk[0].ry * fcG(rk[0], t) : 1;
+    $("#fcx-rs", el).textContent = `${FC_WHEN[t]}の売上（円換算）、上位${rk.length}社`;
+    $("#fcx-rank", el).innerHTML = rk.map((c, i) => { const y = c.ry * fcG(c, t), d = fcG(c, t) - 1;
+      return `<li><span class="n">${i + 1}</span><a href="#co=${c.id}&t=fc"><i class="dot ${c.market}"></i>${esc(short(c.name))}</a><span><b>${fcYenS(y)}</b>${t ? ` <small class="${cls(d)}">${signPct(d)}</small>` : ""}</span><i class="bar ${c.market}" style="width:${(y / mx * 100).toFixed(1)}%"></i></li>`; }).join("");
+  };
+  const setT = v => { t = v; $("#fcx-t", el).value = v; draw(); };
+  $("#fcx-t", el).oninput = e => { clearInterval(timer); setT(+e.target.value); };
+  $("#fcx-grp", el).onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; grp = b.dataset.g; $("#fcx-grp", el).querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); };
+  $("#fcx-play", el).onclick = () => { clearInterval(timer); setT(0); timer = setInterval(() => { if (t >= 3 || !el.isConnected) return clearInterval(timer); setT(t + 1); }, 1100); };
+  draw();
 }
