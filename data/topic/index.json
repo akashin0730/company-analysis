@@ -180,6 +180,45 @@
     "JP_3288",
     "JP_1419"
    ]
+  },
+  {
+   "id": "us-gc-datacenter",
+   "kind": "theme",
+   "title": "米国の設備・電気工事会社のデータセンター・電力需要",
+   "match": {
+    "groups": [
+     "mep",
+     "civil"
+    ],
+    "markets": [
+     "us"
+    ],
+    "words": [
+     "データセンター",
+     "電力需要",
+     "送電",
+     "変電",
+     "ai需要",
+     "re:ai(向け|の)?(需要|投資|ブーム)",
+     "受注残",
+     "ハイパースケーラ",
+     "data ?center",
+     "hyperscal",
+     "backlog",
+     "re:電力.{0,4}(不足|需要|インフラ)"
+    ],
+    "sectors": [
+     "2050"
+    ]
+   },
+   "companies": [
+    "US_FIX",
+    "US_EME",
+    "US_PWR",
+    "US_MTZ",
+    "US_PRIM",
+    "US_DY"
+   ]
   }
  ]
 }
