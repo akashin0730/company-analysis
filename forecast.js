@@ -167,7 +167,7 @@ async function drawForecast(body, v, id, ins) {
 }
 
 // ---------------------------------------------------------------- #fc 伸びそうな会社・業界
-const fcPage = { market: "all", sector: "all", size: 1e11, sort: "g1", dir: -1, shown: 30 };
+const fcPage = { sector: "all", size: 1e11, sort: "g1", dir: -1, shown: 30 };
 const FC_SORT = { g1: "来期の売上の伸び", g3: "3年後までの売上の伸び（年）", p3: "3年後の利益の伸び" };
 const fcVal = (c, k) => k === "g1" ? c.g1 - 1 : k === "g3" ? cagr(c.g3, 3) : c.m0 > 0.005 && c.m3 != null ? (c.g3 * c.m3) / c.m0 - 1 : null;
 async function fcRows(U) {
@@ -180,7 +180,7 @@ async function renderForecast(q) {
   $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
   const p = new URLSearchParams(q || "");
   if (p.get("s")) fcPage.sector = p.get("s");
-  if (p.get("m")) fcPage.market = p.get("m");
+  if (p.get("m") && p.get("m") !== MK) { setMK(p.get("m")); return; } // 古いリンク（#fc=m=jp）は共通の切り替えへ
   if (p.get("k") && FC_SORT[p.get("k")]) fcPage.sort = p.get("k");
   if (p.get("d")) fcPage.dir = +p.get("d") || -1;
   const [U, M] = await Promise.all([loadUni(), loadFcModel()]);
@@ -192,9 +192,8 @@ async function renderForecast(q) {
     <nav class="crumb"><a href="#">← 入口</a><span>/ 未来予測</span></nav>
     <section class="panel">
       <div class="panel-head"><div><h2>これから伸びそうなのは？</h2>
-        <p class="muted">日米 ${all.length.toLocaleString("ja-JP")}社の1〜3年後の売上と利益を、過去の決算から作った式で予測しました。今期の期中決算が出ている会社（${all.filter(c => c.ytd).length.toLocaleString("ja-JP")}社）は、それを最も重く見ています。</p></div></div>
+        <p class="muted">${mkLabel()} ${all.filter(c => mkOn(c.market)).length.toLocaleString("ja-JP")}社の1〜3年後の売上と利益を、過去の決算から作った式で予測しました。今期の期中決算が出ている会社（${all.filter(c => c.ytd && mkOn(c.market)).length.toLocaleString("ja-JP")}社）は、それを最も重く見ています。</p></div></div>
       <div class="fc-ctl">
-        <div class="seg" id="fc-mk" role="group" aria-label="国">${[["all", "日米"], ["jp", "日本"], ["us", "米国"]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === fcPage.market}">${l}</button>`).join("")}</div>
         <label class="sr" for="fc-sec">業種</label>
         <select id="fc-sec"><option value="all">全業種</option>${Object.entries(U.sectors).map(([k, l]) => `<option value="${k}"${fcPage.sector === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>
         <label class="sr" for="fc-size">規模</label>
@@ -209,10 +208,10 @@ async function renderForecast(q) {
       <p class="note">決まった式による目安で、会社の業績予想ではありません。${BT.rev1 ? `2024年以降の実績での答え合わせ: 1年後の売上の外れ（中央値）${pct(BT.rev1.mae)}（「去年と同じ伸び」なら ${pct(BT.rev1.naive)}）${BT.rev1y ? `、期中決算がある会社は ${pct(BT.rev1y.mae)}` : ""}。` : ""}金額は円にそろえています（為替 ${esc(FX_AS_OF)}）。売上の小さい会社は数字が跳ねやすいので、規模で絞っています。</p>
     </section>`;
   const drawList = () => {
-    const rows = all.filter(c => (fcPage.market === "all" || c.market === fcPage.market) && (fcPage.sector === "all" || c.sector === fcPage.sector) && (c.ry ?? 0) >= fcPage.size);
+    const rows = all.filter(c => mkOn(c.market) && (fcPage.sector === "all" || c.sector === fcPage.sector) && (c.ry ?? 0) >= fcPage.size);
     // 業界ごとの中央値
     const secs = Object.entries(U.sectors).map(([k, l]) => {
-      const rs = all.filter(c => c.sector === k && (fcPage.market === "all" || c.market === fcPage.market) && (c.ry ?? 0) >= Math.min(fcPage.size, 1e10));
+      const rs = all.filter(c => c.sector === k && mkOn(c.market) && (c.ry ?? 0) >= Math.min(fcPage.size, 1e10));
       return { k, l, n: rs.length, g1: median(rs.map(c => c.g1 - 1)), g3: median(rs.map(c => cagr(c.g3, 3))) };
     }).filter(s => s.n >= 5).sort((a, b) => b.g1 - a.g1);
     const gmax = Math.max(0.01, ...secs.map(s => Math.abs(s.g1)), ...secs.map(s => Math.abs(s.g3 ?? 0)));
@@ -233,7 +232,6 @@ async function renderForecast(q) {
       ${list.length > fcPage.shown ? `<p><button type="button" class="chip" id="fc-more">もっと見る</button></p>` : ""}` : '<p class="muted">条件に合う会社がありません。</p>';
     $("#fc-more")?.addEventListener("click", () => { fcPage.shown += 50; drawList(); });
   };
-  $$("#fc-mk button").forEach(b => b.onclick = () => { fcPage.market = b.dataset.v; $$("#fc-mk button").forEach(x => x.setAttribute("aria-pressed", x === b)); drawList(); });
   $("#fc-sec").onchange = e => { fcPage.sector = e.target.value; fcPage.shown = 30; drawList(); };
   $("#fc-size").onchange = e => { fcPage.size = +e.target.value; drawList(); };
   $$("[data-k]").forEach(b => b.onclick = () => { fcPage.sort = b.dataset.k; $$("[data-k]").forEach(x => x.setAttribute("aria-pressed", x === b)); drawList(); });
@@ -316,16 +314,15 @@ const FC_WHEN = ["今", "1年後", "2年後", "3年後"];
 const fcG = (c, h) => h === 0 ? 1 : c["g" + h];
 const fcM = (c, h) => h === 0 ? c.m0 : h === 1 ? c.m1 : h === 2 ? (c.m1 != null && c.m3 != null ? (c.m1 + c.m3) / 2 : c.m1) : c.m3;
 
-// 国の切り替え（日本／アメリカ／全体）。初期は日本、選んだものは次に開いたときも残す
-const FC_MK = [["jp", "日本"], ["us", "アメリカ"], ["all", "全体"]];
-const fcHomeMk = () => { try { const v = localStorage.getItem("fcHomeMk"); return FC_MK.some(([k]) => k === v) ? v : "jp"; } catch { return "jp"; } };
-async function homeForecast(el, mk = fcHomeMk()) {
+// 国は画面上の共通の切り替え（MK、app.js）に従う
+async function homeForecast(el) {
+  const mk = MK;
   const U = await loadUni(); if (!U || !el.isConnected) return;
   const allRows = await fcRows(U); if (!allRows.length || !el.isConnected) return;
   const rows = mk === "all" ? allRows : allRows.filter(c => c.market === mk);
   const byId = Object.fromEntries(rows.map(c => [c.id, c]));
   const focus = INDEX.companies.map(w => byId[w.id] && { ...byId[w.id], name: w.name, grp: w.sector }).filter(Boolean);
-  const mkL = FC_MK.find(([k]) => k === mk)[1], fcHref = mk === "all" ? "#fc" : `#fc=m=${mk}`;
+  const mkL = mkLabel(), fcHref = "#fc";
   const grps = { all: "すべて", ...Object.fromEntries(Object.entries(INDEX.sectors).filter(([k]) => focus.some(c => c.grp === k))) };
   const fin = new Set(U.financial || []);
   const nf = rows.filter(c => !fin.has(c.sector)), big = nf.filter(c => (c.ry ?? 0) >= 1e12);
@@ -339,8 +336,7 @@ async function homeForecast(el, mk = fcHomeMk()) {
     return `<article class="fcx-card"><span class="fcx-tag ${tc}">${tag}</span><h3>${h}</h3><p class="fcx-sub">${sub}</p><ol>${list.map((c, i) => { const v = val(c);
       return `<li><a href="#co=${c.id}&t=fc">${i + 1}. <i class="dot ${c.market}"></i>${esc(fcNm(c.name))}</a><b class="${yen ? "" : cls(v)}">${yen ? fcYenS(v) : signPct(v)}</b><span class="fcx-mini"><i class="${v < 0 ? "neg" : ""}" style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%"></i></span></li>`; }).join("")}</ol><a class="fcx-more" href="${href}">もっと見る →</a></article>`;
   };
-  el.innerHTML = `<div class="fcx-mk"><div class="seg" id="fcx-mk" role="group" aria-label="国">${FC_MK.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${k === mk}">${l}</button>`).join("")}</div></div>
-    <div class="fcx-grid"><section class="panel"><div class="panel-head"><div><h2>時間を動かして、3年後を見る</h2><p class="muted">建設・ハウスメーカーの重点${focus.length}社（${mkL}）。丸の大きさ＝売上、横＝営業利益率、縦＝今からの売上の伸び</p></div>
+  el.innerHTML = `<div class="fcx-grid"><section class="panel"><div class="panel-head"><div><h2>時間を動かして、3年後を見る</h2><p class="muted">建設・ハウスメーカーの重点${focus.length}社（${mkL}）。丸の大きさ＝売上、横＝営業利益率、縦＝今からの売上の伸び</p></div>
       <p class="chips" id="fcx-grp">${Object.entries(grps).map(([k, l]) => `<button type="button" class="chip" data-g="${k}" aria-pressed="${k === "all"}">${esc(l)}</button>`).join("")}</p></div>
       <div class="fcx-tl"><span class="fcx-yr" id="fcx-yr">今</span><button type="button" class="fcx-play" id="fcx-play">▶ 再生</button>
         <div class="fcx-tr"><input type="range" id="fcx-t" min="0" max="3" step="1" value="0" aria-label="時点（今〜3年後）"><div class="fcx-ticks">${FC_WHEN.map(w => `<span>${w}</span>`).join("")}</div></div></div>
@@ -348,7 +344,7 @@ async function homeForecast(el, mk = fcHomeMk()) {
       <p class="fcx-legend"><span><i class="dot jp"></i>日本</span><span><i class="dot us"></i>米国</span><span>丸を押すと会社の未来予測へ</span></p></section>
     <aside class="panel"><h2 class="fcx-h">売上の大きさ順位</h2><p class="muted small" id="fcx-rs"></p><ol class="fcx-rank" id="fcx-rank"></ol></aside></div>
     <div class="fcx-head"><h2>今日の未来ランキング</h2><a class="btn-soft" href="${fcHref}">一覧で見る →</a></div>
-    <section class="panel fcx-strip"><b>来期の業界の伸び（${mkL}、中央値）</b><div>${secs.map(s => `<a class="chip" href="#fc=s=${s.s}${mk === "all" ? "" : "&m=" + mk}"><b>${esc(s.l)}</b>&nbsp;<span class="${cls(s.g)}">${signPct(s.g)}</span></a>`).join("")}</div></section>
+    <section class="panel fcx-strip"><b>来期の業界の伸び（${mkL}、中央値）</b><div>${secs.map(s => `<a class="chip" href="#fc=s=${s.s}"><b>${esc(s.l)}</b>&nbsp;<span class="${cls(s.g)}">${signPct(s.g)}</span></a>`).join("")}</div></section>
     <div class="fcx-cards">
       ${card("伸びる", "", "3年で売上が一番伸びそうな大手", `${mkL}・売上1兆円以上、3年後までの年あたりの伸び`, top(big, c => cagr(c.g3, 3)), c => cagr(c.g3, 3), false, fcHref)}
       ${card("利益", "", "3年後に利益が大きく増えそうな大手", `${mkL}・売上1兆円以上、営業利益の3年後までの伸び`, top(big, p3), p3, false, fcHref)}
@@ -390,8 +386,6 @@ async function homeForecast(el, mk = fcHomeMk()) {
   const setT = v => { t = v; $("#fcx-t", el).value = v; draw(); };
   $("#fcx-t", el).oninput = e => { clearInterval(timer); setT(+e.target.value); };
   $("#fcx-grp", el).onclick = e => { const b = e.target.closest("[data-g]"); if (!b) return; grp = b.dataset.g; $("#fcx-grp", el).querySelectorAll("[data-g]").forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); };
-  $("#fcx-mk", el).onclick = e => { const b = e.target.closest("[data-v]"); if (!b || b.dataset.v === mk) return; clearInterval(timer);
-    try { localStorage.setItem("fcHomeMk", b.dataset.v); } catch {} homeForecast(el, b.dataset.v).catch(err => console.error(err)); };
   $("#fcx-play", el).onclick = () => { clearInterval(timer); setT(0); timer = setInterval(() => { if (t >= 3 || !el.isConnected) return clearInterval(timer); setT(t + 1); }, 1100); };
   draw();
 }
