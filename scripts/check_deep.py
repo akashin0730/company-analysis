@@ -60,7 +60,10 @@ def main():
                 if not t.get(k): err.append(f"targets の {k} が無い: {t}")
             a = oku(t.get("actual"))
             key = "revenue" if "売上" in t.get("label", "") else "operating_income" if "営業利益" in t.get("label", "") else "net_income" if "純利益" in t.get("label", "") else None
-            if a is not None and key and v and v.get("currency", "JPY") == "JPY" and not re.search("海外|国際|米国|セグメント|事業", t["label"]):
+            aw = t.get("actual_when") or ""
+            m = re.search(r"(\d{4})年(\d{1,2})月期", aw)
+            other_period = "合計" in aw or "累計" in t.get("label", "") or bool(m and last.get("end") and not str(last["end"]).startswith(f"{m.group(1)}-{int(m.group(2)):02d}"))
+            if a is not None and key and v and not other_period and v.get("currency", "JPY") == "JPY" and not re.search("海外|国際|米国|セグメント|事業", t["label"]):
                 if abs(a - acts[key]) > 1.0:
                     err.append(f"実績 {t['label']} {t['actual']} が決算データの最新期 {acts[key]:,.0f}億円 と合わない（別の期なら actual_when を確認）")
         if err:
