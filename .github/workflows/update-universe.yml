@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       step:
-        description: "all / list / jp / us / jpold / ustext / prices / views / segments / segprobe / relations / relprobe"
+        description: "all / list / jp / us / jpold / ustext / prices / views / segments / segprobe / relations / relprobe / plans / plandump"
         required: false
         default: "all"
       minutes:
@@ -39,7 +39,7 @@ jobs:
         run: |
           pip install --quiet "xlrd==2.0.1"
           STEP="${{ github.event.inputs.step || 'all' }}"
-          if [ "$STEP" != "segments" ] && [ "$STEP" != "segprobe" ] && [ "$STEP" != "relations" ] && [ "$STEP" != "relprobe" ]; then python scripts/universe.py "$STEP"; fi
+          if [ "$STEP" != "segments" ] && [ "$STEP" != "segprobe" ] && [ "$STEP" != "plans" ] && [ "$STEP" != "plandump" ] && [ "$STEP" != "relations" ] && [ "$STEP" != "relprobe" ]; then python scripts/universe.py "$STEP"; fi
       - name: Segments
         # 事業セグメント（全業種、建設業が先）を年次報告書の XBRL から。読んだ書類は読み直さない。
         # step=segments で手動実行したときは minutes の時間まで、毎週の実行では60分ずつ進める
@@ -65,6 +65,17 @@ jobs:
           if [ "$STEP" = "relprobe" ]; then python scripts/relations.py --probe JP_1812 JP_1925 JP_1950 JP_1414 JP_7203 US_DHI US_LEN; exit 0; fi
           if [ "$STEP" = "relations" ]; then python scripts/relations.py --minutes "${MINUTES:-240}"; fi
           if [ "$STEP" = "all" ]; then python scripts/relations.py --minutes 60; fi
+      - name: Plans
+        # 中計の目標と実績（有報の「経営方針・対処すべき課題」から機械で抜き出す。data/deep/ の無い会社の簡易版）
+        if: always()
+        env:
+          EDINET_API_KEY: ${{ secrets.EDINET_API_KEY }}
+          MINUTES: ${{ github.event.inputs.minutes }}
+        run: |
+          STEP="${{ github.event.inputs.step || 'all' }}"
+          if [ "$STEP" = "plandump" ]; then python scripts/plans.py --dump "${MINUTES:-300}"; exit 0; fi
+          if [ "$STEP" = "plans" ]; then python scripts/plans.py --minutes "${MINUTES:-240}"; fi
+          if [ "$STEP" = "all" ]; then python scripts/plans.py --minutes 60; fi
       - name: Ontology
         if: always()
         # 集めたデータから「つながり」（会社・業種・事業・テーマ・似ている会社）を組み立て直す。通信なし
