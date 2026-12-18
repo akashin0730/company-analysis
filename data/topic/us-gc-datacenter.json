@@ -1,0 +1,344 @@
+{
+ "id": "us-gc-datacenter",
+ "kind": "theme",
+ "title": "米国の設備・電気工事会社のデータセンター・電力需要",
+ "made": "2026-12-17",
+ "by": "hand",
+ "about": "テーマ横断カード。米国10-Kの原文から Claude が手で読み取った数字と課題。数字はすべて原文（本文・XBRL）にあるもので、無いものは書かない。angles.js の ansTopic が読む。",
+ "focus": "データセンターと電力需要の取り込み",
+ "money_title": "数字で見ると（受注残・売上）",
+ "issue_title": "何が起きているか",
+ "doc_word": "年次報告書（10-K）",
+ "lead": "米国の設備・電気インフラ工事の大手6社は、そろって10-Kで「AI・クラウド向けのデータセンター建設と、それに伴う電力需要の伸び」を追い風に挙げ、売上は6社とも前年比16〜30%増えました。いちばん分かりやすいのは空調・配管のコンフォート・システムズで、売上の45%がテクノロジー分野（主にデータセンター）、受注残（契約済みでまだ売上になっていない仕事）は1年で59.9億ドル→119.4億ドルと約2倍。粗利率も21.0%→24.1%に上がりました。クアンタやマステックは建物の中より、送電線・変電所・発電所という『電気を届ける側』で取り込んでいます。一方でエムコア・マステック・プリモリスは、投資が減れば需要も落ちる、電力不足で建設が止まりうる、とリスクも書いています。",
+ "caveat": "データセンター向けだけの売上・受注残を出している会社はありません（コンフォート・システムズの『テクノロジー』45%が最も近い数字）。受注残の数字が手元の原文にあるのはコンフォート・システムズとダイコムだけで、クアンタ・エムコア・マステック・プリモリスは開示なし（手元の原文は本文の前半3万字まで）。受注残の定義は会社ごとに違い、比べられません。売上の前年比・利益率は XBRL。ダイコムだけ2026年1月期、ほかは2025年12月期。",
+ "issue_tags": {
+  "demand": "データセンター建設の需要",
+  "power": "電力需要の伸び（送電・発電）",
+  "backlog": "受注残が積み上がる",
+  "margin": "利益率が上がる",
+  "labor": "電工など人手が足りない",
+  "cycle": "投資が減ったときの反動",
+  "concentration": "大口顧客への集中",
+  "mna": "買収で能力を足す",
+  "risk": "受注残が取り消される恐れ"
+ },
+ "companies": [
+  {
+   "id": "US_FIX",
+   "name": "コンフォート・システムズUSA",
+   "biz": "空調・配管・電気の設備工事",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "受注残",
+     "value": "119.4億ドル",
+     "note": "前年 59.9億ドルから99.3%増"
+    },
+    {
+     "label": "売上",
+     "value": "91.0億ドル",
+     "note": "前年比 +29.5%"
+    },
+    {
+     "label": "売上に占めるテクノロジー（データセンター等）",
+     "value": "45.0%",
+     "note": "2025年、業種別の売上内訳"
+    },
+    {
+     "label": "粗利率",
+     "value": "24.1%",
+     "note": "前年 21.0%"
+    }
+   ],
+   "summary": "データセンター向けを中心にテクノロジー分野が売上の45%に。受注残は1年で約2倍の119億ドルになり、粗利率も21.0%→24.1%に上がった。",
+   "issues": [
+    {
+     "tag": "demand",
+     "text": "既存店ベースの増収はデータセンターを中心とするテクノロジー分野の需要が大きい。",
+     "quote": "The increase in demand has been especially strong in the technology sector, particularly for data centers.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "backlog",
+     "text": "受注残は前年末の59.9億ドルから99.3%増の119.4億ドル。",
+     "quote": "Backlog as of December 31, 2025 was $11.94 billion, a 27.4% increase from September 30, 2025 backlog of $9.38 billion and a 99.3% increase from December 31, 2024 backlog of $5.99 billion.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "margin",
+     "text": "増収と施工の改善で、粗利率が21.0%から24.1%へ上がった。",
+     "quote": "As a percentage of revenue, gross profit increased from 21.0% in 2024 to 24.1% in 2025",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "risk",
+     "text": "受注残は取り消し・変更があり、売上や利益になる保証はないと注意書き。",
+     "quote": "Projects may remain in our backlog for an extended period of time, or project cancellations or scope adjustments may occur with respect to contracts reflected in our backlog.",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "テキサスの工場で設備をユニット化して組み立てる（モジュール工法）",
+    "電気工事会社の買収（Feyen Zylstra、Meisner など）"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1035983/000110465926017530/fix-20251231x10k.htm"
+   }
+  },
+  {
+   "id": "US_EME",
+   "name": "エムコア",
+   "biz": "電気・機械の設備工事、ビル管理",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "売上",
+     "value": "169.9億ドル",
+     "note": "前年比 +16.6%（XBRL）"
+    },
+    {
+     "label": "営業利益率",
+     "value": "10.1%",
+     "note": "XBRL"
+    }
+   ],
+   "summary": "AI・クラウド向けデータセンター投資の拡大で需要が増えたと明記。一方で、投資が減れば需要も落ちる、電力の不足や値上がりでデータセンター建設が止まりうる、とリスクも書く。",
+   "issues": [
+    {
+     "tag": "demand",
+     "text": "AI・クラウド向けのデータセンター投資の急拡大で、ここ数年の需要が増えた。",
+     "quote": "capital spending on data center infrastructure to support cloud storage and artificial intelligence (“AI”) is rapidly expanding, which has increased demand for our services in recent years.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "cycle",
+     "text": "その投資が減ると、ほかの分野へ人を移す間に需要が落ちる。",
+     "quote": "If such spending were to decrease, demand for our services could decline as we transition our resources to other sectors.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "power",
+     "text": "電力が足りない・高いと、顧客のデータセンター建設そのものが遅れうる。",
+     "quote": "the availability or price of electricity may adversely impact the buildout of certain of our customers’ projects, including data centers",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "大型案件の中心に『ネットワーク・通信（データセンター等）』の分野",
+    "約100の事業子会社で全米をカバー"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/105634/000010563426000025/eme-20251231.htm"
+   }
+  },
+  {
+   "id": "US_PWR",
+   "name": "クアンタ・サービシズ",
+   "biz": "送電網・発電・大型施設の電気インフラ工事",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "売上",
+     "value": "284.8億ドル",
+     "note": "前年比 +20.3%（XBRL）"
+    },
+    {
+     "label": "営業利益率",
+     "value": "5.7%",
+     "note": "XBRL"
+    },
+    {
+     "label": "従業員",
+     "value": "約69,500人",
+     "note": "うち時給制 約55,700人"
+    }
+   ],
+   "summary": "データセンター・製造業回帰・電化で電力需要が伸び、送電線・変電所・発電への投資が増えると見る。データセンター内の電気工事も一括で請け負う。課題は電工（ラインマン）などの人手。",
+   "issues": [
+    {
+     "tag": "power",
+     "text": "データセンターや製造業回帰による電力需要の伸びで、電力会社が送電・変電・配電への投資を増やす。",
+     "quote": "we expect continued demand for new or expanded transmission, substation and distribution infrastructure to reliably transport power to meet demand driven by electrification, data centers and manufacturing reshoring",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "demand",
+     "text": "ハイテク企業のデータセンター建設（クラウド、AIの学習・推論）も直接の需要。",
+     "quote": "the investment of capital into the build out of data centers by technology customers in order to, among other things, expand cloud-based services and develop artificial intelligence (AI) training and inference, increases demand for our solutions offerings.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "labor",
+     "text": "電力会社の作業員の高齢化で、経験ある電工や現場監督が足りない。",
+     "quote": "due primarily to an aging utility workforce and longer-term labor availability issues, including with respect to experienced program managers and qualified journeyman linemen available for our Electric segment",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "データセンター内の低圧電気工事など一括請負（ターンキー）",
+    "買収で機械・配管の工事能力を拡大（Cupertino Electric など）",
+    "自前の訓練施設と組合の見習い制度で電工を育てる"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1050915/000105091526000006/pwr-20251231.htm"
+   }
+  },
+  {
+   "id": "US_MTZ",
+   "name": "マステック",
+   "biz": "通信・送電・エネルギーのインフラ工事",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "売上",
+     "value": "143.0億ドル",
+     "note": "前年比 +16.2%（XBRL）"
+    },
+    {
+     "label": "税引前利益率",
+     "value": "3.6%",
+     "note": "XBRL"
+    }
+   ],
+   "summary": "データセンターは光ファイバー網・送電・発電の全部を必要とする、という見方で、通信と電力の両部門で取り込む。外部予測として米国の電力ピーク需要は2035年までに約26%増、データセンター需要は5倍と引用。",
+   "issues": [
+    {
+     "tag": "demand",
+     "text": "データセンターの増加は光ファイバー網、発電、送配電の増強を一度に生む。",
+     "quote": "Growth in data centers, for example, requires extensive fiber network expansion and wireless densification; necessitates new renewable and conventional energy generation resources; drives the need for substantial transmission and distribution system upgrades",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "power",
+     "text": "外部予測（デロイト）として、2035年までにピーク電力需要が約26%、データセンター需要は2024年比で最大5倍に。",
+     "quote": "peak demand is projected to grow by approximately 26% by 2035 and data center demand alone could increase fivefold from 2024 to 2035.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "cycle",
+     "text": "AIの進歩そのものが、顧客の業界を揺さぶり需要を減らす可能性もリスクに挙げる。",
+     "quote": "potential disruptions related to artificial intelligence in the industries we serve, could have an adverse effect on our customers and reduce demand for our services",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "通信部門でデータセンターの建設・相互接続",
+    "電力部門で送配電・変電所・系統の近代化"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/15615/000001561526000020/mtz-20251231.htm"
+   }
+  },
+  {
+   "id": "US_PRIM",
+   "name": "プリモリス",
+   "biz": "電力・ガス・再エネのインフラ工事",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "売上",
+     "value": "75.7億ドル",
+     "note": "前年比 +19.0%（XBRL）"
+    },
+    {
+     "label": "上位10社の顧客への売上比率",
+     "value": "53.1%",
+     "note": "前年 41.3%"
+    }
+   ],
+   "summary": "データセンター向けの自家発電（ビハインド・ザ・メーター）を含むガス火力発電所の建設に強い需要を見る。上位10顧客への依存が41.3%→53.1%に高まった。",
+   "issues": [
+    {
+     "tag": "power",
+     "text": "ガス火力発電所の建設、データセンター向けの自家発電に強い需要。",
+     "quote": "We expect strong demand for baseload and peak shaving power plants, as well as behind the meter generation for data centers.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "concentration",
+     "text": "上位10社の顧客で売上の53.1%を占め、前年の41.3%から上がった。",
+     "quote": "For the years ended December 31, 2025, 2024 and 2023, 53.1%, 41.3% and 41.1%, respectively, of total revenue was generated from our top ten customers in each year.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "cycle",
+     "text": "AIによる業界の変化が顧客の設備投資意欲を下げうる。",
+     "quote": "Many factors, including the financial condition of and potential disruptions related to artificial intelligence (“AI”) in the industries we serve, could adversely affect our customers and their willingness to fund capital expenditures in the future.",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "電力会社の送配電の増強・保守",
+    "太陽光・蓄電池の建設"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1361538/000110465926018677/prim-20251231x10k.htm"
+   }
+  },
+  {
+   "id": "US_DY",
+   "name": "ダイコム",
+   "biz": "通信（光ファイバー）工事、データセンターの電気設備",
+   "period": "2026年1月期",
+   "facts": [
+    {
+     "label": "受注残",
+     "value": "95.4億ドル",
+     "note": "前年 77.6億ドルから約23%増（うち新部門ビルシステム 12.1億ドル）"
+    },
+    {
+     "label": "売上",
+     "value": "55.5億ドル",
+     "note": "前年比 +18.0%（XBRL）"
+    }
+   ],
+   "summary": "通信工事が本業だが、買収したPower Solutionsでデータセンターの電気設備にも参入。光ファイバーと電気の両方でデータセンター開発を支えるとしている。",
+   "issues": [
+    {
+     "tag": "demand",
+     "text": "クラウドとAI向けのデータセンターのために、光ファイバーと電気のインフラが新たに要る。",
+     "quote": "new and expanding fiber and electrical infrastructure for data centers to meet the current and future needs of cloud compute and artificial intelligence (“AI”)",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "backlog",
+     "text": "受注残は95.4億ドル（前年77.6億ドル）。新設のビルシステム部門が12.1億ドル。",
+     "quote": "Total$9,542.0 $6,358.0 $7,759.9 $4,642.5",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "mna",
+     "text": "Power Solutionsはデータセンター専門の大手ゼネコンとつながりがある。",
+     "quote": "we maintain strategic relationships with several leading general contractors specializing in data center construction.",
+     "sec": "事業の内容"
+    }
+   ],
+   "actions": [
+    "Power Solutions を買収しビルシステム部門を新設",
+    "通信の光ファイバーと電気をまとめてデータセンターに提供"
+   ],
+   "src": {
+    "desc": "10-K（2026年1月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/67215/000006721526000008/dy-20260131.htm"
+   }
+  }
+ ],
+ "others": [
+  {
+   "id": "US_TPC",
+   "name": "チューター・ペリーニ",
+   "text": "建築・土木の総合建設。手元の10-K本文にデータセンターの記載が見当たらないため、このカードには入れていない。"
+  }
+ ],
+ "next": [
+  "米国の建設会社の人手不足は？",
+  "コンフォート・システムズの方針は？",
+  "アメリカのゼネコンで伸びているのは？",
+  "日本のゼネコンの海外事業は？"
+ ]
+}
