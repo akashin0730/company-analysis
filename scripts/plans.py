@@ -14,23 +14,34 @@ import gzip
 import json
 import os
 import random
+import re
 import sys
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fetch as F  # noqa: E402
+import plan_extract as X  # noqa: E402
 
 U = F.DATA / "u"
+PLAN = U / "plan"
 log = F.log
+PLAN_V = 1  # 抜き出し方（plan_extract.py）を変えたら上げる → 全社の有報を読み直す
 POLICY = F.JP_TEXT["policy"]
 
 
 def policy_text(doc: str) -> str:
     for r in F.edinet_csv_rows(doc):
         if r["要素ID"] == POLICY and (r.get("値") or "").strip():
-            return F.html_to_text(r["値"])
+            return html_with_cells(r["値"])
     return ""
+
+
+def html_with_cells(h: str) -> str:
+    """本文 HTML → 文字。表は、セルの区切りを「｜」、行の終わりを「¶」で残す（列を見分けるため）。"""
+    h = re.sub(r"(?i)</t[dh]\s*>", " ｜ \\g<0>", h)
+    h = re.sub(r"(?i)</tr\s*>", " ¶ \\g<0>", h)
+    return F.html_to_text(h)
 
 
 def dump(n: int):
@@ -62,6 +73,62 @@ def main(argv=None):
     if a.dump:
         dump(a.dump)
         return
+    run(a.minutes)
+
+
+def run(minutes: float):
+    """日本の全上場企業の最新の有報から抜き出す。建設業を先に、まだ読んでいない会社から。"""
+    deadline = time.time() + minutes * 60
+    comp = F.read_json(U / "companies.json", None)
+    st = F.read_json(U / "state.json", {})
+    docs = st.get("jp_docs") or {}
+    PLAN.mkdir(parents=True, exist_ok=True)
+    todo = []
+    for c in comp["companies"]:
+        d = (docs.get(c.get("code")) or {}).get("120") if c["market"] == "jp" else None
+        if not d:
+            continue
+        old = F.read_json(PLAN / f"{c['id']}.json", {}) or {}
+        if old.get("doc") == d["doc"] and old.get("v") == PLAN_V:
+            continue
+        todo.append((c["sector"] != "2050", bool(old), c, d))
+    todo.sort(key=lambda x: x[:2])
+    log(f"[中計] 未処理 {len(todo)} 社")
+    n = 0
+    for _, _, c, d in todo:
+        if time.time() > deadline:
+            log(f"[中計] 時間切れ。残り {len(todo) - n} 社は次回")
+            break
+        try:
+            raw = policy_text(d["doc"])
+        except Exception as e:  # noqa: BLE001
+            log(f"[中計] {c['id']} {d['doc']} 失敗: {e}")
+            continue
+        r = X.extract(raw) if raw else {"has_plan": False, "targets": []}
+        F.write_json(PLAN / f"{c['id']}.json", {"v": PLAN_V, "doc": d["doc"], "filed": d["submitted"][:10], "desc": d.get("desc"),
+                                                 "url": f"https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?{d['doc']}", **r}, compact=True)
+        n += 1
+        if n % 200 == 0:
+            log(f"[中計] {n} 社")
+        time.sleep(0.3)
+    log(f"[中計] 今回 {n} 社")
+    write_index()
+
+
+def write_index():
+    """一覧（質問欄の「中計の目標に届きそうな会社は？」などに使う）と、カバー率の記録。"""
+    rows, n_plan, n_tg = {}, 0, 0
+    for p in sorted(PLAN.glob("*_*.json")):
+        d = F.read_json(p, {}) or {}
+        tg = d.get("targets") or []
+        n_plan += bool(d.get("has_plan"))
+        n_tg += bool(tg)
+        if d.get("has_plan") or tg:
+            rows[p.stem] = {"name": d.get("name"), "final": d.get("final"),
+                            "t": [[x["key"], x["value"], x["unit"], x.get("qual", ""), x.get("when")] for x in tg]}
+    total = len(list(PLAN.glob("*_*.json")))
+    F.write_json(PLAN / "index.json", {"read": total, "with_plan": n_plan, "with_targets": n_tg, "v": PLAN_V, "companies": rows}, compact=True)
+    log(f"[中計] 読んだ {total} 社 / 中計に触れている {n_plan} 社 / 数値目標を抜き出せた {n_tg} 社")
 
 
 if __name__ == "__main__":
