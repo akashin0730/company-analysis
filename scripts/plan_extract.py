@@ -33,6 +33,9 @@ LABEL = {"revenue": "売上高", "operating_income": "営業利益", "ordinary_i
          "op_margin": "営業利益率", "ord_margin": "経常利益率", "roe": "ROE", "roic": "ROIC", "roa": "ROA",
          "payout": "配当性向", "total_payout": "総還元性向", "equity_ratio": "自己資本比率", "de_ratio": "D/Eレシオ",
          "eps": "1株利益（EPS）", "orders": "受注高", "business_profit": "事業利益", "pretax_income": "税引前利益"}
+# 画面に並べる順（規模 → 利益 → 効率 → 財務 → 還元）
+SHOW = ["revenue", "orders", "operating_income", "business_profit", "ordinary_income", "pretax_income", "net_income", "eps",
+        "op_margin", "ord_margin", "roe", "roic", "roa", "equity_ratio", "de_ratio", "payout", "total_payout"]
 KPI_RX = re.compile("|".join(f"(?P<k{i}>{p})" for i, (p, _, _) in enumerate(KPIS)))
 # 数字＋単位（「1兆1,600億円」「8,800億円」「10％」「0.7倍」「147.4円」）
 NUM = r"(?:(?P<cho>\d+(?:\.\d+)?)兆(?P<oku2>\d[\d,]*)?億円|(?P<cho2>\d+(?:\.\d+)?)兆円|(?P<n>\d[\d,]*(?:\.\d+)?)(?P<u>億円|百万円|千円|万円|%|ポイント|倍|円))"
@@ -104,10 +107,11 @@ def _year(s: str) -> str | None:
 def plan_meta(t: str) -> dict:
     """中計の名前と期間。見つからなければ空。"""
     out: dict = {}
-    # 名前: 中期経営計画「〇〇」／「〇〇」(中期経営計画) ／ 第7次中期経営計画
-    m = re.search(PLAN_WORD + r"[^「」。]{0,12}「([^」]{2,40})」", t) or \
-        re.search(r"「([^」]{2,40})」[^。「」]{0,8}" + PLAN_WORD, t) or \
-        re.search(r"(第\d+次" + PLAN_WORD + r")", t)
+    # 名前: 中期経営計画「〇〇」／「〇〇」中期経営計画／第7次中期経営計画（長期ビジョンの名前は使わない）
+    MID = r"(?:中期経営計画|中期経営方針|中期経営戦略|中期事業計画|中期計画|中計)"
+    m = re.search(MID + r"\s?[(（]?[^「」。()（）]{0,3}[「『]([^」』]{2,30})[」』]", t) or \
+        re.search(r"[「『]([^」』]{2,30})[」』]\s?(?:の|という)?\s?" + MID, t) or \
+        re.search(r"(第\d+次" + MID + r")", t)
     if m:
         name = m.group(1)
         out["name"] = name if re.search(PLAN_WORD, name) else f"「{name}」"
@@ -160,13 +164,30 @@ def targets(t: str) -> list[dict]:
             val = _value(v)
             if not val or not _fits(kind, val[1]):
                 continue
-        if rest[v.end():v.end() + 2] in ("から", "より"):  # 「配当性向20%以上から…へ変更」の前の値
+        tail = rest[v.end():v.end() + 8]
+        if tail[:2] in ("から", "より"):  # 「配当性向20%以上から…へ変更」の前の値
+            continue
+        # 「自己資本利益率は8.6%となり」「20.4%と前期末比で」は実績の説明
+        if (tail[:1] == "と" and not re.match(r"と(する|し[てた、,]|すること|設定|定め|掲げ|置|いう|なる(よう|こと)|の目標|,|、)", tail)) or \
+                re.match(r"でした|であり|に(改善|上昇|低下|増加|減少)|を(確保|計上)し(ました|た)", tail):
+            continue
+        # 「売上高1,000億円以上の鉄道業…」のような顧客・市場の説明
+        if tail[:1] == "の" and not re.match(r"の(達成|実現|目標|水準|確保|維持|計画|利益|向上|ROE)", tail):
+            continue
+        pre = t[max(0, km.start() - 6):km.start()]
+        if re.search(r"(当り|当たり|あたり|1人|1台|1件)$", pre):  # 「1人当り売上高」
+            continue
+        # 「ビックアイデアの売上高」のような一部の商品・事業の数字（「2025年度の売上高」「連結の売上高」は会社全体）
+        if pre.endswith("の") and not re.search(r"(度|期|年|連結|全社|グループ|当社|計画|最終)の$", pre):
             continue
         before = t[max(0, km.start() - 160):km.start()]
         sent_start = before.rfind("。")
         near = before[sent_start + 1:] if sent_start >= 0 else before[-100:]
         after_s = t[km.end():km.end() + 80].split("。")[0]
         ctx = near + km.group(0) + after_s
+        # 事業ごとの目標（「段ボール事業における中期経営計画については…売上高」）は会社全体の目標ではない
+        if re.search(r"[^\d全各3-9二三四五]事業(における|では|は、|部門|セグメント)|セグメント(における|では|の)", near):
+            continue
         if not TARGET_WORD.search(ctx) and not v.group("q"):
             continue
         if len(row) == 1 and NOT_TARGET.search(near[-40:]) and not re.search(r"目標|計画", near[-40:]):
@@ -174,18 +195,19 @@ def targets(t: str) -> list[dict]:
         year = _year(near) if len(row) == 1 else None
         item = {"key": key, "label": LABEL[key], "value": round(val[0], 2), "unit": val[1],
                 "qual": _q(v.group("q")), "when": year, "text": _clip(t, km.start(), km.end() + v.end() + 20)}
-        # 同じ指標は、最終年度に近い（年の大きい）もの・「以上」付きを優先
-        old = found.get(key)
-        if not old or (year or "") > (old.get("when") or ""):
-            found[key] = item
-    order = [k for _, k, _ in KPIS]
-    return sorted(found.values(), key=lambda x: order.index(x["key"]))
+        found.setdefault((key, year or ""), item)  # 同じ指標・同じ年は最初に出てきたもの
+    return list(found.values())
 
 
 def _q(q: str | None) -> str:
     if not q:
         return ""
     return "以上" if q.startswith(("を上回る", "を超える", "を安定的")) else q
+
+
+def _ykey(w: str | None) -> tuple:
+    m = re.search(r"(20\d\d)", w or "")
+    return (int(m.group(1)) if m else 0, w or "")
 
 
 def _clip(t: str, s: int, e: int) -> str:
@@ -298,14 +320,19 @@ def extract(raw: str) -> dict:
     st = targets(rest)
     seen = {x["key"] for x in tt}
     tg = tt + [x for x in st if x["key"] not in seen]
-    # 同じ指標が複数あれば、年の新しいもの（中計の最終年度）を残す
-    best: dict[str, dict] = {}
+    # 同じ指標が複数あれば、年の違うものを2つまで（中計の最終年度と、その先の長期目標など）。年の無いものは年のあるものに負ける
+    best: dict[str, list] = {}
     for x in tg:
-        o = best.get(x["key"])
-        if not o or (x.get("when") or "") > (o.get("when") or ""):
-            best[x["key"]] = x
-    order = [k for _, k, _ in KPIS]
-    tg = sorted(best.values(), key=lambda x: order.index(x["key"]))
+        lst = best.setdefault(x["key"], [])
+        if any((o.get("when") or "") == (x.get("when") or "") for o in lst):
+            continue
+        lst.append(x)
+    tg = []
+    for k, lst in best.items():
+        dated = [x for x in lst if x.get("when")]
+        lst = sorted(dated, key=lambda x: _ykey(x["when"]))[-2:] if dated else lst[:1]
+        tg += lst
+    tg.sort(key=lambda x: (SHOW.index(x["key"]), _ykey(x.get("when"))))
     flat = re.sub(r"\s*[|¶]\s*", " ", t)
     return {"has_plan": has_plan, **meta, "targets": tg, "indicator": indicator_passage(flat),
             "sentences": plan_sentences(flat)}

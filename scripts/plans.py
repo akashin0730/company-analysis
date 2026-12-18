@@ -11,12 +11,16 @@ from __future__ import annotations
 import argparse
 import base64
 import gzip
+import io
 import json
 import os
 import random
 import re
 import sys
 import time
+import urllib.parse
+import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -31,9 +35,20 @@ POLICY = F.JP_TEXT["policy"]
 
 
 def policy_text(doc: str) -> str:
-    for r in F.edinet_csv_rows(doc):
-        if r["要素ID"] == POLICY and (r.get("値") or "").strip():
-            return html_with_cells(r["値"])
+    """有報の「経営方針・経営環境及び対処すべき課題等」の本文。表の列を残すため、CSV（表が崩れる）ではなく
+    XBRL 一式（type=1）のインスタンスにある HTML から読む。"""
+    q = urllib.parse.urlencode({"type": 1, "Subscription-Key": F.edinet_key()})
+    blob = F.http_get(f"{F.EDINET}/documents/{doc}?{q}", timeout=180)
+    if not blob.startswith(b"PK"):
+        raise RuntimeError(f"XBRL を取得できません: {blob[:120]!r}")
+    with zipfile.ZipFile(io.BytesIO(blob)) as z:
+        inst = [n for n in z.namelist() if "PublicDoc/" in n and n.endswith(".xbrl") and "/jpcrp" in n]
+        if not inst:
+            return ""
+        for _, el in ET.iterparse(io.BytesIO(z.read(inst[0]))):
+            if el.tag.endswith("}" + POLICY.split(":")[1]) and (el.text or "").strip():
+                return html_with_cells(el.text)
+            el.clear()
     return ""
 
 
