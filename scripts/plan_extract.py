@@ -185,6 +185,9 @@ def targets(t: str) -> list[dict]:
         near = before[sent_start + 1:] if sent_start >= 0 else before[-100:]
         after_s = t[km.end():km.end() + 80].split("。")[0]
         ctx = near + km.group(0) + after_s
+        # 「当期は売上高…、営業利益率8.8%、ROE8.4%となりました」は実績の説明
+        if re.search(r"となり|となって|でした|を記録|を計上|に(改善|上昇|低下)し", after_s) and not re.search(r"目指|目標と|を目標|計画と|予定", after_s):
+            continue
         # 事業ごとの目標（「段ボール事業における中期経営計画については…売上高」）は会社全体の目標ではない
         if re.search(r"[^\d全各3-9二三四五]事業(における|では|は、|部門|セグメント)|セグメント(における|では|の)", near):
             continue
@@ -260,7 +263,11 @@ def table_targets(t: str) -> tuple[list[dict], str]:
     found: list[dict] = []
     for tm in TABLE_RX.finditer(t):
         rows = [_cells(r) for r in tm.group(0).split("¶") if "|" in r]
-        if len(rows) < 2:
+        # 1行目の最初のセルには、表の前の文章がくっついている（行の始まりの印が無いため）。最後の文だけ残す
+        if rows and rows[0]:
+            rows[0][0] = re.split(r"[。:：]", rows[0][0])[-1][-40:].strip()
+        # 文章を表で組んだだけのもの（長い段落のセル）はデータの表ではない。文の抜き出しに任せる
+        if len(rows) < 2 or any(len(c) > 120 for r in rows for c in r):
             continue
         before = t[max(0, tm.start() - 200):tm.start()]
         width = max(len(r) for r in rows)
@@ -272,7 +279,8 @@ def table_targets(t: str) -> tuple[list[dict], str]:
             if not body and not numeric and not KPI_RX.match(r[0] or ""):
                 off = width - len(r)
                 for j, c in enumerate(r):
-                    heads[j + off] = (heads[j + off] + " " + c).strip()
+                    if len(c) <= 40:
+                        heads[j + off] = (heads[j + off] + " " + c).strip()
                 continue
             body.append(r)
         unit_hint = "億円" if "億円" in before[-60:] + " ".join(heads) else "百万円" if "百万円" in before[-60:] + " ".join(heads) else None
@@ -316,10 +324,10 @@ def extract(raw: str) -> dict:
     t = norm(raw)
     meta = plan_meta(t.replace("|", " ").replace("¶", " "))
     has_plan = bool(meta) or bool(re.search(PLAN_WORD, t))
-    tt, rest = table_targets(t)
-    st = targets(rest)
-    seen = {x["key"] for x in tt}
-    tg = tt + [x for x in st if x["key"] not in seen]
+    tt, _ = table_targets(t)
+    flat = re.sub(r"\s*[|¶]\s*", " ", t)
+    # 表から取れたものを先に。文から取れたものは、同じ指標で年か値が重なるものを除いて足す
+    tg = tt + [x for x in targets(flat) if not any(y["key"] == x["key"] and (y.get("when") == x.get("when") or y["value"] == x["value"]) for y in tt)]
     # 同じ指標が複数あれば、年の違うものを2つまで（中計の最終年度と、その先の長期目標など）。年の無いものは年のあるものに負ける
     best: dict[str, list] = {}
     for x in tg:
@@ -333,6 +341,5 @@ def extract(raw: str) -> dict:
         lst = sorted(dated, key=lambda x: _ykey(x["when"]))[-2:] if dated else lst[:1]
         tg += lst
     tg.sort(key=lambda x: (SHOW.index(x["key"]), _ykey(x.get("when"))))
-    flat = re.sub(r"\s*[|¶]\s*", " ", t)
     return {"has_plan": has_plan, **meta, "targets": tg, "indicator": indicator_passage(flat),
             "sentences": plan_sentences(flat)}

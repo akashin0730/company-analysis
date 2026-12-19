@@ -466,8 +466,11 @@ async function renderCompany(id) {
   const topicCards = ((await getJSON("data/topic/index.json"))?.cards || []).filter(t => (t.companies || []).includes(id));
   const gc = await getJSON(`data/groupco/${encodeURIComponent(id)}.json`);
   const deep = await getJSON(`data/deep/${encodeURIComponent(id)}.json`); // 中計・DX戦略（会社サイト・適時開示から手で読み取り）
+  // 手で読んだ深掘りが無い会社は、有報から機械で抜き出した中計（data/u/plan/）を簡易版として出す
+  const up = deep ? null : await getJSON(`data/u/plan/${encodeURIComponent(id)}.json`);
+  const upOk = !!(up && (up.targets?.length || up.name || up.period || up.indicator));
   const TABS0 = uni ? [["auto", "ひと目で"], ...(ex ? [["ex", "事業とDX（原文）"]] : []), ["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
-  const TABS1 = [TABS0[0], ...(deep ? [["plan", "中計・DX"]] : []), ...(on ? [["rel", "つながり"]] : []), ...TABS0.slice(1)];
+  const TABS1 = [TABS0[0], ...(deep || upOk ? [["plan", "中計・DX"]] : []), ...(on ? [["rel", "つながり"]] : []), ...TABS0.slice(1)];
   const TABS = [["fc", "未来予測"], ...TABS1];
   if (coState.want) { coState.tab = coState.want; coState.want = null; }
   else if (!TABS.some(([k]) => k === coState.tab) || coState.id !== id) coState.tab = TABS[0][0];
@@ -530,7 +533,7 @@ async function renderCompany(id) {
     if (t === "rel") { body.innerHTML = relTab(O, on, ins, txt?.sections?.business || ex?.business || "", topicCards, gc);
       $$("[data-jump]", body).forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); });
       $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
-    if (t === "plan") { body.innerHTML = planTab(deep, v);
+    if (t === "plan") { body.innerHTML = deep ? planTab(deep, v) : autoPlanTab(up, v, ex);
       $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
     if (t === "num") drawNumbers(body, v, ins);
     if (t === "fc") drawForecast(body, v, id, ins);
@@ -715,6 +718,49 @@ function planTab(d, v) {
   if (d.takeaways?.length) h += `<h2>読みどころ</h2><ul>${d.takeaways.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
   h += `<p class="chips lm-ask"><span class="muted small">質問欄で深掘り</span><button type="button" class="chip" data-ask="${esc(n)}の中計は？">中計の進み具合</button><button type="button" class="chip" data-ask="${esc(n)}のDXは？">同業とDXを比べる</button></p>`;
   h += `<p class="note">会社サイト・適時開示・有価証券報告書を Claude が ${esc(d.read || "")} に読んで手で整理しました。実績は決算の数字です。${esc(d.caveat || "")} 誤りを含むことがあるので、大事な判断には出典をご確認ください。</p>`;
+  return h;
+}
+
+// 有報の「経営方針・対処すべき課題」から機械で抜き出した中計（data/u/plan/<id>.json、scripts/plans.py）。
+// 目標と今の実績は画面で照らし合わせる。読み違いがあり得るので、抜き出した元の文も見せる
+const PLAN_ACT = { revenue: ["revenue", "money"], operating_income: ["operating_income", "money"], ordinary_income: ["ordinary_income", "money"],
+  net_income: ["net_income", "money"], pretax_income: ["pretax_income", "money"], op_margin: ["op_margin", "pct"], roe: ["roe", "pct"],
+  payout: ["payout", "pct"], equity_ratio: ["equity_ratio", "pct"], eps: ["eps", "yen"] };
+function planVsActual(x, v) {
+  const m = PLAN_ACT[x.key], A = v.annual || [];
+  const last = m && [...A].reverse().find(r => r[m[0]] != null);
+  if (!last || (m[1] === "money" && v.currency !== "JPY")) return null;
+  const raw = last[m[0]];
+  const val = m[1] === "money" ? raw / 1e8 : m[1] === "pct" ? raw * 100 : raw;
+  const fy = +last.end.slice(0, 4) - (+last.end.slice(5, 7) <= 3 ? 1 : 0); // 3月期までは前の年度
+  const ty = +(String(x.when || "").match(/20\d\d/) || [])[0] || null;
+  const tfy = ty && /月期/.test(x.when) && +(x.when.match(/(\d{1,2})月期/) || [])[1] <= 3 ? ty - 1 : ty;
+  const low = /以下|以内/.test(x.qual || "");
+  const ok = low ? val <= x.value : val >= x.value;
+  const fmt = n => m[1] === "money" ? fmtOku(n) : m[1] === "pct" ? n.toFixed(1) + "%" : n.toFixed(1) + "円";
+  let st, cls = "";
+  if (ok) { st = tfy && fy < tfy ? "もう届いている" : "達成"; cls = "ok"; }
+  else if (tfy && fy >= tfy) { st = "未達"; cls = "ng"; }
+  else st = m[1] === "pct" ? `あと ${Math.abs(x.value - val).toFixed(1)}ポイント` : x.value > 0 && val > 0 ? `目標の${Math.round(val / x.value * 100)}%まで来ている` : "まだ届いていない";
+  return { actual: fmt(val), when: last.end.slice(0, 7) + "期", st, cls };
+}
+const fmtOku = n => Math.abs(n) >= 10000 ? (n / 10000).toFixed(Math.abs(n) >= 100000 ? 0 : 2).replace(/\.?0+$/, "") + "兆円" : Math.round(n).toLocaleString("ja-JP") + "億円";
+const planTarget = x => (x.unit === "億円" ? fmtOku(x.value) : x.value.toLocaleString("ja-JP") + (x.unit === "%" ? "%" : x.unit)) + (x.qual || "");
+
+function autoPlanTab(p, v, ex) {
+  const n = short(v.name);
+  let h = `<p class="plan-head">${p.name || p.period ? `${esc(p.name || "中期経営計画")}${p.period ? `（${esc(p.period)}）` : ""}の数値目標を、有価証券報告書から自動で抜き出しました。` : "有価証券報告書の「経営方針・対処すべき課題」から、目標にしている数字を自動で抜き出しました。"}</p>`;
+  if (p.targets?.length) {
+    h += `<h2>目標と今の実績</h2><div class="tbl-wrap"><table class="plan-tbl"><thead><tr><th>項目</th><th>目標</th><th>今の実績</th><th>状況</th></tr></thead><tbody>${p.targets.map(x => {
+      const a = planVsActual(x, v);
+      return `<tr><td>${esc(x.label)}${x.when ? `<br><span class="muted small">${esc(x.when)}</span>` : ""}</td><td><b>${esc(planTarget(x))}</b></td><td>${a ? `${esc(a.actual)}<br><span class="muted small">${esc(a.when)}</span>` : '<span class="muted">—</span>'}</td><td>${a ? `<span class="st ${a.cls}">${esc(a.st)}</span>` : ""}<details class="plan-src"><summary class="muted small">元の文</summary><span class="small">${esc(x.text || "")}</span></details></td></tr>`; }).join("")}</tbody></table></div>`;
+  } else h += `<p class="muted">数値目標は文章からは読み取れませんでした（表が画像になっている、または数値目標を置いていない会社です）。</p>`;
+  if (p.indicator) h += `<h2>目標とする経営指標（原文）</h2><div class="excerpt">${esc(p.indicator)}</div>`;
+  const sents = (p.sentences || []).filter(s => !(p.indicator || "").includes(s.replace(/^\(\d+\)\S*?等/, "").slice(0, 30)));
+  if (sents.length) h += `<h2>中計に触れた文（原文）</h2><ul>${sents.map(s => `<li>${esc(s)}</li>`).join("")}</ul>`;
+  if (ex?.dx?.length) h += `<p class="note">DX・デジタルに触れた文は「事業とDX（原文）」タブにあります。</p>`;
+  h += `<p class="chips lm-ask"><span class="muted small">質問欄で深掘り</span><button type="button" class="chip" data-ask="${esc(n)}の中計は？">中計の進み具合</button></p>`;
+  h += `<p class="note">${esc(p.desc || "有価証券報告書")}（提出 ${esc(p.filed || "")}）の本文からプログラムで抜き出した簡易版です。表の列の取り違えなど、読み違いがあり得ます。大事な判断には<a href="${esc(p.url)}" target="_blank" rel="noopener">原文</a>をご確認ください。実績は決算の数字です。</p>`;
   return h;
 }
 
