@@ -515,7 +515,9 @@ function coFiles(id) {
       getJSON(`data/view/${e}.json`).then(v => v || getJSON(`data/u/view/${e}.json`)), getJSON(`data/insight/${e}.json`),
       getJSON(`data/text/${e}.json`).then(t => t || getJSON(`data/u/text/${e}.json`)), getJSON(`data/u/rel/${e}.json`), getJSON(`data/u/seg/${e}.json`),
       (await loadOnto())?.byId?.[id] ? ontoDetail(id) : null, getJSON(`data/groupco/${e}.json`), getJSON(`data/deep/${e}.json`)]);
-    return { view, ins, text, rel, seg, onto, gc, deep };
+    // 手で読んだ深掘りが無い会社は、有報から機械で抜き出した中計（簡易版）
+    const uplan = deep ? null : await getJSON(`data/u/plan/${e}.json`);
+    return { view, ins, text, rel, seg, onto, gc, deep, uplan };
   })();
 }
 const srcNote = (url, label, filed) => url ? `<p class="qa-note">出典: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>${filed ? `（提出 ${esc(filed)}）` : ""}</p>` : "";
@@ -752,9 +754,22 @@ function planAnswer(c, F) {
   return { a: lines.filter(x => x != null).join("\n"), html, chips: [`${n}のDXは？`, `${n}の利益率は同業と比べてどう？`] };
 }
 
+// data/u/plan/<id>.json（有報からプログラムで抜き出した中計の数値目標）で答える
+function autoPlanAnswer(c, F) {
+  const n = nm(c), P = F.uplan;
+  const lines = [`**${n}の中期経営計画（有報から自動で抜き出し）**`];
+  if (P.name || P.period) lines.push(`${P.name || "中期経営計画"}${P.period ? `（${P.period}）` : ""}`);
+  lines.push("", "**目標と今の実績**", ...P.targets.map(x => { const a = planVsActual(x, F.view);
+    return `- ${x.label}${x.when ? `（${x.when}）` : ""}: 目標 ${planTarget(x)}${a ? ` → 実績 ${a.actual}（${a.when}）【${a.st}】` : ""}`; }));
+  lines.push("", "プログラムで抜き出した簡易版なので、表の列の取り違えなどがあり得ます。");
+  const html = `<p class="qa-chips"><a class="chip" href="#co=${encodeURIComponent(c.id)}&t=plan">中計・DXタブで元の文を見る</a></p>` + srcNote(P.url, P.desc || "有価証券報告書", P.filed);
+  return { a: lines.join("\n"), html, chips: [`${n}のDXは？`, `${n}の利益率は同業と比べてどう？`] };
+}
+
 function tStrategy(c, F) {
   const n = nm(c), I = F.ins, sim = more(`#sim=${c.id}`, `${n}の打ち手をシナリオで試す`);
   if (F.deep?.plan) { const r = planAnswer(c, F); r.html = sim + r.html; return r; }
+  if (F.uplan?.targets?.length && F.view) { const r = autoPlanAnswer(c, F); r.html = sim + r.html; return r; }
   if (I?.strategy) return { a: [`**${n}の今後の方針と課題**`, I.strategy.summary, ...I.strategy.points.map(p => `- **${p.title}**: ${p.detail}`)].join("\n"), html: sim + (I.doc_url ? srcNote(I.doc_url, I.doc_desc || docName(c)) : "") };
   const t = F.text?.sections?.policy;
   if (t) return { a: `**${n}の今後の方針と課題**\n有報の「経営方針・対処すべき課題」の冒頭（原文）:\n「${t.slice(0, 400)}…」`, html: sim + (F.text.source ? srcNote(F.text.source, F.text.desc) : "") };

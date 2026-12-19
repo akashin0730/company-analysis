@@ -592,6 +592,9 @@ a.lm-node.faint { padding-left: 11px; }
 .plan-tbl .st { font-weight: 600; }
 .plan-tbl .st.ok { color: var(--jp-text); }
 .plan-tbl .st.ng { color: var(--us-text); }
+.plan-tbl details.plan-src { margin-top: 4px; }
+.plan-tbl details.plan-src summary { cursor: pointer; list-style: none; }
+.plan-tbl details.plan-src span { display: block; color: var(--ink-muted); line-height: 1.5; }
 .mk-switch { flex: none; }
 .mk-switch button { min-height: 36px; padding: 0 14px; font-weight: 700; }
 @media (max-width: 640px) { .mk-switch { order: 3; } }
