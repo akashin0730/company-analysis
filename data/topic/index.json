@@ -256,6 +256,50 @@
     "US_PRIM",
     "US_DY"
    ]
+  },
+  {
+   "id": "us-plant-epc",
+   "kind": "theme",
+   "title": "米国のエンジニアリング会社の契約と損失",
+   "match": {
+    "groups": [
+     "plant",
+     "civil"
+    ],
+    "markets": [
+     "us"
+    ],
+    "words": [
+     "固定価格",
+     "定額",
+     "総額請負",
+     "ランプサム",
+     "lump",
+     "fixed-price",
+     "fixed price",
+     "実費精算",
+     "コスト精算",
+     "コストプラス",
+     "cost-plus",
+     "reimbursable",
+     "契約形態",
+     "契約の形",
+     "損失",
+     "赤字",
+     "政府",
+     "受注残",
+     "backlog",
+     "クレーム",
+     "追加費用",
+     "re:失敗|しくじ|揉め|もめ"
+    ]
+   },
+   "companies": [
+    "US_FLR",
+    "US_KBR",
+    "US_J",
+    "US_ACM"
+   ]
   }
  ]
 }

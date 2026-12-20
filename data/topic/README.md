@@ -30,14 +30,13 @@
 
 優先: 日米の建設・ハウスメーカー → プラント → 不動産は後回し。
 
-1. `us-plant-epc` 米国のエンジニアリング会社の契約と損失（FLR, KBR, J, ACM）。theme / groups plant, gc / markets us / 言葉: 固定価格, 契約, 損失, 政府, 受注残
-2. `jp-gc-dx` 日本のゼネコンの DX・ロボット・BIM。theme / groups gc / markets jp / 言葉: dx, デジタル, ロボット, 自動化, bim
-3. `jp-home-decarb` 日本のハウスメーカーの脱炭素（ZEH・木造）。theme / groups home / markets jp / 言葉: 脱炭素, zeh, 省エネ, 環境, 木造
-4. `jp-plant-transition` 日本のプラントのエネルギー転換（LNG・水素・アンモニア・SAF）。theme / groups plant / markets jp / 言葉: 水素, アンモニア, lng, 脱炭素, エネルギー転換, saf
-5. `us-gc-labor` 米国の建設会社の人手不足と人件費。theme / groups gc / markets us / 言葉: 人手不足, 労働力, 職人, 人件費, labor
-6. `jp-home-au` 日本のハウスメーカーの豪州事業。theme / groups home / markets jp / 言葉: 豪州, オーストラリア
-7. `us-home-land` 米国のホームビルダーの土地の持ち方（オプション契約・アセットライト）。theme / groups home / markets us / 言葉: 土地, 用地, ロット, オプション
-8. `jp-gc-realestate` 日本のゼネコンの不動産開発（後回しの不動産に近いので最後）。theme / groups gc / markets jp / 言葉: 不動産開発, 開発事業, 賃貸, 売却
+1. `jp-gc-dx` 日本のゼネコンの DX・ロボット・BIM。theme / groups gc / markets jp / 言葉: dx, デジタル, ロボット, 自動化, bim
+2. `jp-home-decarb` 日本のハウスメーカーの脱炭素（ZEH・木造）。theme / groups home / markets jp / 言葉: 脱炭素, zeh, 省エネ, 環境, 木造
+3. `jp-plant-transition` 日本のプラントのエネルギー転換（LNG・水素・アンモニア・SAF）。theme / groups plant / markets jp / 言葉: 水素, アンモニア, lng, 脱炭素, エネルギー転換, saf
+4. `us-gc-labor` 米国の建設会社の人手不足と人件費。theme / groups gc / markets us / 言葉: 人手不足, 労働力, 職人, 人件費, labor
+5. `jp-home-au` 日本のハウスメーカーの豪州事業。theme / groups home / markets jp / 言葉: 豪州, オーストラリア
+6. `us-home-land` 米国のホームビルダーの土地の持ち方（オプション契約・アセットライト）。theme / groups home / markets us / 言葉: 土地, 用地, ロット, オプション
+7. `jp-gc-realestate` 日本のゼネコンの不動産開発（後回しの不動産に近いので最後）。theme / groups gc / markets jp / 言葉: 不動産開発, 開発事業, 賃貸, 売却
 
 順番が尽きたら、このリストに次のテーマを 3 つ足してから 1 つ作る（建設・住宅・プラントの範囲で。不動産はユーザーに聞いてから）。
 
@@ -52,3 +51,4 @@
 - `us-gc-datacenter` 米国の設備・電気工事会社のデータセンター・電力需要（2026-12-17）
 - `jp-gc-margin` 日本のゼネコンの採算（資材高・追加変更・受注時採算）（2026-12-18）
 - 更新 `us-home-rate` トール・ブラザーズを2026年10月期の10-Kに差し替え（2026-12-19）
+- `us-plant-epc` 米国のエンジニアリング会社の契約と損失（2026-12-20）
