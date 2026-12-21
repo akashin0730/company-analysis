@@ -478,7 +478,7 @@ async function renderCompany(id) {
   const up = deep ? null : await getJSON(`data/u/plan/${encodeURIComponent(id)}.json`);
   const upOk = !!(up && (up.targets?.length || up.name || up.period || up.indicator));
   const TABS0 = uni ? [["auto", "ひと目で"], ...(ex ? [["ex", "事業とDX（原文）"]] : []), ["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
-  const TABS1 = [TABS0[0], ...(deep || upOk ? [["plan", "中計・DX"]] : []), ...(on ? [["rel", "つながり"]] : []), ...TABS0.slice(1)];
+  const TABS1 = [TABS0[0], ...(deep || upOk ? [["plan", "中計・DX"]] : []), ...(deep?.tech ? [["tech", "重要技術"]] : []), ...(on ? [["rel", "つながり"]] : []), ...TABS0.slice(1)];
   const TABS = [["fc", "未来予測"], ...TABS1];
   if (coState.want) { coState.tab = coState.want; coState.want = null; }
   else if (!TABS.some(([k]) => k === coState.tab) || coState.id !== id) coState.tab = TABS[0][0];
@@ -542,6 +542,7 @@ async function renderCompany(id) {
     if (t === "rel") { body.innerHTML = relTab(O, on, ins, txt?.sections?.business || ex?.business || "", topicCards, gc);
       $$("[data-jump]", body).forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); });
       $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
+    if (t === "tech") { body.innerHTML = techTab(deep, v); return; }
     if (t === "plan") { body.innerHTML = deep ? planTab(deep, v) : autoPlanTab(up, v, ex);
       $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
     if (t === "num") drawNumbers(body, v, ins);
@@ -777,6 +778,24 @@ async function quickPanel(v, val, id) {
       : `<p class="muted small">${v.market === "us" ? "米国の年次報告書（10-K）には大株主の一覧がないため、株主構成は出せません。" : "大株主の一覧を取り出せていません。"}</p>`}
     ${why.length ? `<ul class="qwhy">${why.map(w => `<li>${w}</li>`).join("")}</ul>` : ""}
     <p class="note">大株主の構成・PBR・手元資金から機械的に出した目安です。持ち合いや買収防衛策、経営陣の方針は考えていません。投資の判断にはお使いにならないでください。${R?.url ? ` <a href="${esc(R.url)}" target="_blank" rel="noopener">有報の原文</a>（提出 ${esc(R.filed || "")}）` : ""}</p>`;
+}
+
+// 重要技術タブ（data/deep/<id>.json の tech。特許・会社の発表・有報で裏づけた技術を Claude が手で整理）
+function techTab(d, v) {
+  const T = d.tech, n = short(v.name);
+  const ev = e => `<li><span class="tev-k">${esc(e.kind || "")}</span>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.label)}</a>` : esc(e.label)}${e.date ? ` <span class="muted small">${esc(e.date)}</span>` : ""}</li>`;
+  let h = T.summary ? `<p class="plan-head">${esc(T.summary)}</p>` : "";
+  if (T.items?.length) h += `<div class="techs">${T.items.map(x => `<section class="tech">
+    <h3>${esc(x.name)}${x.stage ? ` <span class="st">${esc(x.stage)}</span>` : ""}</h3>
+    ${x.area ? `<p class="muted small">${esc(x.area)}${x.who ? `・${esc(x.who)}` : ""}</p>` : ""}
+    <p>${esc(x.what || "")}</p>${x.why ? `<p class="tech-why"><b>なぜ大事か</b> ${esc(x.why)}</p>` : ""}
+    ${x.evidence?.length ? `<ul class="tev">${x.evidence.map(ev).join("")}</ul>` : ""}</section>`).join("")}</div>`;
+  if (T.patents?.length) h += `<h2>特許の数</h2><div class="tbl-wrap"><table class="plan-tbl"><thead><tr><th>出願人</th><th>年</th><th>特許になった件数</th><th>出願が公開された件数</th></tr></thead><tbody>${T.patents.map(p => `<tr><td>${esc(p.holder)}</td><td>${esc(p.year)}</td><td>${esc(p.granted ?? "—")}</td><td>${esc(p.published ?? "—")}</td></tr>`).join("")}</tbody></table></div>${T.patents_note ? `<p class="note">${esc(T.patents_note)}</p>` : ""}`;
+  if (T.rnd?.length) h += `<h2>研究開発のお金</h2><div class="facts">${T.rnd.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>`;
+  if (T.src?.length) h += `<p class="note">出典</p><ul class="src">${T.src.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join("")}</ul>`;
+  h += `<p class="chips lm-ask"><span class="muted small">質問欄で深掘り</span><button type="button" class="chip" data-ask="${esc(n)}の特許は？">重要技術と特許</button><button type="button" class="chip" data-ask="${esc(n)}の中計は？">中計の進み具合</button></p>`;
+  h += `<p class="note">特許公報・会社の発表・有価証券報告書・報道を Claude が ${esc(T.read || d.read || "")} に読んで手で整理しました。特許があることは、その技術が売上になっていることを意味しません。${esc(T.caveat || "")}</p>`;
+  return h;
 }
 
 // 中計・DX戦略タブ（data/deep/<id>.json。会社サイト・適時開示・有報を Claude が読んで手で整理）
