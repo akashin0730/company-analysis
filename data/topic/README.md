@@ -17,12 +17,13 @@
 - `kind: "abroad"`: 「日本の〇〇の海外（米国）事業」。`index.json` の `match.region`（us / overseas）と `match.groups` で結びつく。会社ごとに `sales`・`profit`（億円）を書き、`peer`（現地の同業）があれば利益率を比べる。例 `jp-home-us.json`, `jp-gc-overseas.json`。
 - `kind: "theme"`: 業界をまたぐテーマ。`match.words`（質問に出る言葉、`re:` で正規表現）と `match.groups`・`match.markets` で結びつく。売上・利益の形にならない数字は会社ごとの `facts: [{label, value, note}]` に書く。例 `jp-gc-labor.json`。
 - 共通: `title, made, lead, caveat, issue_tags, companies[{id, name, biz, period, summary, issues[{tag, text, quote, sec}], actions[], subs[], src{desc, url}}], others[{id, name, text}], next[]`。見出しを変えたいときは `focus, money_title, issue_title, subs_title, act_title, doc_word`（米国の 10-K なら `"doc_word": "年次報告書（10-K）"`）。
-- `index.json` の `cards` に 1 行足す。`companies` はカードの会社と一致させる。並び順が優先順（同じ言葉に複数のカードが当たるときは先のもの）。
+- `index.json` の `cards` に 1 行足す。`companies` はカードの会社と一致させる。`match.group_only: true` を付けると、会社名つきの質問（例「鹿島建設のDXは？」）では使わず、会社ごとの深掘り（`data/deep/`）の答えに任せる。並び順が優先順（同じ言葉に複数のカードが当たるときは先のもの）。
 
 ## 確かめ方
 
 1. `python3 scripts/check_topics.py` が OK
 2. `python3 -m http.server` で配信し、Playwright で `answerQuestion("<想定の質問>", {}, {})` を呼んで、カードの答えが返ること・ほかの質問（例「人手不足に取り組む会社は？」）を横取りしていないことを見る
+3. push すると点検のうえ自動で main に入る（`.github/workflows/auto-merge-daily.yml`。条件は `data/deep/README.md` の「毎日の手順」6）。コードの直しは同じ PR に混ぜない
 
 ## 順番（上から 1 日 1 テーマ。できたら「済」に移す）
 
@@ -30,14 +31,12 @@
 
 優先: 日米の建設・ハウスメーカー → プラント → 不動産は後回し。
 
-1. `us-plant-epc` 米国のエンジニアリング会社の契約と損失（FLR, KBR, J, ACM）。theme / groups plant, gc / markets us / 言葉: 固定価格, 契約, 損失, 政府, 受注残
-2. `jp-gc-dx` 日本のゼネコンの DX・ロボット・BIM。theme / groups gc / markets jp / 言葉: dx, デジタル, ロボット, 自動化, bim
-3. `jp-home-decarb` 日本のハウスメーカーの脱炭素（ZEH・木造）。theme / groups home / markets jp / 言葉: 脱炭素, zeh, 省エネ, 環境, 木造
-4. `jp-plant-transition` 日本のプラントのエネルギー転換（LNG・水素・アンモニア・SAF）。theme / groups plant / markets jp / 言葉: 水素, アンモニア, lng, 脱炭素, エネルギー転換, saf
-5. `us-gc-labor` 米国の建設会社の人手不足と人件費。theme / groups gc / markets us / 言葉: 人手不足, 労働力, 職人, 人件費, labor
-6. `jp-home-au` 日本のハウスメーカーの豪州事業。theme / groups home / markets jp / 言葉: 豪州, オーストラリア
-7. `us-home-land` 米国のホームビルダーの土地の持ち方（オプション契約・アセットライト）。theme / groups home / markets us / 言葉: 土地, 用地, ロット, オプション
-8. `jp-gc-realestate` 日本のゼネコンの不動産開発（後回しの不動産に近いので最後）。theme / groups gc / markets jp / 言葉: 不動産開発, 開発事業, 賃貸, 売却
+1. `jp-home-decarb` 日本のハウスメーカーの脱炭素（ZEH・木造）。theme / groups home / markets jp / 言葉: 脱炭素, zeh, 省エネ, 環境, 木造
+2. `jp-plant-transition` 日本のプラントのエネルギー転換（LNG・水素・アンモニア・SAF）。theme / groups plant / markets jp / 言葉: 水素, アンモニア, lng, 脱炭素, エネルギー転換, saf
+3. `us-gc-labor` 米国の建設会社の人手不足と人件費。theme / groups gc / markets us / 言葉: 人手不足, 労働力, 職人, 人件費, labor
+4. `jp-home-au` 日本のハウスメーカーの豪州事業。theme / groups home / markets jp / 言葉: 豪州, オーストラリア
+5. `us-home-land` 米国のホームビルダーの土地の持ち方（オプション契約・アセットライト）。theme / groups home / markets us / 言葉: 土地, 用地, ロット, オプション
+6. `jp-gc-realestate` 日本のゼネコンの不動産開発（後回しの不動産に近いので最後）。theme / groups gc / markets jp / 言葉: 不動産開発, 開発事業, 賃貸, 売却
 
 順番が尽きたら、このリストに次のテーマを 3 つ足してから 1 つ作る（建設・住宅・プラントの範囲で。不動産はユーザーに聞いてから）。
 
@@ -52,3 +51,5 @@
 - `us-gc-datacenter` 米国の設備・電気工事会社のデータセンター・電力需要（2026-12-17）
 - `jp-gc-margin` 日本のゼネコンの採算（資材高・追加変更・受注時採算）（2026-12-18）
 - 更新 `us-home-rate` トール・ブラザーズを2026年10月期の10-Kに差し替え（2026-12-19）
+- `us-plant-epc` 米国のエンジニアリング会社の契約と損失（2026-12-20）
+- `jp-gc-dx` 日本のゼネコンの DX・ロボット・BIM（2026-12-21）
