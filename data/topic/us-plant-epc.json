@@ -1,0 +1,306 @@
+{
+ "id": "us-plant-epc",
+ "kind": "theme",
+ "title": "米国のエンジニアリング会社の契約と損失",
+ "made": "2026-12-20",
+ "by": "hand",
+ "about": "テーマ横断カード。米国10-Kの原文から Claude が手で読み取った数字と課題。数字はすべて原文（本文・XBRL）にあるもので、無いものは書かない。angles.js の ansTopic が読む。",
+ "focus": "契約の形（固定価格か実費精算か）と大型案件の損失",
+ "money_title": "数字で見ると（契約の形・受注残・損失）",
+ "issue_title": "何が起きているか",
+ "act_title": "損を減らすための手",
+ "doc_word": "年次報告書（10-K）",
+ "lead": "米国の大手エンジニアリング4社（フルア、KBR、ジェイコブス、AECOM）は、そろって『固定価格（ランプサム＝総額請負）の仕事を減らし、かかった費用に利益を上乗せしてもらう実費精算型を増やす』方向に動いています。フルアは受注残の81%が実費精算型、ジェイコブスは売上の74%がコスト精算型（前年68%）。それでも過去の案件の損失はまだ出ています。フルアは何年も前に終わった豪州のサントス案件で敗訴し、売上を6.43億ドル取り消して事業利益の合計が赤字（-1.09億ドル）に。AECOMも工期が延びた建設マネジメント案件1件で3.368億ドルの損失を計上し、営業利益は10.27億→6.20億ドルに減りました。一方、売上の57%が米国政府向けのKBRは利益率10.0%と安定していますが、2025年10〜11月の政府閉鎖で工事や支払いが遅れたと書いています。",
+ "caveat": "KBRの受注残の総額と、売上に占める固定価格契約の割合は、手元の原文（本文の前半3万字まで）に無く開示なし。案件ごとの損失額を書いているのはフルア（サントス）とAECOM（建設マネジメント1件）だけ。契約の形の数字は、フルアは受注残、ジェイコブス・AECOMは売上の内訳で、比べ方が違います。決算期はフルア2025年12月期、KBR 2026年1月2日まで（2025年度）、ジェイコブスとAECOMは2026年9〜10月期。売上・営業利益は XBRL、受注残は本文。",
+ "issue_tags": {
+  "contract": "契約の形（固定価格か実費精算か）",
+  "fixed": "固定価格契約のコスト超過",
+  "loss": "過去・個別案件の大きな損失",
+  "claim": "追加費用の請求（クレーム）がまとまらない",
+  "gov": "米国政府への依存（予算・閉鎖・監査）",
+  "backlog": "受注残の増減",
+  "margin": "利益率の変化",
+  "shift": "リスクの低い事業へ移る・切り離す"
+ },
+ "companies": [
+  {
+   "id": "US_FLR",
+   "name": "フルア",
+   "biz": "エネルギー・インフラ・製薬工場などのEPC（設計・調達・建設）",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "受注残",
+     "value": "255.4億ドル",
+     "note": "前年 284.8億ドル。うち81%が実費精算型（前年79%）"
+    },
+    {
+     "label": "固定価格・最高保証価格の受注残",
+     "value": "48.2億ドル",
+     "note": "受注残の19%（前年 58.9億ドル・21%）"
+    },
+    {
+     "label": "サントス案件の売上取り消し",
+     "value": "6.43億ドル",
+     "note": "保険金の見込みを含む正味の支払い分"
+    },
+    {
+     "label": "事業利益の合計",
+     "value": "-1.09億ドル",
+     "note": "前年 6.35億ドル。エネルギー部門が -4.14億ドル"
+    },
+    {
+     "label": "売上",
+     "value": "155.0億ドル",
+     "note": "前年比 -5.0%（XBRL）"
+    }
+   ],
+   "summary": "受注残の81%を実費精算型にしてリスクを下げたが、完了済みの豪州サントス案件で敗訴し売上6.43億ドルを取り消して、事業利益の合計が赤字に。インフラ3案件でも下請けの設計ミスや値上がりでコストが膨らんだ。損失状態の古い案件の受注残は7.02億→2.55億ドルに減った。",
+   "issues": [
+    {
+     "tag": "contract",
+     "text": "受注残の81%が実費精算型（かかった費用を顧客が払い、手数料で稼ぐ）。",
+     "quote": "As of December 31, 2025, 81% of our backlog is reimbursable.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "loss",
+     "text": "とうに終わった豪州のサントス案件の判決で、売上6.43億ドルを取り消した。控訴中。",
+     "quote": "We recognized a reversal of revenue of $643 million during 2025, inclusive of committed insurance proceeds, representing the net payment to Santos made in the fourth quarter of 2025.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "fixed",
+     "text": "インフラ3案件で、下請けの設計ミス・値上がり・工期の影響によりコストが膨らみ、見積もりを1.08億ドル悪化させた。",
+     "quote": "Segment profit in 2025 decreased due to forecast adjustments for cost growth on 3 infrastructure projects related to subcontracted design errors, price escalation, schedule impacts partially offset by the refinement of expected recovery on these same projects.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "backlog",
+     "text": "損失状態の古い案件の受注残は、前年の7.02億ドルから2.55億ドルまで減った。",
+     "quote": "Includes backlog of $255 million and $702 million for legacy projects in a loss position as of December 31, 2025 and 2024, respectively.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "受注は実費精算型を中心に（受注残の81%）",
+    "サントス判決は控訴し、保険会社とも協議",
+    "NuScale株を売却・転換（一部売却で6.05億ドル）、中国の製作ヤードも約1.22億ドルで売却へ"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1124198/000112419826000007/flr-20251231.htm"
+   }
+  },
+  {
+   "id": "US_KBR",
+   "name": "KBR",
+   "biz": "米国政府向けの技術サービスと、化学・エネルギーの技術ライセンス",
+   "period": "2025年度（2026年1月2日まで）",
+   "facts": [
+    {
+     "label": "売上に占める米国政府",
+     "value": "57%",
+     "note": "44.27億ドル"
+    },
+    {
+     "label": "売上",
+     "value": "77.9億ドル",
+     "note": "前年比 +1%"
+    },
+    {
+     "label": "営業利益",
+     "value": "7.78億ドル",
+     "note": "前年比 +18%、利益率 10.0%"
+    }
+   ],
+   "summary": "売上の57%が米国政府。政府向けは主にコスト精算型で大きな損失は出ていないが、予算や政府閉鎖に左右され、費用が認められなければ返金もある。2025年10〜11月の政府閉鎖で工事・支払い・受注が遅れた。政府向け事業（MTS）は2026年度後半に分離・上場させる予定。",
+   "issues": [
+    {
+     "tag": "gov",
+     "text": "売上の57%が米国政府向け。",
+     "quote": "Revenues from the U.S. government represented 57% of our total consolidated revenues for fiscal 2025.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "gov",
+     "text": "2025年10月からの政府閉鎖で、工事・入金・受注が遅れた。",
+     "quote": "Subsequent to the U.S. government shutdown starting on October 1, 2025, we experienced delays in project execution, collection of payments and contract awards.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "fixed",
+     "text": "固定価格はリスクが大きいが、顧客がリスクを移す分の上乗せを払うので儲かりうる、と説明。",
+     "quote": "Although fixed-price contracts involve greater risk than cost-reimbursable contracts, they also are potentially more profitable because the owner/customer pays a premium to transfer project risks to us.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "shift",
+     "text": "政府向けの技術サービス事業（MTS）を別の上場会社として切り離す計画。",
+     "quote": "we announced our intention to spin off our Mission Technology Solutions business into a separate, U.S. publicly-traded company",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "政府向け事業（MTS）を2026年度後半にスピンオフ予定",
+    "化学・エネルギーは設計より技術ライセンス・デジタルで稼ぐ（STSの営業利益 4.77億ドル、+18%）"
+   ],
+   "src": {
+    "desc": "10-K（2025年度、2026年1月2日まで）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1357615/000135761526000051/kbr-20260102.htm"
+   }
+  },
+  {
+   "id": "US_J",
+   "name": "ジェイコブス",
+   "biz": "水・インフラ・先端工場の設計とコンサル",
+   "period": "2026年9月期（10月2日まで）",
+   "facts": [
+    {
+     "label": "売上に占めるコスト精算型",
+     "value": "74%",
+     "note": "前年 68%。固定価格（リスク限定）は 26%（前年 32%）"
+    },
+    {
+     "label": "受注残",
+     "value": "287億ドル",
+     "note": "前年 231億ドルから 56億ドル増"
+    },
+    {
+     "label": "売上",
+     "value": "157.8億ドル",
+     "note": "前年比 +31.1%（1週多い年度、外注費の通過分を含む）"
+    },
+    {
+     "label": "粗利率",
+     "value": "20.8%",
+     "note": "前年 24.8%"
+    }
+   ],
+   "summary": "売上の74%がコスト精算型で、固定価格は26%まで下がった。受注残は1年で231億→287億ドル。売上は31%増えたが、外注費をそのまま通す売上が増え、粗利率は24.8%→20.8%に下がった。関税などで契約後にコストが上がり、固定価格の分で転嫁できないと損になりうると書く。",
+   "issues": [
+    {
+     "tag": "contract",
+     "text": "固定価格契約の売上は約26%。",
+     "quote": "For fiscal 2026, approximately 26% of our revenues were earned under fixed-price contracts.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "fixed",
+     "text": "固定価格は浮いた分は得になるが、コスト超過のリスクは大きい。",
+     "quote": "For fixed-price contracts, we may benefit from any cost-savings, but we bear greater risk from any cost overruns.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "fixed",
+     "text": "関税などで契約後にコストが上がり、顧客に転嫁できないと損になりうる。",
+     "quote": "To the extent cost increases occur after contract award and cannot be passed through to customers, particularly under fixed-price and guaranteed maximum price contracts, our margins may be reduced and projects may become less profitable or result in losses.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "backlog",
+     "text": "受注残は287億ドルで、前年から56億ドル増。",
+     "quote": "Backlog at October 2, 2026 was $28.7 billion, up $5.6 billion, from $23.1 billion in the prior year.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "margin",
+     "text": "粗利率は24.8%から20.8%へ。外注費の通過分の増加や案件の構成のため。",
+     "quote": "with gross profit margins of 20.8% and 24.8% for the respective periods",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "成長戦略『Challenge Accepted』で水・環境、ライフサイエンス・先端製造、重要インフラに集中",
+    "政府向け事業を2024年に切り離し済み、PAコンサルティングを2026年3月に完全子会社化"
+   ],
+   "src": {
+    "desc": "10-K（2026年9月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/52988/000162828026075495/jec-20261002.htm"
+   }
+  },
+  {
+   "id": "US_ACM",
+   "name": "AECOM",
+   "biz": "インフラの設計・コンサル・建設マネジメント",
+   "period": "2026年9月期",
+   "facts": [
+    {
+     "label": "契約の形（売上）",
+     "value": "精算型 43%・最高保証価格 31%・固定価格 26%",
+     "note": "2026年9月期"
+    },
+    {
+     "label": "建設マネジメント1案件の損失",
+     "value": "3.368億ドル",
+     "note": "2026年度第3四半期に計上"
+    },
+    {
+     "label": "営業利益",
+     "value": "6.20億ドル",
+     "note": "前年 10.27億ドル（XBRL）"
+    },
+    {
+     "label": "受注残",
+     "value": "468億ドル",
+     "note": "前年 397億ドルから +17.9%"
+    }
+   ],
+   "summary": "自分で施工まで抱える建設事業からはほぼ撤退したが、建設マネジメントの2案件が工期遅れでコストが増え、うち1件で3.368億ドルの損失。追加費用の請求の回収が遅れれば自社株買いの時期にも響くと書く。受注残は468億ドルに増えた。",
+   "issues": [
+    {
+     "tag": "contract",
+     "text": "売上は精算型43%、最高保証価格（GMP、上限つきの精算型）31%、固定価格26%。",
+     "quote": "For the year ended September 30, 2026, our revenue was comprised of 43%, 31%, and 26% cost-reimbursable and time-and-materials, guaranteed maximum price, and fixed-price contracts, respectively.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "claim",
+     "text": "建設マネジメントの2案件が遅れてコストが増え、大きな追加費用の請求を抱えている。",
+     "quote": "Our Construction Management business has two projects that have experienced delays resulting in an increase in estimated cost to complete and have significant claims for recovery.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "loss",
+     "text": "そのうち1件で、第3四半期に3.368億ドルの損失を計上した。",
+     "quote": "recorded an aggregate loss of $336.8 million on the project in the third quarter of fiscal 2026",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "shift",
+     "text": "自社で施工リスクを負う建設事業からは、ほぼ撤退済み。",
+     "quote": "We have exited substantially all of our self-perform at-risk construction businesses.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "backlog",
+     "text": "受注残は17.9%増えて468億ドル。主に米州の建設マネジメントで増えた。",
+     "quote": "Our backlog for the year ended September 30, 2026 increased $7.1 billion, or 17.9%, to $46.8 billion as compared to $39.7 billion for the corresponding period last year, primarily due to an increase in our Americas Construction Management business.",
+     "sec": "事業の内容"
+    }
+   ],
+   "actions": [
+    "自社施工のリスクの高い建設事業から撤退（設計・コンサル中心へ）",
+    "地域ごとのリスクを見直し続ける",
+    "請求の回収を顧客・下請け・保険会社と交渉"
+   ],
+   "src": {
+    "desc": "10-K（2026年9月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/868857/000086885726000026/acm-20261002.htm"
+   }
+  }
+ ],
+ "others": [
+  {
+   "id": "JP_1963",
+   "name": "日揮ホールディングス",
+   "text": "日本のプラント3社の損失は別のカード「日本のプラント3社の大型案件と損失」にまとめています。"
+  }
+ ],
+ "next": [
+  "日本のプラントの大型案件の損失は？",
+  "フルアの方針は？",
+  "アメリカのプラントの決算状況は？",
+  "米国の設備工事会社のデータセンター需要は？"
+ ]
+}

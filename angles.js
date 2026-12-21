@@ -504,6 +504,7 @@ async function themeCard(P, scopes, cs) {
   const gs = new Set(scopes.filter(s => s.kind === "group" || s.kind === "sector").map(s => s.id));
   const meta = (await loadTopics()).find(c => c.match.words && has(c.match.words)
     && (!P.markets.length || !c.match.markets || P.markets.some(m => c.match.markets.includes(m)))
+    && !(cs.length && c.match.group_only) // 会社名つきの問いは会社ごとの深掘りに任せるカード
     && (cs.length ? cs.every(c2 => c.companies.includes(c2.id)) : [...(c.match.groups || []), ...(c.match.sectors || [])].some(g => gs.has(g))));
   return meta ? getJSON(`data/topic/${meta.id}.json`) : null;
 }
