@@ -16,6 +16,7 @@ const FMT = {
   pct: v => pct(v), signPct: v => signPct(v), yen: v => v == null ? "—" : Math.round(v / 1e4).toLocaleString("ja-JP") + "万円",
   age: v => v == null ? "—" : v.toFixed(1) + "歳", people: v => v == null ? "—" : Math.round(v).toLocaleString("ja-JP") + "人",
   x: v => v == null ? "—" : v.toFixed(2) + "倍",
+  score: v => v == null ? "—" : Math.round(v) + "点",
 };
 // 金額は to（比べる通貨）に直して書く。to が無ければその会社の通貨のまま
 const fmtM = (met, c, to) => { const v = val(met, c); return met.fmt === "money" ? (to ? moneyIn(v, c.currency, to) : moneyU(v, c.currency)) : FMT[met.fmt](v); };

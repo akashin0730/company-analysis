@@ -215,7 +215,7 @@ function fmtAnswer(t) {
 // ================================================================ 入口
 const homeState = { sector: "all", sel: null, stars: false };
 
-const HOME_EXAMPLES = ["来年伸びそうな業界は？", "トヨタの3年後の売上は？", "これから伸びそうな半導体の会社は？", "どの業界が元気？", "日本とアメリカ、どっちが儲かってる？", "面白い会社ある？"];
+const HOME_EXAMPLES = ["来年伸びそうな業界は？", "トヨタの3年後の売上は？", "これから伸びそうな半導体の会社は？", "どの業界が元気？", "日本とアメリカ、どっちが儲かってる？", "面白い会社ある？", "物言う株主が入っている建設会社は？"];
 function renderHome() {
   clearCharts();
   document.title = "サクッと企業未来予測";
@@ -717,6 +717,17 @@ async function quickPanel(v, val, id) {
   const cur = v.currency, A = (v.annual || []).slice(-5);
   const opOf = r => r.operating_income ?? r.pretax_income ?? null;
   const opL = A.some(r => r.operating_income != null) ? "営業利益" : "税引前利益";
+  // 0) 過去5年の売上（伸びているか）
+  const cg = (rs, f) => { const a = rs[0], b = rs.at(-1), y = a && b ? (new Date(b.end) - new Date(a.end)) / 3.156e10 : 0;
+    return a && b && a !== b && f(a) > 0 && f(b) > 0 && y >= 0.9 ? Math.pow(f(b) / f(a), 1 / y) - 1 : null; };
+  const rv = A.filter(r => r.revenue != null), rmx = Math.max(1, ...rv.map(r => r.revenue));
+  const rg = cg(rv, r => r.revenue), ups = rv.slice(1).filter((r, i) => r.revenue > rv[i].revenue).length;
+  const verdict = rg == null ? null : rg >= 0.03 && ups >= rv.length - 2 ? ["伸びている", "lo"] : rg >= 0.03 ? ["伸びている（波あり）", "lo"]
+    : rg <= -0.02 ? ["減っている", "hi"] : ["横ばい", "mid"];
+  const sales = rv.length ? `<div class="qcard"><h3>過去${rv.length}年の売上</h3>
+    ${verdict ? `<p class="qbig">売上は <span class="qlvl ${verdict[1]}">${verdict[0]}</span></p>` : ""}
+    <div class="qpo">${rv.map((r, i) => `<div><span class="y">${ym(r.end)}期</span><span class="qkb"><i class="op" style="width:${r.revenue / rmx * 100}%"></i></span><b class="${i && r.revenue < rv[i - 1].revenue ? "neg" : ""}">${moneyU(r.revenue, cur)}</b></div>`).join("")}</div>
+    ${rg != null ? `<p class="qsum">${rv.length - 1}年で年平均 <b class="${rg >= 0 ? "pos" : "neg"}">${signPct(rg)}</b>（${rv.length - 1}回のうち ${ups}回 前の年より増収）。${rv.at(-1).revenue / rv[0].revenue >= 1 ? `${ym(rv[0].end)}期の ${(rv.at(-1).revenue / rv[0].revenue).toFixed(2)}倍` : `${ym(rv[0].end)}期より ${pct(1 - rv.at(-1).revenue / rv[0].revenue)} 少ない`}です。</p>` : ""}</div>` : "";
   // 1) 過去5年の利益
   const pr = A.filter(r => opOf(r) != null || r.net_income != null);
   const mx = Math.max(1, ...pr.flatMap(r => [Math.abs(opOf(r) || 0), Math.abs(r.net_income || 0)]));
@@ -739,44 +750,57 @@ async function quickPanel(v, val, id) {
     <p class="qbig">${po(dl) != null ? pct(po(dl)) : "—"}<small>${ym(dl.end)}期</small></p>
     <p class="qsub">1株配当 ${dpsTxt(dl.dps)}${yld != null ? `・配当利回り ${pct(yld)}（株価 ${val.date}）` : ""}</p>
     <div class="qpo">${D.map(r => `<div><span class="y">${ym(r.end)}</span><span class="qkb"><i class="po" style="width:${Math.min(1, Math.max(0, po(r) ?? 0)) * 100}%"></i></span><b>${po(r) != null ? pct(po(r)) : "—"}</b></div>`).join("")}</div>
-    <p class="note">配当性向 = 1株配当 ÷ 1株利益（会社の開示値を優先）。${po(dl) > 1 ? "100%を超える年は、利益より多く配当しています。" : ""}</p>`
+    <p class="note">配当性向 = 1株配当 ÷ 1株利益（会社の開示値を優先）。${po(dl) > 1 ? "100%を超える年は、利益より多く配当しています。" : po(dl) != null && po(dl) < 0.1 && dl.net_income > 0 ? "10%未満と低く、増配・自社株買いを求める株主（ファンド）の提案を受けやすい水準です。" : ""}</p>`
     : `<p class="muted small">配当のデータがありません（無配、または開示から取り出せていません）。</p>`}</div>`;
 
-  box.innerHTML = `<h2 class="h-sm">すぐ分かる基本</h2><div class="qgrid">${profit}<div class="qcard" id="q-holders"><h3>株主構成と買収されやすさ</h3><p class="muted small">読み込み中…</p></div>${payout}</div>`;
+  box.innerHTML = `<h2 class="h-sm">すぐ分かる基本</h2><div class="qgrid">${sales}${profit}<div class="qcard" id="q-holders"><h3>株主構成と買収されやすさ</h3><p class="muted small">読み込み中…</p></div>${payout}</div>`;
 
-  // 3) 株主構成と買収されやすさ（目安）
-  const R = v.market === "jp" ? await getJSON(`data/u/rel/${encodeURIComponent(id)}.json`) : null;
-  const H = R?.shareholders || [];
-  const KJ = { company: "会社・団体", person: "個人", other: "持株会など", trust: "信託・名義（機関投資家）" };
+  // 3) 株主構成と買収されやすさ（目安）。分類と点数は scripts/holders.py が一覧用の要約（data/u/sector/）に入れたもの
+  const UI = await loadUni(), sec = UI?.companies.find(r => r[0] === id)?.[4];
+  const [R, S] = v.market === "jp" ? await Promise.all([getJSON(`data/u/rel/${encodeURIComponent(id)}.json`), sec ? getJSON(`data/u/sector/${sec}.json`) : null]) : [null, null];
+  const row = S?.companies.find(x => x.id === id) || {};
+  const H = R?.shareholders || [], F = row.funds || [];
+  const hn = s => nfk(s).replace(/\(常任代理人[^)]*\)?/g, "").replace(/株式会社|㈱/g, "").trim();
+  const fundOf = h => { const n = nfk(h.name).toUpperCase().replace(/\(常任代理人[^)]*\)?/g, "").trim(); return F.find(f => n.startsWith(nfk(f[0]).slice(0, 20))); };
   const parent = (R?.affiliates || []).find(x => x.kind === "parent"), rel = (R?.affiliates || []).find(x => x.kind === "other_related");
-  const sum = k => H.filter(h => h.kind === k).reduce((a, h) => a + (h.ratio || 0), 0);
-  const stable = sum("company") + sum("person") + sum("other"), top10 = H.reduce((a, h) => a + (h.ratio || 0), 0);
-  const top = H[0], hn = s => nfk(s).replace(/\(常任代理人[^)]*\)/g, "").replace(/株式会社|㈱/g, "").trim();
-  const pbr = val?.pbr, eq = [...(v.annual || [])].reverse().find(r => r.cash != null);
-  const cashR = eq?.cash != null && val?.cap && val.cur === cur ? eq.cash / val.cap : null;
-  let lvl, why = [];
-  if (parent) { lvl = ["低い", "lo"]; why.push(`親会社（${esc(nfk(parent.name))}）が議決権の ${parent.vote ?? "過半"}% を持つ子会社です。外部からの買収は親会社が手放さない限り起きにくく、逆に親会社による完全子会社化（TOB）はありえます。`); }
+  const actR = F.filter(f => f[2]).reduce((x, f) => x + f[1], 0);
+  const pbr = val?.pbr, cashRow = [...(v.annual || [])].reverse().find(r => r.cash != null);
+  const cashR = cashRow?.cash != null && val?.cap && val.cur === cur ? cashRow.cash / val.cap : null;
+  const po0 = dl ? po(dl) : null, sc = row.takeover;
+  const lvl = sc == null ? null : sc < 35 ? ["低い", "lo"] : sc < 60 ? ["ふつう", "mid"] : ["高め", "hi"];
+  const why = [], top = H[0];
+  if (parent) why.push(`親会社（${esc(nfk(parent.name))}）が議決権の ${parent.vote ?? "過半"}% を持つ子会社です。外部からの買収は親会社が手放さない限り起きにくく、逆に親会社による完全子会社化（TOB）はありえます。`);
   else if (H.length) {
-    if ((top?.ratio || 0) >= 1 / 3 && top.kind !== "trust") why.push(`筆頭株主の ${esc(hn(top.name))} が ${pct(top.ratio)} を持ち、株主総会の特別決議を否決できる（3分の1超）水準です。`);
+    if ((top?.ratio || 0) >= 1 / 3 && top.kind !== "trust" && !fundOf(top)) why.push(`筆頭株主の ${esc(hn(top.name))} が ${pct(top.ratio)} を持ち、株主総会の特別決議を否決できる（3分の1超）水準です。`);
     else if (rel) why.push(`${esc(nfk(rel.name))} が議決権の ${rel.vote}% を持つ「その他の関係会社」です。`);
-    why.push(`上位10名のうち、会社・個人・持株会など売買しにくい株主が ${pct(stable)}、信託銀行など機関投資家の名義が ${pct(sum("trust"))} です。`);
-    const strong = (top?.ratio || 0) >= 1 / 3 && top.kind !== "trust" || (rel?.vote || 0) >= 33.4 || stable >= 0.5;
-    lvl = strong ? ["低い", "lo"] : stable >= 0.25 ? ["ふつう", "mid"] : ["高め", "hi"];
+    if (row.stable != null) why.push(row.stable >= 0.5 ? `事業会社・創業家・持株会など売買しにくい「安定株主」が上位10名で ${pct(row.stable)} あり、買収を防ぎやすい構成です。`
+      : row.dispersed ? `安定株主が少なく（上位10名で ${pct(row.stable)}）、${row.top10 < 0.3 ? `上位10名を合わせても ${pct(row.top10)} しかない、` : ""}株主が散らばった会社です。まとまった株を買い集めれば発言力を持ちやすくなります。`
+      : `上位10名のうち、安定株主は ${pct(row.stable)}、信託銀行など機関投資家の名義は ${pct(row.inst || 0)} です。`);
   }
+  if (F.length) why.push(`${actR > 0 ? "<b>物言う株主として知られるファンド</b>" : "ファンド・投資会社"}が大株主にいます（${F.map(f => `${esc(hn(f[0]))} ${pct(f[1])}`).join("、")}）。${actR > 0 ? "増配・自社株買いや経営改革の提案、株の買い増しが起きやすい状態です。" : ""}`);
+  if (po0 != null && row.low_payout) why.push(`配当性向が ${pct(po0)} と低く、利益を株主にあまり回していません。「株主に寄り添う」増配・自社株買いの提案でファンドが入り込む余地があります。`);
   if (pbr != null) why.push(pbr < 1 ? `PBR ${pbr.toFixed(2)}倍で、純資産より安く評価されています（買い手から見ると割安）。` : `PBR ${pbr.toFixed(2)}倍。`);
   if (cashR != null && cashR >= 0.3) why.push(`手元の現金が時価総額の ${pct(cashR)} あり、買い手にとって魅力になりえます。`);
-  if (lvl && lvl[1] !== "lo" && pbr != null && pbr < 1 && stable < 0.25) lvl = ["高め", "hi"];
-  // 時価総額が1兆円を超えると、買える相手が限られる
   const capY = val?.cap != null ? toYen(val.cap, val.cur) : null;
-  if (capY >= 1e12) { why.push(`時価総額が ${moneyIn(val.cap, val.cur, "JPY")} と大きく、買収には巨額の資金が要ります。`); if (lvl?.[1] === "hi") lvl = ["ふつう", "mid"]; }
-  const segs = Object.keys(KJ).map(k => [k, sum(k)]).filter(([, x]) => x > 0);
-  $("#q-holders").innerHTML = `<h3>株主構成と買収されやすさ</h3>${lvl ? `<p class="qbig">買収されやすさ <span class="qlvl ${lvl[1]}">${lvl[0]}</span></p>` : ""}
-    ${H.length ? `<div class="qstack" title="上位10名の大株主の持ち株の割合">${segs.map(([k, x]) => `<i class="k-${k}" style="width:${x * 100}%" title="${esc(KJ[k])} ${pct(x)}"></i>`).join("")}</div>
-      <p class="qleg">${segs.map(([k, x]) => `<span><i class="k-${k}"></i>${esc(KJ[k])} ${pct(x)}</span>`).join("")}<span><i></i>その他の株主 ${pct(Math.max(0, 1 - top10))}</span></p>
-      <ol class="qhold">${H.slice(0, 5).map(h => `<li><span>${esc(hn(h.name))}</span><b>${pct(h.ratio)}</b></li>`).join("")}</ol>`
-      : `<p class="muted small">${v.market === "us" ? "米国の年次報告書（10-K）には大株主の一覧がないため、株主構成は出せません。" : "大株主の一覧を取り出せていません。"}</p>`}
+  if (capY >= 1e12) why.push(`時価総額が ${moneyIn(val.cap, val.cur, "JPY")} と大きく、買収には巨額の資金が要ります。`);
+  const segs = [["stable", "安定株主（会社・個人・持株会など）", row.stable], ["fund", "ファンド・投資会社", (row.fund || 0) - actR], ["activist", "物言う株主", actR],
+    ["trust", "信託・保管銀行の名義（機関投資家）", row.inst]].filter(x => x[2] > 0.0005);
+  const flags = [row.activist && `<span class="hi">物言う株主あり</span>`, row.fund >= 0.05 && !row.activist && `<span class="mid">ファンド ${pct(row.fund)}</span>`,
+    row.dispersed && `<span class="mid">株主が散らばっている</span>`, row.low_payout && `<span class="mid">配当性向が低い</span>`].filter(Boolean);
+  const top10 = row.top10 ?? H.reduce((a, h) => a + (h.ratio || 0), 0);
+  $("#q-holders").innerHTML = `<h3>株主構成と買収されやすさ</h3>${lvl ? `<p class="qbig">買収されやすさ <span class="qlvl ${lvl[1]}">${lvl[0]}</span><small>${sc}点／100</small></p>` : ""}
+    ${flags.length ? `<p class="qflags">${flags.join("")}</p>` : ""}
+    ${H.length ? `<div class="qstack" title="上位10名の大株主の持ち株の割合">${segs.map(([k, l, x]) => `<i class="k-${k}" style="width:${x * 100}%" title="${esc(l)} ${pct(x)}"></i>`).join("")}</div>
+      <p class="qleg">${segs.map(([k, l, x]) => `<span><i class="k-${k}"></i>${esc(l)} ${pct(x)}</span>`).join("")}<span><i></i>上位10名の外 ${pct(Math.max(0, 1 - top10))}</span></p>
+      <ol class="qhold">${H.slice(0, 5).map(h => { const f = fundOf(h); return `<li><span>${esc(hn(h.name))}${f ? `<em class="${f[2] ? "act" : "fd"}">${f[2] ? "物言う株主" : "ファンド"}</em>` : ""}</span><b>${pct(h.ratio)}</b></li>`; }).join("")}</ol>`
+      : `<p class="muted small">${v.market === "us" ? "米国の年次報告書（10-K）には大株主の一覧がないため、株主構成と買収されやすさは出せません。" : "大株主の一覧を取り出せていません。"}</p>`}
     ${why.length ? `<ul class="qwhy">${why.map(w => `<li>${w}</li>`).join("")}</ul>` : ""}
-    <p class="note">大株主の構成・PBR・手元資金から機械的に出した目安です。持ち合いや買収防衛策、経営陣の方針は考えていません。投資の判断にはお使いにならないでください。${R?.url ? ` <a href="${esc(R.url)}" target="_blank" rel="noopener">有報の原文</a>（提出 ${esc(R.filed || "")}）` : ""}</p>`;
+    <p class="note">大株主の顔ぶれ・PBR・配当性向・時価総額から機械的に出した目安です。「物言う株主」は報道で知られるファンド名との照合で、漏れや当てはまらない場合があります。持ち合いや買収防衛策、経営陣の方針は考えていません。投資の判断にはお使いにならないでください。${R?.url ? ` <a href="${esc(R.url)}" target="_blank" rel="noopener">有報の原文</a>（提出 ${esc(R.filed || "")}）` : ""}</p>
+    ${v.market === "jp" ? `<p class="chips"><button type="button" class="chip" data-q="${esc(`物言う株主が入っている${v.sector_name}の会社は？`)}">同じ業種で物言う株主がいる会社</button><button type="button" class="chip" data-q="${esc(`買収されやすい${v.sector_name}の会社は？`)}">同じ業種で買収されやすい会社</button></p>` : ""}`;
+  $$("#q-holders [data-q]").forEach(b => b.onclick = () => {
+    const box = $("#co-ask"), inp = box?.querySelector("input,textarea");
+    if (inp) { inp.value = b.dataset.q; box.querySelector("form")?.requestSubmit(); box.scrollIntoView({ behavior: "smooth" }); }
+  });
 }
 
 // 中計・DX戦略タブ（data/deep/<id>.json。会社サイト・適時開示・有報を Claude が読んで手で整理）

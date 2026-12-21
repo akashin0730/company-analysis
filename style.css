@@ -637,3 +637,17 @@ a.lm-node.faint { padding-left: 11px; }
 .qhold li { display: flex; justify-content: space-between; gap: 8px; } .qhold li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qhold b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .qwhy { margin: 0; padding-left: 18px; font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; }
+/* 株主の散らばり・ファンド（2026-12-21） */
+.qleg i.k-stable, .qstack i.k-stable { background: var(--jp); } .qleg i.k-fund, .qstack i.k-fund { background: var(--us); }
+.qleg i.k-activist, .qstack i.k-activist { background: var(--neg); }
+.qflags { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.qflags span { font-size: 12px; padding: 2px 10px; border-radius: 999px; }
+.qflags .hi { background: color-mix(in srgb, var(--neg) 16%, transparent); color: var(--neg); font-weight: 700; }
+.qflags .mid { background: var(--warm); color: var(--us-text); }
+.qhold em { font-style: normal; font-size: 10.5px; margin-left: 6px; padding: 0 6px; border-radius: 4px; }
+.qhold em.act { background: color-mix(in srgb, var(--neg) 16%, transparent); color: var(--neg); } .qhold em.fd { background: var(--warm); color: var(--us-text); }
+.qbig small { font-size: 12px; font-weight: 400; color: var(--text-2); margin-left: 8px; }
+.qpo b.neg { color: var(--neg); }
+.qgrid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.qgrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.qpo > div { grid-template-columns: 70px 1fr auto; } .qpo b { min-width: 56px; white-space: nowrap; }

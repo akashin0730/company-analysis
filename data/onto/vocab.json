@@ -560,6 +560,58 @@
   },
   "metrics": [
     {
+      "key": "takeover",
+      "label": "買収されやすさ（目安・100点満点）",
+      "field": "takeover",
+      "fmt": "score",
+      "jp_only": true,
+      "words": [
+        "買収されやすい",
+        "買収されにくい",
+        "買収されやすさ",
+        "乗っ取",
+        "狙われ",
+        "re:\\btob\\b"
+      ]
+    },
+    {
+      "key": "activist",
+      "label": "物言う株主の持ち株（上位10名）",
+      "field": "act",
+      "fmt": "pct",
+      "jp_only": true,
+      "words": [
+        "物言う",
+        "アクティビスト",
+        "activist"
+      ]
+    },
+    {
+      "key": "fund",
+      "label": "ファンドの持ち株（上位10名）",
+      "field": "fund",
+      "fmt": "pct",
+      "jp_only": true,
+      "words": [
+        "ファンド",
+        "投資ファンド",
+        "投資組合"
+      ]
+    },
+    {
+      "key": "stable",
+      "label": "安定株主の割合（上位10名）",
+      "field": "stable",
+      "fmt": "pct",
+      "jp_only": true,
+      "words": [
+        "安定株主",
+        "散らば",
+        "株主が分散",
+        "浮動株"
+      ]
+    },
+    {
       "key": "mcap",
       "label": "時価総額",
       "field": "market_cap",
@@ -850,7 +902,9 @@
     "不調",
     "落ち",
     "最下位",
-    "若い"
+    "若い",
+    "散らば",
+    "されにくい"
   ],
   "compare_words": [
     "比べ",
