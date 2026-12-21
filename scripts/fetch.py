@@ -852,6 +852,56 @@ def _derive(rows: list[dict], market: str = ""):
         prev = r
 
 
+# 株価（data/u/prices.json、全業種データの更新で毎週取得）から時価総額の概算。app.js の valuation() と同じ考え方
+_PRICES = None
+_SPLITS = [y for f in (2, 3, 4, 5, 10, 20, 25, 50, 100, 1000) for y in (f, 1 / f)]
+
+
+def _prices() -> dict:
+    global _PRICES
+    if _PRICES is None:
+        _PRICES = (read_json(DATA / "u" / "prices.json", {}) or {}).get("p", {})
+    return _PRICES
+
+
+def _split_factor(x):
+    if not x or x <= 0:
+        return None
+    # 純利益 ÷ EPS（期中平均・自己株式を除く）は発行済株式数より少し小さいので、下側を広めに見る
+    return next((f for f in _SPLITS if 0.8 <= x / f <= 1.07), None)
+
+
+def market_cap(v: dict) -> dict:
+    """{market_cap, price, price_date}。株価と決算の通貨が違う（米国上場の外国企業）・EPSと株式数がかみ合わない会社は出さない。"""
+    pr = _prices().get(v["id"])
+    a = next((r for r in reversed(v["annual"]) if r.get("eps") is not None and r.get("net_income") is not None), None)
+    # 米国上場の外国企業は ADR（1株預託証券 = 原株の何株分かが会社ごとに違う）が多いので出さない
+    same = v["currency"] == ("JPY" if v["market"] == "jp" else "USD") and not (
+        v["market"] == "us" and (v.get("country") or v.get("accounting") == "IFRS"))
+    if not pr or not a or not same:
+        return {}
+    end = dt.date.fromisoformat(a["end"])
+    sh = next((r["shares"] for r in reversed(v["annual"]) if r.get("shares")
+               and abs((dt.date.fromisoformat(r["end"]) - end).days) <= 400), None)
+    implied = a["net_income"] / a["eps"] if a["eps"] else None
+    shares = sh or implied
+    if sh and implied and implied > 0:
+        k = _split_factor(implied / sh)
+        if k and v["market"] == "jp":
+            shares = sh * k
+        elif (k or implied / sh < 0.45 or implied / sh > 1.6):
+            # 日本: EPS と株式数がかみ合わない（開示の誤りなど）ので出さない。米国: 株式数の単位違いが多いので 純利益 ÷ EPS を使う
+            if v["market"] == "jp":
+                return {}
+            shares = implied
+    if not shares or shares <= 0:
+        return {}
+    eq = next((r["equity"] for r in reversed(v["annual"]) if r.get("equity") is not None), None)
+    if eq and eq > 0 and not 0.02 <= pr[0] * shares / eq <= 200:
+        return {}  # 純資産の0.02倍未満・200倍超は、株式併合・分割の取り違えなどの可能性が高い
+    return {"market_cap": round(pr[0] * shares), "price": pr[0], "price_date": pr[1]}
+
+
 def _summary(v: dict) -> dict:
     a = v["annual"]
     last = a[-1] if a else {}
@@ -872,12 +922,18 @@ def _summary(v: dict) -> dict:
                      and abs((dt.date.fromisoformat(r["end"]) - ly).days) < 20), None)
         if same:
             yoy_i = growth(li.get("revenue"), same.get("revenue"))
+    eq = next((r["equity"] for r in reversed(a) if r.get("equity") is not None), None)
+    mc = market_cap(v)
     return {"id": v["id"], "name": v["name"], "name_en": v.get("name_en"), "market": v["market"], "code": v["code"], "sector": v["sector"],
             "currency": v["currency"], "fy_end": last.get("end"), "revenue": last.get("revenue"),
             "operating_income": last.get("operating_income"), "net_income": last.get("net_income"),
             "rev_growth": growth(last.get("revenue"), prev.get("revenue")), "rev_cagr3": cagr,
             "op_margin": last.get("op_margin"), "pretax_margin": last.get("pretax_margin"), "net_margin": last.get("net_margin"), "roe": last.get("roe"),
             "equity_ratio": last.get("equity_ratio"), "fcf": last.get("fcf"),
+            # 純資産（親会社の株主に帰属する持分。無ければ純資産合計）と時価総額・PBR
+            "equity": eq, **mc,
+            "payout": last.get("payout") if last.get("payout") is not None else
+            (last["dps"] / last["eps"] if last.get("dps") is not None and (last.get("eps") or 0) > 0 else None), "pbr": mc["market_cap"] / eq if mc and eq and eq > 0 else None,
             "employees": last.get("employees"), "avg_salary": last.get("avg_salary"), "avg_age": last.get("avg_age"),
             "rnd_ratio": last.get("rnd_ratio"), "gross_margin": last.get("gross_margin"), "shares": last.get("shares"),
             "female_mgr": last.get("female_mgr"),

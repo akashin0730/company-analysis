@@ -598,3 +598,42 @@ a.lm-node.faint { padding-left: 11px; }
 .mk-switch { flex: none; }
 .mk-switch button { min-height: 36px; padding: 0 14px; font-weight: 700; }
 @media (max-width: 640px) { .mk-switch { order: 3; } }
+
+/* 会社ページ: 時価総額・純資産を一番上に（.kpis .big）と「すぐ分かる基本」（2026-12-21） */
+.kpis .big { background: var(--accent-soft); }
+.kpis .big b { font-size: 19px; line-height: 1.3; white-space: nowrap; }
+.kpis em { font-style: normal; font-size: 11px; color: var(--text-2); margin-top: 2px; }
+.quick { display: flex; flex-direction: column; gap: 10px; }
+.quick .h-sm { margin: 0; }
+.qgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.qcard { background: var(--surface); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.qcard h3 { margin: 0; font-size: 15px; }
+.qcard .note { margin: 0; font-size: 11px; }
+.qkb { position: relative; display: block; height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.qkb i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--jp); }
+.qkb i.ni { background: var(--us); } .qkb i.neg { background: var(--neg); } .qkb i.po { background: var(--pos); }
+.qprof { display: flex; flex-direction: column; gap: 8px; }
+.qprof > div { display: grid; grid-template-columns: 70px 1fr; gap: 2px 10px; align-items: center; }
+.qprof .y { grid-row: span 2; font-size: 12px; color: var(--text-2); }
+.qv { display: grid; grid-template-columns: 1fr minmax(0, 150px); gap: 8px; align-items: center; }
+.qv em { font-style: normal; font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qsum, .qsub { margin: 0; font-size: 13px; } .qsum .pos { color: var(--pos); } .qsum .neg { color: var(--neg); }
+.qbig { margin: 0; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.qbig small { font-size: 12px; font-weight: 400; color: var(--text-2); margin-left: 8px; }
+.qpo > div { display: grid; grid-template-columns: 70px 1fr 56px; gap: 8px; align-items: center; font-size: 12px; }
+.qpo .y { color: var(--text-2); } .qpo b { text-align: right; font-variant-numeric: tabular-nums; }
+.qlvl { display: inline-block; font-size: 16px; padding: 2px 12px; border-radius: 999px; vertical-align: 3px; }
+.qlvl.lo { background: color-mix(in srgb, var(--pos) 16%, transparent); color: var(--pos); }
+.qlvl.mid { background: var(--warm); color: var(--us-text); }
+.qlvl.hi { background: color-mix(in srgb, var(--neg) 16%, transparent); color: var(--neg); }
+.qstack { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--grid); }
+.qstack i, .qleg i { display: inline-block; height: 100%; }
+.qleg { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--text-2); }
+.qleg i { width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; background: var(--grid); }
+.qleg i.k-company, .qstack i.k-company { background: var(--jp); } .qleg i.k-person, .qstack i.k-person { background: var(--us); }
+.qleg i.k-other, .qstack i.k-other { background: var(--pos); } .qleg i.k-trust, .qstack i.k-trust { background: var(--text-2); }
+.k-company { background: var(--jp); } .k-person { background: var(--us); } .k-other { background: var(--pos); } .k-trust { background: var(--text-2); }
+.qhold { margin: 0; padding-left: 20px; font-size: 12.5px; }
+.qhold li { display: flex; justify-content: space-between; gap: 8px; } .qhold li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qhold b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.qwhy { margin: 0; padding-left: 18px; font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; }
