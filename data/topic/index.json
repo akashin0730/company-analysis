@@ -113,6 +113,31 @@
    ]
   },
   {
+   "id": "jp-gc-dx",
+   "kind": "theme",
+   "title": "日本のゼネコンのDX・ロボット・BIM",
+   "match": {
+    "groups": [
+     "gc"
+    ],
+    "markets": [
+     "jp"
+    ],
+    "group_only": true,
+    "words": [
+     "re:^(?!.*(利益率|売上|年収|株価)).*(dx|デジタル|ロボット|ロボティクス|自動化|自動運転|自動施工|無人化|遠隔操作|遠隔操縦|省人化|bim|cim|ict|(^|[^a-z])ai([^a-z]|$))"
+    ]
+   },
+   "companies": [
+    "JP_1812",
+    "JP_1803",
+    "JP_1801",
+    "JP_1802",
+    "JP_1808",
+    "JP_1893"
+   ]
+  },
+  {
    "id": "us-home-rate",
    "kind": "theme",
    "title": "米国のホームビルダーの金利と値引き",
