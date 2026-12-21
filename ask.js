@@ -530,7 +530,7 @@ const TOPIC_Q = {
   holders: n => `${n}の株主構成は？`, parent: n => `${n}の親会社は？`, group: n => `${n}の子会社・グループ会社は？`, segments: n => `${n}の事業別の売上と利益は？`,
   regions: n => `${n}の地域別の売上は？`, history: n => `${n}の売上の推移は？`, dividend: n => `${n}の配当は？`, valuation: n => `${n}の株価と時価総額は？`,
   business: n => `${n}はどんな会社？`, strategy: n => `${n}の今後の方針は？`, risks: n => `${n}のリスクは？`, peers: n => `${n}の競合はどこ？`,
-  profile: n => `${n}の決算期と会計基準は？`, compare: n => `${n}の利益率は同業と比べてどう？`, dx: n => `${n}のDXは？`, links: n => `${n}のつながりは？`,
+  profile: n => `${n}の決算期と会計基準は？`, compare: n => `${n}の利益率は同業と比べてどう？`, dx: n => `${n}のDXは？`, links: n => `${n}のつながりは？`, tech: n => `${n}の重要技術と特許は？`,
 };
 const topicChips = (c, skip = []) => ["holders", "links", "segments", "history", "group", "peers", "business", "dividend", "strategy", "compare", "dx"]
   .filter(k => !skip.includes(k)).slice(0, 4).map(k => TOPIC_Q[k](nm(c)));
@@ -897,8 +897,32 @@ async function ansPair(a, b, P) {
     chips: [`${na}の株主構成は？`, `${nb}の株主構成は？`] };
 }
 
+// 「〇〇の特許は？」「〇〇の水素の技術は？」: data/deep/<id>.json の tech（特許・発表で裏づけた重要技術）で答える。
+// 質問に「水素」「粉」のような言葉があれば、それに当たる技術を先に出す
+function tTech(c, F, P) {
+  const n = nm(c), T = F.deep?.tech, q = qn(P?.q || "");
+  if (!T) {
+    const r = F.view?.annual?.at(-1)?.rnd;
+    return { a: [`**${n}の重要技術・特許**`, `${n}の重要技術（特許や会社の発表で裏づけたもの）は、まだ整理できていません。深掘りを作った会社から順に足しています。`,
+      r ? `研究開発費は ${moneyU(r, F.view?.currency)}（最新の決算期）です。` : null].filter(Boolean).join("\n"),
+      html: `<p class="qa-note">特許そのものは <a href="https://www.j-platpat.inpit.go.jp/" target="_blank" rel="noopener">J-PlatPat</a> や <a href="https://patents.google.com/" target="_blank" rel="noopener">Google Patents</a> で会社名（出願人）から探せます。</p>` + filingNote(c, F) };
+  }
+  const items = T.items || [], said = x => (x.tags || []).filter(t => q.includes(qn(t)));
+  const hits = items.filter(x => said(x).length), words = [...new Set(hits.flatMap(said))];
+  const shown = [...hits, ...items.filter(x => !hits.includes(x))];
+  const lines = [`**${n}の重要技術・特許**`, T.summary || ""];
+  if (hits.length) lines.push("", `「${words.join("・")}」に関わる技術: ${hits.map(x => x.name).join("、")}`);
+  shown.forEach(x => lines.push(`- **${x.name}**${x.stage ? `（${x.stage}）` : ""}: ${x.what}${x.why ? ` ${x.why}` : ""}`));
+  if (T.patents?.length) lines.push("", `特許の数: ${T.patents.map(p => `${p.holder} ${p.year}年 特許${p.granted ?? "—"}件・公開${p.published ?? "—"}件`).join("、")}`);
+  const evs = shown.flatMap(x => (x.evidence || []).filter(e => e.url).map(e => ({ ...e, of: x.name }))).slice(0, 8);
+  const html = (evs.length ? `<p class="ang-lbl">裏づけ（特許公報・発表など）</p><ul class="src">${evs.map(e => `<li>${esc(e.kind || "")}: <a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.label)}</a>${e.date ? `（${esc(e.date)}）` : ""}</li>`).join("")}</ul>` : "")
+    + more(`#co=${c.id}&t=tech`, `${n}の重要技術を見る`)
+    + `<p class="qa-note">特許があることは、その技術が売上になっていることを意味しません。${esc(T.read || F.deep.read || "")} に読み取り。</p>`;
+  return { a: lines.filter(x => x != null).join("\n"), html, chips: [`${n}の中計は？`, `${n}のDXは？`] };
+}
+
 const TOPIC_FN = { links: tLinks, dx: tDX, holders: tHolders, parent: (c, F, P) => tGroup(c, F, P, "parent"), group: tGroup, segments: tSegments, regions: tRegions, history: tHistory,
-  dividend: tDividend, valuation: tValuation, business: tBusiness, strategy: tStrategy, risks: tRisks, peers: tPeers, profile: tProfile, nodata: tNoData };
+  dividend: tDividend, valuation: tValuation, business: tBusiness, strategy: tStrategy, tech: tTech, risks: tRisks, peers: tPeers, profile: tProfile, nodata: tNoData };
 async function ansTopics(c, topics, P) {
   const F = await coFiles(c.id);
   await loadPrices();

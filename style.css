@@ -637,3 +637,13 @@ a.lm-node.faint { padding-left: 11px; }
 .qhold li { display: flex; justify-content: space-between; gap: 8px; } .qhold li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .qhold b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .qwhy { margin: 0; padding-left: 18px; font-size: 12.5px; display: flex; flex-direction: column; gap: 3px; }
+
+/* 重要技術タブ */
+.techs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 8px 0 16px; }
+.tech { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.tech h3 { margin: 0 0 4px; font-size: 16px; }
+.tech p { margin: 6px 0; }
+.tech-why b { font-size: 12px; color: var(--text-2); margin-right: 4px; }
+.tev { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.tev-k { display: inline-block; min-width: 3.5em; font-size: 11px; color: var(--text-2); border: 1px solid var(--border); border-radius: 6px; padding: 0 5px; margin-right: 6px; text-align: center; }
+.tech h3 .st { font-size: 11px; font-weight: 600; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
