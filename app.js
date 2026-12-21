@@ -460,7 +460,15 @@ async function renderCompany(id) {
     c.roe != null && `ROE ${pct(c.roe)}`].filter(Boolean);
   if (val?.per != null) tags.push(`PER ${val.per.toFixed(1)}倍`);
   if (val?.cap != null) tags.push(`時価総額 ${capTxt(val.cap, val.cur)}`);
-  const kpi = [["売上の伸び（3年平均）", signPct(c.rev_cagr3)], [c.pretax_margin != null ? "税引前利益率" : "営業利益率", pct(margin(c))],
+  // 時価総額と純資産は一番上に（2026-12-21 要望「純資産・時価総額がすぐわかるように」）
+  const eqRow = [...(v.annual || [])].reverse().find(r => r.equity != null);
+  const kYen = (x, cur) => cur && cur !== "JPY" && toYen(x, cur) != null ? moneyIn(x, cur, "JPY") : "";
+  const kpi = [
+    ["時価総額", val?.cap != null ? capTxt(val.cap, val.cur) : "—",
+      val?.cap != null ? [kYen(val.cap, val.cur), `株価 ${priceTxt(val.price, val.cur)}（${val.date}）`].filter(Boolean).join("・") : val?.price != null ? "株価と決算の株式数がかみ合わず未計算" : "株価データなし"],
+    ["純資産", eqRow ? moneyU(eqRow.equity, v.currency) : "—",
+      eqRow ? [kYen(eqRow.equity, v.currency), `${ym(eqRow.end)}期末`, val?.pbr != null ? `PBR ${val.pbr.toFixed(2)}倍` : ""].filter(Boolean).join("・") : ""],
+    ["売上の伸び（3年平均）", signPct(c.rev_cagr3)], [c.pretax_margin != null ? "税引前利益率" : "営業利益率", pct(margin(c))],
     ["ROE", pct(c.roe)], ["自己資本比率", pct(c.equity_ratio)]];
   const O = await loadOnto(), on = O?.byId[id] ? await ontoDetail(id) : null;
   const topicCards = ((await getJSON("data/topic/index.json"))?.cards || []).filter(t => (t.companies || []).includes(id));
@@ -487,8 +495,9 @@ async function renderCompany(id) {
         <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
         <p class="sim-entry"><a class="btn-soft" href="#sim=${esc(id)}">シナリオで試す →</a><span class="muted small">買収・売却・利益率の改善などを組み合わせて計算</span></p>
       </div>
-      <div class="kpis">${kpi.map(([l, x]) => `<div><span>${esc(l)}</span><b>${x}</b></div>`).join("")}</div>
+      <div class="kpis">${kpi.map(([l, x, n], i) => `<div${i < 2 ? ' class="big"' : ""}><span>${esc(l)}</span><b>${x}</b>${n ? `<em>${esc(n)}</em>` : ""}</div>`).join("")}</div>
     </section>
+    <section class="quick" id="co-quick"></section>
     <div class="co-body">
       <div class="co-left">
         <div class="tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${coState.tab === k}">${l}</button>`).join("")}</div>
@@ -549,7 +558,9 @@ async function renderCompany(id) {
 
   // 同業比較: 売上（規模）・売上の伸び・利益率を切り替えて見る
   const PEER_M = { size: { l: "売上", v: x => yenSize(x), f: x => { const y = yenSize(x), pre = (x.currency || "JPY") === "JPY" ? "" : "約"; return pre + (y >= 1e12 ? (y / 1e12).toFixed(1) + "兆円" : Math.round(y / 1e8).toLocaleString("ja-JP") + "億円"); } }, growth: { l: "売上の前期比", v: x => x.rev_growth, f: x => signPct(x.rev_growth) },
-    margin: { l: c.pretax_margin != null ? "税引前利益率" : "営業利益率", v: margin, f: x => pct(margin(x)) } };
+    margin: { l: c.pretax_margin != null ? "税引前利益率" : "営業利益率", v: margin, f: x => pct(margin(x)) },
+    mcap: { l: "時価総額", v: x => toYen(x.market_cap, x.currency), f: x => moneyIn(x.market_cap, x.currency, "JPY") },
+    equity: { l: "純資産", v: x => toYen(x.equity, x.currency), f: x => moneyIn(x.equity, x.currency, "JPY") } };
   const drawPeers = k => {
     const M = PEER_M[k], peers = peerRows.filter(x => M.v(x) != null && isFinite(M.v(x))).sort((a, b) => M.v(b) - M.v(a));
     const mx = Math.max(1e-9, ...peers.map(x => Math.abs(M.v(x))));
@@ -563,6 +574,7 @@ async function renderCompany(id) {
     $$("[data-pk]").forEach(b => b.onclick = () => drawPeers(b.dataset.pk));
   };
   drawPeers("size");
+  quickPanel(v, val, id);
 
   askPanel($("#co-ask"), { target: id, title: `${v.name}に聞く`, note: "開示資料と決算データをもとに用意した回答です。出典つき。",
     faq: ins?.faq || [], srcLabel, placeholder: "何でも聞いてください", base: { co: id } });
@@ -662,24 +674,31 @@ const loadPrices = async () => PRICES ??= (await getJSON("data/u/prices.json")) 
 function valuation(v, P) {
   const pr = P?.p?.[v.id]; if (!pr) return null;
   const a = [...(v.annual || [])].reverse().find(r => r.eps != null && r.net_income != null);
-  const same = v.market === "jp" ? v.currency === "JPY" : v.currency === "USD";
+  // 米国上場の外国企業（ADR が多く、1株が原株の何株分かが会社ごとに違う）も出さない。scripts/fetch.py の market_cap() と同じ考え方
+  const same = v.market === "jp" ? v.currency === "JPY" : v.currency === "USD" && !v.country && v.accounting !== "IFRS";
   if (!a || !same) return { price: pr[0], date: pr[1], cur: v.market === "jp" ? "JPY" : "USD" };
   // 株式数は EPS と同じ期（無ければ1年以内）のものだけ使う。古い値しかなければ 純利益 ÷ EPS で代える
   const near = r => r.shares && Math.abs(new Date(r.end) - new Date(a.end)) <= 400 * 864e5;
   const sh = [...(v.annual || [])].reverse().find(near)?.shares;
   const implied = a.eps ? a.net_income / a.eps : null;
   let shares = sh || implied;
-  if (v.market === "jp" && sh && implied > 0) {
+  if (sh && implied > 0) {
     // 期末のあとに株式分割があると、EPS は分割後・株式数は分割前になる。倍率が分割らしければ株式数を合わせる
     const k = splitFactor(implied / sh);
-    if (k) shares = sh * k;
-    else if (implied / sh < 0.45 || implied / sh > 1.6) {
-      // EPS と株式数がかみ合わない（開示の誤りなど）。どちらが正しいか分からないので出さない
-      return { price: pr[0], date: pr[1], cur: v.currency, mismatch: true };
+    if (k && v.market === "jp") shares = sh * k;
+    else if (k || implied / sh < 0.45 || implied / sh > 1.6) {
+      // 日本: EPS と株式数がかみ合わない（開示の誤りなど）。どちらが正しいか分からないので出さない
+      // 米国: 株式数の単位違いが多いので 純利益 ÷ EPS を使う
+      if (v.market === "jp") return { price: pr[0], date: pr[1], cur: v.currency, mismatch: true };
+      shares = implied;
     }
   }
-  return { price: pr[0], date: pr[1], cur: v.currency, per: a.eps > 0 ? pr[0] / a.eps : null,
-    cap: shares > 0 ? pr[0] * shares : null };
+  let cap = shares > 0 ? pr[0] * shares : null;
+  const eq = [...(v.annual || [])].reverse().find(r => r.equity != null)?.equity;
+  // 純資産の0.02倍未満・200倍超は、株式併合・分割の取り違えの可能性が高いので出さない
+  if (cap != null && eq > 0 && !(cap / eq >= 0.02 && cap / eq <= 200)) return { price: pr[0], date: pr[1], cur: v.currency, mismatch: true };
+  return { price: pr[0], date: pr[1], cur: v.currency, per: a.eps > 0 ? pr[0] / a.eps : null, cap,
+    equity: eq, pbr: cap != null && eq > 0 ? cap / eq : null };
 }
 const SPLITS = [2, 3, 4, 5, 10, 20, 25, 50, 100, 1000].flatMap(f => [f, 1 / f]);
 // 純利益 ÷ EPS（期中平均・自己株式を除く）は発行済株式数より少し小さくなるので、下側を広めに見る
@@ -690,6 +709,75 @@ function splitFactor(x) {
 }
 const priceTxt = (x, cur) => cur === "JPY" ? Math.round(x).toLocaleString("ja-JP") + "円" : "$" + x.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const capTxt = (x, cur) => moneyU(x, cur);
+
+// ================================================================ すぐ分かる基本（過去5年の利益・株主構成と買収されやすさ・配当性向）
+// 2026-12-21 要望。数字は決算（v.annual）、株主は有報の「大株主の状況」「関係会社の状況」（data/u/rel/）から
+async function quickPanel(v, val, id) {
+  const box = $("#co-quick"); if (!box) return;
+  const cur = v.currency, A = (v.annual || []).slice(-5);
+  const opOf = r => r.operating_income ?? r.pretax_income ?? null;
+  const opL = A.some(r => r.operating_income != null) ? "営業利益" : "税引前利益";
+  // 1) 過去5年の利益
+  const pr = A.filter(r => opOf(r) != null || r.net_income != null);
+  const mx = Math.max(1, ...pr.flatMap(r => [Math.abs(opOf(r) || 0), Math.abs(r.net_income || 0)]));
+  const bar = (x, k) => x == null ? `<span class="qkb"></span>` : `<span class="qkb"><i class="${k}${x < 0 ? " neg" : ""}" style="width:${Math.abs(x) / mx * 100}%"></i></span>`;
+  const first = pr[0], last = pr.at(-1);
+  const gr = first && last && first !== last && first.net_income > 0 && last.net_income > 0
+    ? Math.pow(last.net_income / first.net_income, 1 / Math.max(1, (new Date(last.end) - new Date(first.end)) / 3.156e10)) - 1 : null;
+  const profit = pr.length ? `<div class="qcard"><h3>過去${pr.length}年の利益</h3>
+    <div class="qprof">${pr.map(r => `<div><span class="y">${ym(r.end)}期</span>
+      <span class="qv">${bar(opOf(r), "op")}<em>${opL} ${moneyU(opOf(r), cur)}</em></span>
+      <span class="qv">${bar(r.net_income, "ni")}<em>純利益 ${moneyU(r.net_income, cur)}</em></span></div>`).join("")}</div>
+    ${gr != null ? `<p class="qsum">純利益は${pr.length - 1}年で年平均 <b class="${gr >= 0 ? "pos" : "neg"}">${signPct(gr)}</b>${pr.some(r => r.net_income < 0) ? "（赤字の年あり）" : ""}</p>` : ""}</div>` : "";
+
+  // 2) 配当性向（開示値。無ければ 1株配当 ÷ 1株利益）
+  const po = r => r.payout ?? (r.dps != null && r.eps > 0 ? r.dps / r.eps : null);
+  const D = A.filter(r => po(r) != null || r.dps != null), dl = D.at(-1);
+  const dpsTxt = x => x == null ? "—" : cur === "JPY" ? x.toLocaleString("ja-JP", { maximumFractionDigits: 2 }) + "円" : x.toFixed(2) + (cur === "USD" ? "ドル" : cur);
+  const yld = dl?.dps != null && val?.price && val.cur === cur ? dl.dps / val.price : null;
+  const payout = `<div class="qcard"><h3>配当性向</h3>${dl ? `
+    <p class="qbig">${po(dl) != null ? pct(po(dl)) : "—"}<small>${ym(dl.end)}期</small></p>
+    <p class="qsub">1株配当 ${dpsTxt(dl.dps)}${yld != null ? `・配当利回り ${pct(yld)}（株価 ${val.date}）` : ""}</p>
+    <div class="qpo">${D.map(r => `<div><span class="y">${ym(r.end)}</span><span class="qkb"><i class="po" style="width:${Math.min(1, Math.max(0, po(r) ?? 0)) * 100}%"></i></span><b>${po(r) != null ? pct(po(r)) : "—"}</b></div>`).join("")}</div>
+    <p class="note">配当性向 = 1株配当 ÷ 1株利益（会社の開示値を優先）。${po(dl) > 1 ? "100%を超える年は、利益より多く配当しています。" : ""}</p>`
+    : `<p class="muted small">配当のデータがありません（無配、または開示から取り出せていません）。</p>`}</div>`;
+
+  box.innerHTML = `<h2 class="h-sm">すぐ分かる基本</h2><div class="qgrid">${profit}<div class="qcard" id="q-holders"><h3>株主構成と買収されやすさ</h3><p class="muted small">読み込み中…</p></div>${payout}</div>`;
+
+  // 3) 株主構成と買収されやすさ（目安）
+  const R = v.market === "jp" ? await getJSON(`data/u/rel/${encodeURIComponent(id)}.json`) : null;
+  const H = R?.shareholders || [];
+  const KJ = { company: "会社・団体", person: "個人", other: "持株会など", trust: "信託・名義（機関投資家）" };
+  const parent = (R?.affiliates || []).find(x => x.kind === "parent"), rel = (R?.affiliates || []).find(x => x.kind === "other_related");
+  const sum = k => H.filter(h => h.kind === k).reduce((a, h) => a + (h.ratio || 0), 0);
+  const stable = sum("company") + sum("person") + sum("other"), top10 = H.reduce((a, h) => a + (h.ratio || 0), 0);
+  const top = H[0], hn = s => nfk(s).replace(/\(常任代理人[^)]*\)/g, "").replace(/株式会社|㈱/g, "").trim();
+  const pbr = val?.pbr, eq = [...(v.annual || [])].reverse().find(r => r.cash != null);
+  const cashR = eq?.cash != null && val?.cap && val.cur === cur ? eq.cash / val.cap : null;
+  let lvl, why = [];
+  if (parent) { lvl = ["低い", "lo"]; why.push(`親会社（${esc(nfk(parent.name))}）が議決権の ${parent.vote ?? "過半"}% を持つ子会社です。外部からの買収は親会社が手放さない限り起きにくく、逆に親会社による完全子会社化（TOB）はありえます。`); }
+  else if (H.length) {
+    if ((top?.ratio || 0) >= 1 / 3 && top.kind !== "trust") why.push(`筆頭株主の ${esc(hn(top.name))} が ${pct(top.ratio)} を持ち、株主総会の特別決議を否決できる（3分の1超）水準です。`);
+    else if (rel) why.push(`${esc(nfk(rel.name))} が議決権の ${rel.vote}% を持つ「その他の関係会社」です。`);
+    why.push(`上位10名のうち、会社・個人・持株会など売買しにくい株主が ${pct(stable)}、信託銀行など機関投資家の名義が ${pct(sum("trust"))} です。`);
+    const strong = (top?.ratio || 0) >= 1 / 3 && top.kind !== "trust" || (rel?.vote || 0) >= 33.4 || stable >= 0.5;
+    lvl = strong ? ["低い", "lo"] : stable >= 0.25 ? ["ふつう", "mid"] : ["高め", "hi"];
+  }
+  if (pbr != null) why.push(pbr < 1 ? `PBR ${pbr.toFixed(2)}倍で、純資産より安く評価されています（買い手から見ると割安）。` : `PBR ${pbr.toFixed(2)}倍。`);
+  if (cashR != null && cashR >= 0.3) why.push(`手元の現金が時価総額の ${pct(cashR)} あり、買い手にとって魅力になりえます。`);
+  if (lvl && lvl[1] !== "lo" && pbr != null && pbr < 1 && stable < 0.25) lvl = ["高め", "hi"];
+  // 時価総額が1兆円を超えると、買える相手が限られる
+  const capY = val?.cap != null ? toYen(val.cap, val.cur) : null;
+  if (capY >= 1e12) { why.push(`時価総額が ${moneyIn(val.cap, val.cur, "JPY")} と大きく、買収には巨額の資金が要ります。`); if (lvl?.[1] === "hi") lvl = ["ふつう", "mid"]; }
+  const segs = Object.keys(KJ).map(k => [k, sum(k)]).filter(([, x]) => x > 0);
+  $("#q-holders").innerHTML = `<h3>株主構成と買収されやすさ</h3>${lvl ? `<p class="qbig">買収されやすさ <span class="qlvl ${lvl[1]}">${lvl[0]}</span></p>` : ""}
+    ${H.length ? `<div class="qstack" title="上位10名の大株主の持ち株の割合">${segs.map(([k, x]) => `<i class="k-${k}" style="width:${x * 100}%" title="${esc(KJ[k])} ${pct(x)}"></i>`).join("")}</div>
+      <p class="qleg">${segs.map(([k, x]) => `<span><i class="k-${k}"></i>${esc(KJ[k])} ${pct(x)}</span>`).join("")}<span><i></i>その他の株主 ${pct(Math.max(0, 1 - top10))}</span></p>
+      <ol class="qhold">${H.slice(0, 5).map(h => `<li><span>${esc(hn(h.name))}</span><b>${pct(h.ratio)}</b></li>`).join("")}</ol>`
+      : `<p class="muted small">${v.market === "us" ? "米国の年次報告書（10-K）には大株主の一覧がないため、株主構成は出せません。" : "大株主の一覧を取り出せていません。"}</p>`}
+    ${why.length ? `<ul class="qwhy">${why.map(w => `<li>${w}</li>`).join("")}</ul>` : ""}
+    <p class="note">大株主の構成・PBR・手元資金から機械的に出した目安です。持ち合いや買収防衛策、経営陣の方針は考えていません。投資の判断にはお使いにならないでください。${R?.url ? ` <a href="${esc(R.url)}" target="_blank" rel="noopener">有報の原文</a>（提出 ${esc(R.filed || "")}）` : ""}</p>`;
+}
 
 // 中計・DX戦略タブ（data/deep/<id>.json。会社サイト・適時開示・有報を Claude が読んで手で整理）
 function planTab(d, v) {
@@ -959,7 +1047,8 @@ async function renderSector(sec) {
   const [U, S] = await Promise.all([loadUni(), getJSON(`data/u/sector/${sec}.json`)]);
   if (!U || !S) { $("#app").innerHTML = '<p>この業種のデータはまだありません。 <a href="#all">全業種へ</a></p>'; return; }
   document.title = `${S.name} | サクッと企業未来予測`;
-  const rows = S.companies.filter(c => mkOn(c.market)).map(c => ({ ...c, revenue_y: yenSize(c), margin: margin(c) }));
+  const rows = S.companies.filter(c => mkOn(c.market)).map(c => ({ ...c, revenue_y: yenSize(c), margin: margin(c),
+    mcap_y: toYen(c.market_cap, c.currency), equity_y: toYen(c.equity, c.currency) }));
   const st = U.stats[sec] || {}, fin = U.financial.includes(sec);
   const by = m => rows.filter(c => c.market === m);
   const big = rows.filter(c => c.revenue_y).sort((a, b) => b.revenue_y - a.revenue_y);
@@ -1010,7 +1099,7 @@ async function renderSector(sec) {
     charts.push(new Chart($("#smap"), { type: "bubble", data: { datasets: ds }, options: o }));
   }
 
-  const COLS = [["name", "会社"], ["revenue_y", "売上"], ["rev_cagr3", "伸び(3年)"], ["margin", "利益率"], ["roe", "ROE"], ["equity_ratio", "自己資本比率"], ["avg_salary", "平均年収"]];
+  const COLS = [["name", "会社"], ["revenue_y", "売上"], ["mcap_y", "時価総額"], ["equity_y", "純資産"], ["pbr", "PBR"], ["rev_cagr3", "伸び(3年)"], ["margin", "利益率"], ["roe", "ROE"], ["equity_ratio", "自己資本比率"], ["avg_salary", "平均年収"]];
   const drawTable = () => {
     const [key, dir] = uniState.sort, q = uniState.q.toLowerCase().normalize("NFKC");
     const list = rows.filter(c => (!q || (c.name + " " + c.code).toLowerCase().normalize("NFKC").includes(q)))
@@ -1018,7 +1107,7 @@ async function renderSector(sec) {
         return (typeof x === "string" ? x.localeCompare(y, "ja") : x - y) * dir; });
     $("#utbl").innerHTML = `<thead><tr>${COLS.map(([k, l]) => `<th class="sortable${k === "name" ? " l" : ""}" data-k="${k}">${l}${k === key ? (dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
       <tbody>${list.slice(0, uniState.shown).map(c => `<tr class="link" data-id="${c.id}"><td><i class="dot ${c.market}"></i>${esc(c.name)}<span class="tag">${esc(c.code)}</span></td>
-        <td>${moneyCell(c.revenue, c.currency, "JPY")}</td><td class="${cls(c.rev_cagr3)}">${signPct(c.rev_cagr3)}</td><td>${pct(c.margin)}</td><td>${pct(c.roe)}</td><td>${pct(c.equity_ratio)}</td><td>${c.avg_salary ? Math.round(c.avg_salary / 1e4).toLocaleString("ja-JP") + "万円" : "—"}</td></tr>`).join("")}</tbody>`;
+        <td>${moneyCell(c.revenue, c.currency, "JPY")}</td><td>${moneyCell(c.market_cap, c.currency, "JPY")}</td><td>${moneyCell(c.equity, c.currency, "JPY")}</td><td>${c.pbr != null ? c.pbr.toFixed(2) + "倍" : "—"}</td><td class="${cls(c.rev_cagr3)}">${signPct(c.rev_cagr3)}</td><td>${pct(c.margin)}</td><td>${pct(c.roe)}</td><td>${pct(c.equity_ratio)}</td><td>${c.avg_salary ? Math.round(c.avg_salary / 1e4).toLocaleString("ja-JP") + "万円" : "—"}</td></tr>`).join("")}</tbody>`;
     $("#umore").innerHTML = list.length > uniState.shown ? `<button type="button" class="btn-soft" id="umore-b">あと${Math.min(100, list.length - uniState.shown)}社を表示（全${list.length}社）</button>` : "";
     $("#umore-b") && ($("#umore-b").onclick = () => { uniState.shown += 100; drawTable(); });
     $$("#utbl th").forEach(th => th.onclick = () => { const k = th.dataset.k;
@@ -1101,13 +1190,15 @@ function renderBar() {
 }
 
 const COLS = [["name", "会社", "l"], ["sector", "業種", "l"], ["fy_end", "決算期", ""], ["revenue", "売上高", ""],
+  ["market_cap", "時価総額", ""], ["equity", "純資産", ""], ["pbr", "PBR", ""],
   ["rev_growth", "前年比", ""], ["rev_cagr3", "3年平均", ""], ["op_margin", "営業利益率", ""], ["pretax_margin", "税引前利益率", ""],
   ["net_margin", "純利益率", ""], ["roe", "ROE", ""], ["equity_ratio", "自己資本比率", ""], ["latest_interim_yoy", "直近期中の売上前年比", ""]];
 
 function renderTable() {
   const [key, dir] = state.sort;
   const rows = filtered().slice().sort((a, b) => {
-    const x = key === "revenue" ? yenSize(a) : a[key], y = key === "revenue" ? yenSize(b) : b[key];
+    const yen = r => key === "revenue" ? yenSize(r) : ["market_cap", "equity"].includes(key) ? toYen(r[key], r.currency) : r[key];
+    const x = yen(a), y = yen(b);
     if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
     return (typeof x === "string" ? x.localeCompare(y, "ja") : x - y) * dir;
   });
@@ -1116,7 +1207,7 @@ function renderTable() {
     `<th class="sortable ${c}" data-k="${k}" ${k === key ? `aria-sort="${dir > 0 ? "ascending" : "descending"}"` : ""}>${esc(l)}${k === key ? (dir > 0 ? " ▲" : " ▼") : ""}</th>`).join("")}</tr></thead>
     <tbody>${rows.map(r => `<tr class="link" data-id="${r.id}">
       <td>${esc(r.name)}<span class="tag">${esc(r.code)}</span></td><td class="l">${esc(INDEX.sectors[r.sector])}</td><td>${ym(r.fy_end)}</td>
-      <td>${moneyCell(r.revenue, r.currency, "JPY")}</td><td class="${cls(r.rev_growth)}">${signPct(r.rev_growth)}</td><td class="${cls(r.rev_cagr3)}">${signPct(r.rev_cagr3)}</td>
+      <td>${moneyCell(r.revenue, r.currency, "JPY")}</td><td>${moneyCell(r.market_cap, r.currency, "JPY")}</td><td>${moneyCell(r.equity, r.currency, "JPY")}</td><td>${r.pbr != null ? r.pbr.toFixed(2) + "倍" : "—"}</td><td class="${cls(r.rev_growth)}">${signPct(r.rev_growth)}</td><td class="${cls(r.rev_cagr3)}">${signPct(r.rev_cagr3)}</td>
       <td>${pct(r.op_margin)}</td><td>${pct(r.pretax_margin)}</td><td>${pct(r.net_margin)}</td><td>${pct(r.roe)}</td><td>${pct(r.equity_ratio)}</td>
       <td class="${cls(r.latest_interim_yoy)}">${signPct(r.latest_interim_yoy)}${r.latest_interim_end ? `<span class="muted small"> (${ym(r.latest_interim_end)}, ${r.latest_interim_months}か月)</span>` : ""}</td>
     </tr>`).join("")}</tbody>`;

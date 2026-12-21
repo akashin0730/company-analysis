@@ -560,6 +560,48 @@
   },
   "metrics": [
     {
+      "key": "mcap",
+      "label": "時価総額",
+      "field": "market_cap",
+      "fmt": "money",
+      "words": [
+        "時価総額",
+        "時価",
+        "株式の価値"
+      ]
+    },
+    {
+      "key": "netassets",
+      "label": "純資産",
+      "field": "equity",
+      "fmt": "money",
+      "words": [
+        "純資産",
+        "自己資本の額",
+        "株主資本"
+      ]
+    },
+    {
+      "key": "pbr",
+      "label": "PBR",
+      "field": "pbr",
+      "fmt": "x",
+      "words": [
+        "re:\\bpbr\\b",
+        "株価純資産倍率",
+        "解散価値"
+      ]
+    },
+    {
+      "key": "payout",
+      "label": "配当性向",
+      "field": "payout",
+      "fmt": "pct",
+      "words": [
+        "配当性向"
+      ]
+    },
+    {
       "key": "salary",
       "label": "平均年収",
       "field": "avg_salary",
@@ -1301,7 +1343,11 @@
     "D",
     "EV",
     "EC",
-    "SI"
+    "SI",
+    "PBR",
+    "ROA",
+    "BPS",
+    "DPS"
   ],
   "aliases": {
     "トヨタ": "JP_7203",
