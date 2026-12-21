@@ -23,6 +23,7 @@
 
 1. `python3 scripts/check_topics.py` が OK
 2. `python3 -m http.server` で配信し、Playwright で `answerQuestion("<想定の質問>", {}, {})` を呼んで、カードの答えが返ること・ほかの質問（例「人手不足に取り組む会社は？」）を横取りしていないことを見る
+3. push すると点検のうえ自動で main に入る（`.github/workflows/auto-merge-daily.yml`。条件は `data/deep/README.md` の「毎日の手順」6）。コードの直しは同じ PR に混ぜない
 
 ## 順番（上から 1 日 1 テーマ。できたら「済」に移す）
 
