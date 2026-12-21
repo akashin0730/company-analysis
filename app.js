@@ -614,7 +614,7 @@ function drawNumbers(body, v, ins) {
     ["売上総利益", "gross_profit", "m"], ["売上総利益率", "gross_margin", "p"], ["販管費", "sga", "m"],
     ["研究開発費", "rnd", "m"], ["研究開発費の売上比", "rnd_ratio", "p"], ["長期借入・社債", "debt", "m"],
     ["自社株買い", "buyback", "m"], ["配当の支払い", "dividends_paid", "m"],
-    ["発行済株式数", "shares", "i"], ["PER（期末）", "per", "x"], ["配当性向", "payout", "p"], ["株主総利回り（TSR）", "tsr", "p"],
+    ["発行済株式数", "shares", "i"], ["PER（期末）", "per", "x"], ["配当性向（提出会社単体）", "payout", "p"], ["株主総利回り（TSR）", "tsr", "p"],
     ["最高株価", "price_high", "n"], ["最低株価", "price_low", "n"],
     ["従業員数（単体）", "employees_parent", "i"], ["平均年間給与（単体）", "avg_salary", "y"], ["平均年齢（単体）", "avg_age", "a"],
     ["平均勤続年数（単体）", "avg_tenure", "a"], ["女性管理職比率", "female_mgr", "p"], ["男性の育休取得率", "male_leave", "p"],
@@ -742,7 +742,8 @@ async function quickPanel(v, val, id) {
     ${gr != null ? `<p class="qsum">純利益は${pr.length - 1}年で年平均 <b class="${gr >= 0 ? "pos" : "neg"}">${signPct(gr)}</b>${pr.some(r => r.net_income < 0) ? "（赤字の年あり）" : ""}</p>` : ""}</div>` : "";
 
   // 2) 配当性向（開示値。無ければ 1株配当 ÷ 1株利益）
-  const po = r => r.payout ?? (r.dps != null && r.eps > 0 ? r.dps / r.eps : null);
+  // 連結の配当性向 = 1株配当 ÷ 連結の1株利益。有報の「配当性向」は提出会社（持株会社なら単体）の数字なので、計算できないときだけ使う
+  const po = r => r.dps != null && r.eps > 0 ? r.dps / r.eps : r.payout ?? null;
   const D = A.filter(r => po(r) != null || r.dps != null), dl = D.at(-1);
   const dpsTxt = x => x == null ? "—" : cur === "JPY" ? x.toLocaleString("ja-JP", { maximumFractionDigits: 2 }) + "円" : x.toFixed(2) + (cur === "USD" ? "ドル" : cur);
   const yld = dl?.dps != null && val?.price && val.cur === cur ? dl.dps / val.price : null;
@@ -750,7 +751,7 @@ async function quickPanel(v, val, id) {
     <p class="qbig">${po(dl) != null ? pct(po(dl)) : "—"}<small>${ym(dl.end)}期</small></p>
     <p class="qsub">1株配当 ${dpsTxt(dl.dps)}${yld != null ? `・配当利回り ${pct(yld)}（株価 ${val.date}）` : ""}</p>
     <div class="qpo">${D.map(r => `<div><span class="y">${ym(r.end)}</span><span class="qkb"><i class="po" style="width:${Math.min(1, Math.max(0, po(r) ?? 0)) * 100}%"></i></span><b>${po(r) != null ? pct(po(r)) : "—"}</b></div>`).join("")}</div>
-    <p class="note">配当性向 = 1株配当 ÷ 1株利益（会社の開示値を優先）。${po(dl) > 1 ? "100%を超える年は、利益より多く配当しています。" : po(dl) != null && po(dl) < 0.1 && dl.net_income > 0 ? "10%未満と低く、増配・自社株買いを求める株主（ファンド）の提案を受けやすい水準です。" : ""}</p>`
+    <p class="note">配当性向 = 1株配当 ÷ 連結の1株利益（有報の配当性向は持株会社だと単体の数字なので使っていません）。${po(dl) > 1 ? "100%を超える年は、利益より多く配当しています。" : po(dl) != null && po(dl) < 0.1 && dl.net_income > 0 ? "10%未満と低く、増配・自社株買いを求める株主（ファンド）の提案を受けやすい水準です。" : ""}</p>`
     : `<p class="muted small">配当のデータがありません（無配、または開示から取り出せていません）。</p>`}</div>`;
 
   box.innerHTML = `<h2 class="h-sm">すぐ分かる基本</h2><div class="qgrid">${sales}${profit}<div class="qcard" id="q-holders"><h3>株主構成と買収されやすさ</h3><p class="muted small">読み込み中…</p></div>${payout}<div class="qcard qwide" id="q-ma"><h3>買収するなら（ファンドを使わないやり方）</h3><p class="muted small">読み込み中…</p></div></div>`;

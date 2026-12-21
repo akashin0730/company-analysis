@@ -706,7 +706,8 @@ function tDividend(c, F) {
     lines.push(`- 1株あたり配当: **${dp(a1.dps)}**（${ym(a1.end)}期）${A.length > 1 ? `、前の期は ${dp(A.at(-2).dps)}` : ""}`);
     if (up >= 2) lines.push(`- ${up}期続けて増配しています。`);
     if (A.length > 2) lines.push(`- ${ym(A[0].end)}期の ${dp(A[0].dps)} から ${(a1.dps / A[0].dps).toFixed(1)}倍`);
-    if (a1.payout != null) lines.push(`- 配当性向（利益のうち配当に回した割合）: ${pct(a1.payout)}`);
+    const po1 = a1.dps != null && a1.eps > 0 ? a1.dps / a1.eps : a1.payout; // 連結（1株配当 ÷ 連結の1株利益）を優先
+    if (po1 != null) lines.push(`- 配当性向（利益のうち配当に回した割合、連結）: ${pct(po1)}`);
     const pr = PRICES?.p?.[c.id];
     if (pr && (c.market === "jp") === (cur === "JPY")) lines.push(`- 配当利回り（${pr[1]}の株価 ${priceTxt(pr[0], cur)} で計算）: ${pct(a1.dps / pr[0])}`);
   }

@@ -932,8 +932,8 @@ def _summary(v: dict) -> dict:
             "equity_ratio": last.get("equity_ratio"), "fcf": last.get("fcf"),
             # 純資産（親会社の株主に帰属する持分。無ければ純資産合計）と時価総額・PBR
             "equity": eq, **mc,
-            "payout": last.get("payout") if last.get("payout") is not None else
-            (last["dps"] / last["eps"] if last.get("dps") is not None and (last.get("eps") or 0) > 0 else None), "pbr": mc["market_cap"] / eq if mc and eq and eq > 0 else None,
+            # 連結の配当性向（1株配当 ÷ 連結の1株利益）。有報の配当性向は提出会社単体（持株会社だと単体の利益）なので、計算できないときだけ使う
+            "payout": last["dps"] / last["eps"] if last.get("dps") is not None and (last.get("eps") or 0) > 0 else last.get("payout"), "pbr": mc["market_cap"] / eq if mc and eq and eq > 0 else None,
             "employees": last.get("employees"), "avg_salary": last.get("avg_salary"), "avg_age": last.get("avg_age"),
             "rnd_ratio": last.get("rnd_ratio"), "gross_margin": last.get("gross_margin"), "shares": last.get("shares"),
             "female_mgr": last.get("female_mgr"),
