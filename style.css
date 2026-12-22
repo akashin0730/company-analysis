@@ -647,3 +647,27 @@ a.lm-node.faint { padding-left: 11px; }
 .tev { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
 .tev-k { display: inline-block; min-width: 3.5em; font-size: 11px; color: var(--text-2); border: 1px solid var(--border); border-radius: 6px; padding: 0 5px; margin-right: 6px; text-align: center; }
 .tech h3 .st { font-size: 11px; font-weight: 600; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+/* 株主の散らばり・ファンド（2026-12-21） */
+.qleg i.k-stable, .qstack i.k-stable { background: var(--jp); } .qleg i.k-fund, .qstack i.k-fund { background: var(--us); }
+.qleg i.k-activist, .qstack i.k-activist { background: var(--neg); }
+.qflags { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.qflags span { font-size: 12px; padding: 2px 10px; border-radius: 999px; }
+.qflags .hi { background: color-mix(in srgb, var(--neg) 16%, transparent); color: var(--neg); font-weight: 700; }
+.qflags .mid { background: var(--warm); color: var(--us-text); }
+.qhold em { font-style: normal; font-size: 10.5px; margin-left: 6px; padding: 0 6px; border-radius: 4px; }
+.qhold em.act { background: color-mix(in srgb, var(--neg) 16%, transparent); color: var(--neg); } .qhold em.fd { background: var(--warm); color: var(--us-text); }
+.qbig small { font-size: 12px; font-weight: 400; color: var(--text-2); margin-left: 8px; }
+.qpo b.neg { color: var(--neg); }
+.qgrid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.qgrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.qpo > div { grid-template-columns: 70px 1fr auto; } .qpo b { min-width: 56px; white-space: nowrap; }
+/* 買収するなら（2026-12-21） */
+.qwide { grid-column: 1 / -1; }
+.ma { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; }
+.ma > li { border: 1px solid var(--chip); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.ma > li p { margin: 0; } .ma ul { margin: 0; padding-left: 18px; font-size: 12.5px; }
+.ma-h { display: flex; align-items: center; gap: 8px; } .ma-h b { font-size: 14px; }
+.ma-fit { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 14px; font-weight: 700; }
+.ma-fit.f3 { background: color-mix(in srgb, var(--pos) 16%, transparent); color: var(--pos); }
+.ma-fit.f2 { background: var(--accent-soft); color: var(--jp-text); } .ma-fit.f1 { background: var(--warm); color: var(--us-text); }
+.ma-care { font-size: 12px; color: var(--text-2); }

@@ -16,6 +16,7 @@ const FMT = {
   pct: v => pct(v), signPct: v => signPct(v), yen: v => v == null ? "—" : Math.round(v / 1e4).toLocaleString("ja-JP") + "万円",
   age: v => v == null ? "—" : v.toFixed(1) + "歳", people: v => v == null ? "—" : Math.round(v).toLocaleString("ja-JP") + "人",
   x: v => v == null ? "—" : v.toFixed(2) + "倍",
+  score: v => v == null ? "—" : Math.round(v) + "点",
 };
 // 金額は to（比べる通貨）に直して書く。to が無ければその会社の通貨のまま
 const fmtM = (met, c, to) => { const v = val(met, c); return met.fmt === "money" ? (to ? moneyIn(v, c.currency, to) : moneyU(v, c.currency)) : FMT[met.fmt](v); };
@@ -705,7 +706,8 @@ function tDividend(c, F) {
     lines.push(`- 1株あたり配当: **${dp(a1.dps)}**（${ym(a1.end)}期）${A.length > 1 ? `、前の期は ${dp(A.at(-2).dps)}` : ""}`);
     if (up >= 2) lines.push(`- ${up}期続けて増配しています。`);
     if (A.length > 2) lines.push(`- ${ym(A[0].end)}期の ${dp(A[0].dps)} から ${(a1.dps / A[0].dps).toFixed(1)}倍`);
-    if (a1.payout != null) lines.push(`- 配当性向（利益のうち配当に回した割合）: ${pct(a1.payout)}`);
+    const po1 = a1.dps != null && a1.eps > 0 ? a1.dps / a1.eps : a1.payout; // 連結（1株配当 ÷ 連結の1株利益）を優先
+    if (po1 != null) lines.push(`- 配当性向（利益のうち配当に回した割合、連結）: ${pct(po1)}`);
     const pr = PRICES?.p?.[c.id];
     if (pr && (c.market === "jp") === (cur === "JPY")) lines.push(`- 配当利回り（${pr[1]}の株価 ${priceTxt(pr[0], cur)} で計算）: ${pct(a1.dps / pr[0])}`);
   }
@@ -921,7 +923,22 @@ function tTech(c, F, P) {
   return { a: lines.filter(x => x != null).join("\n"), html, chips: [`${n}の中計は？`, `${n}のDXは？`] };
 }
 
-const TOPIC_FN = { links: tLinks, dx: tDX, holders: tHolders, parent: (c, F, P) => tGroup(c, F, P, "parent"), group: tGroup, segments: tSegments, regions: tRegions, history: tHistory,
+// 買収するには: 会社ページの「買収するなら」と同じ提案（app.js の maPlan）
+async function tMA(c, F) {
+  const n = nm(c), v = F.view;
+  if (!v) return { a: `**${n}を買収するには**\n決算データがまだありません。`, html: "" };
+  if (c.market !== "jp") return { a: `**${n}を買収するには**\n米国の会社は買収のルールが日本と違い、大株主の一覧も年次報告書にないため、このサイトでは提案していません。`, html: "" };
+  const U = await loadUni(), sec = U?.companies.find(r => r[0] === c.id)?.[4];
+  const row = c.takeover != null ? c : sec ? (await loadSect(sec))?.[c.id] : null;
+  const P = maPlan(v, row, F.rel, valuation(v, PRICES), F.seg);
+  const lv = row?.takeover == null ? "" : `（買収されやすさの目安 ${row.takeover}点／100）`;
+  const lines = [`**${n}を買収するなら、ファンドを使わないやり方**${lv}`,
+    ...P.methods.map((m, i) => `${i + 1}. **${m.name}**${m.fit >= 3 ? "（向いている）" : ""}: ${m.why.filter(Boolean)[0] || m.how}`)];
+  return { a: lines.join("\n"), html: maHtml(P) + `<p class="qa-note"><a href="#co=${esc(c.id)}">${esc(n)}の株主構成を見る →</a></p>`,
+    chips: [`${n}の株主構成は？`, `${n}の株価と時価総額は？`] };
+}
+
+const TOPIC_FN = { ma: tMA, links: tLinks, dx: tDX, holders: tHolders, parent: (c, F, P) => tGroup(c, F, P, "parent"), group: tGroup, segments: tSegments, regions: tRegions, history: tHistory,
   dividend: tDividend, valuation: tValuation, business: tBusiness, strategy: tStrategy, tech: tTech, risks: tRisks, peers: tPeers, profile: tProfile, nodata: tNoData };
 async function ansTopics(c, topics, P) {
   const F = await coFiles(c.id);
@@ -930,6 +947,7 @@ async function ansTopics(c, topics, P) {
   if (ts.length > 1) ts = ts.filter(t => t !== "nodata");
   if (ts.includes("group") && ts.includes("parent")) ts = ts.filter(t => t !== "parent");
   if (ts.length > 1 && ts.includes("links")) ts = ts.filter(t => t !== "links");
+  if (ts.includes("ma")) ts = ["ma"]; // 「買収するには」は株主・株価の話も含めて1つの答えに
   ts = ts.slice(0, 2);
   const rs = await Promise.all(ts.map(t => TOPIC_FN[t](c, F, P)));
   return { a: rs.map(r => r.a).join("\n\n"), html: rs.map(r => r.html || "").join(""), src: `${c.market === "jp" ? "有価証券報告書" : "10-K"}などから取り出したデータで、その場で組み立てた回答`,
