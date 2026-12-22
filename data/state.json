@@ -2309,9 +2309,18 @@
    "submitted": "2026-11-13 15:52",
    "period_end": "2027-03-31",
    "done": true
+  },
+  "S100ZP04": {
+   "code": "3288",
+   "type": "120",
+   "desc": "有価証券報告書－第30期(2025/10/01－2026/09/30)",
+   "filer": "株式会社オープンハウスグループ",
+   "submitted": "2026-12-21 15:30",
+   "period_end": "2026-09-30",
+   "done": true
   }
  },
- "edinet_scanned_until": "2026-12-20",
+ "edinet_scanned_until": "2026-12-21",
  "us_parser_version": 4,
  "jp_parser_version": 6
 }
