@@ -6,6 +6,8 @@
 - 売上・利益を書いた会社は、両方そろっているか
 
 使い方: python3 scripts/check_topics.py   （問題があれば一覧を出して終了コード 1）
+  --changed <「状態<TAB>ファイル名」の一覧> を付けると、一覧に無いカードの引用の食い違いは「注意」に留める。
+  有報が新しい期に入れ替わって古いカードの引用が合わなくなっても、関係の無い PR の自動マージを止めないため。
 """
 import json
 import re
@@ -23,7 +25,8 @@ def norm(s):
 
 
 def main():
-    errs = []
+    errs, notes = [], []
+    changed = {x.split("\t", 1)[-1] for x in Path(sys.argv[2]).read_text(encoding="utf-8").splitlines()} if sys.argv[1:2] == ["--changed"] else None
     index = json.loads((TOPIC / "index.json").read_text(encoding="utf-8"))
     listed = {c["id"]: c for c in index.get("cards", [])}
     texts = {}
@@ -71,10 +74,12 @@ def main():
                 if q and body is None:
                     errs.append(f"{who}: data/text/{c['id']}.json が無いので引用を確かめられない")
                 elif q and norm(q) not in body:
-                    errs.append(f"{who}: 引用が原文に無い「{q[:40]}…」")
+                    (errs if changed is None or f"data/topic/{f.name}" in changed else notes).append(f"{who}: 引用が原文に無い「{q[:40]}…」")
     for cid in listed:
         if not (TOPIC / f"{cid}.json").exists():
             errs.append(f"index.json: {cid}.json が無い")
+    for n in notes:
+        print(f"注意（この PR では変えていないカード。書類が新しくなったので更新が要る）: {n}")
     if errs:
         print("\n".join(errs))
         sys.exit(1)
