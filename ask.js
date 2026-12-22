@@ -702,19 +702,19 @@ function tDividend(c, F) {
   if (!A.length) lines.push("1株あたり配当の数字が取れていません（無配か、開示の形が合わないため）。");
   else {
     const a1 = A.at(-1), dp = x => cur === "JPY" ? x.toLocaleString("ja-JP", { maximumFractionDigits: 2 }) + "円" : "$" + x.toFixed(2);
-    let up = 0; for (let i = A.length - 1; i > 0 && A[i].dps > A[i - 1].dps; i--) up++;
-    lines.push(`- 1株あたり配当: **${dp(a1.dps)}**（${ym(a1.end)}期）${A.length > 1 ? `、前の期は ${dp(A.at(-2).dps)}` : ""}`);
+    let up = 0; for (let i = A.length - 1; i > 0 && dpsOf(A[i]) > dpsOf(A[i - 1]); i--) up++;
+    lines.push(`- 1株あたり配当: **${dp(dpsOf(a1))}**（${ym(a1.end)}期）${A.length > 1 ? `、前の期は ${dp(dpsOf(A.at(-2)))}` : ""}`);
     if (up >= 2) lines.push(`- ${up}期続けて増配しています。`);
-    if (A.length > 2) lines.push(`- ${ym(A[0].end)}期の ${dp(A[0].dps)} から ${(a1.dps / A[0].dps).toFixed(1)}倍`);
-    const po1 = a1.dps != null && a1.eps > 0 ? a1.dps / a1.eps : a1.payout; // 連結（1株配当 ÷ 連結の1株利益）を優先
+    if (A.length > 2) lines.push(`- ${ym(A[0].end)}期の ${dp(dpsOf(A[0]))} から ${(dpsOf(a1) / dpsOf(A[0])).toFixed(1)}倍`);
+    const po1 = payoutOf(a1);
     if (po1 != null) lines.push(`- 配当性向（利益のうち配当に回した割合、連結）: ${pct(po1)}`);
     const pr = PRICES?.p?.[c.id];
-    if (pr && (c.market === "jp") === (cur === "JPY")) lines.push(`- 配当利回り（${pr[1]}の株価 ${priceTxt(pr[0], cur)} で計算）: ${pct(a1.dps / pr[0])}`);
+    if (pr && (c.market === "jp") === (cur === "JPY")) lines.push(`- 配当利回り（${pr[1]}の株価 ${priceTxt(pr[0], cur)} で計算）: ${pct(dpsOf(a1) / pr[0])}`);
   }
   const fq = (F.ins?.faq || []).find(f => /配当|還元/.test(f.q));
   if (fq) lines.push("", `**${fq.q}**`, fq.a);
-  const html = A.length > 1 ? qaBars(A.map(r => ({ label: ym(r.end) + "期", v: r.dps, me: r === A.at(-1) })), { cap: "1株あたり配当の推移", fmt: x => cur === "JPY" ? x.v.toLocaleString("ja-JP") + "円" : "$" + x.v.toFixed(2), spot: false }) : "";
-  return { a: lines.join("\n"), html: html + `<p class="qa-note">株式分割があった年の前後は、1株あたりの数字がそのままでは比べられません。</p>` + filingNote(c, F) };
+  const html = A.length > 1 ? qaBars(A.map(r => ({ label: ym(r.end) + "期", v: dpsOf(r), me: r === A.at(-1) })), { cap: "1株あたり配当の推移", fmt: x => cur === "JPY" ? x.v.toLocaleString("ja-JP") + "円" : "$" + x.v.toFixed(2), spot: false }) : "";
+  return { a: lines.join("\n"), html: html + `<p class="qa-note">株式分割・併合があった会社は、1株配当を分割後の株数にそろえています（分割の倍率は純利益・1株利益・株式数から推定）。</p>` + filingNote(c, F) };
 }
 
 function tValuation(c, F) {

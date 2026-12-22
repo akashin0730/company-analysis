@@ -34,6 +34,9 @@ const signPct = v => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : "") + (v
 const cls = v => v == null ? "" : v > 0 ? "pos" : v < 0 ? "neg" : "";
 const scale = cur => cur === "JPY" ? 1e8 : 1e6;
 const unitName = cur => cur === "JPY" ? "億円" : "百万" + (cur || "USD");
+// 1株配当は分割を調整した値（scripts/fetch.py の _adjust_dps が分割のあった期だけ dps_adj を入れる）。配当性向は連結の1株利益で割り、計算できないときだけ有報の値（提出会社単体）
+const dpsOf = r => r.dps_adj ?? r.dps ?? null;
+const payoutOf = r => dpsOf(r) != null && r.eps > 0 ? dpsOf(r) / r.eps : r.payout ?? null;
 const money = (v, cur) => v == null ? "—" : Math.round(v / scale(cur)).toLocaleString("ja-JP");
 const moneyU = (v, cur) => v == null ? "—" : cur === "JPY" ? bigYen(v) : cur === "USD" || !cur ? "$" + money(v, cur) + "M" : money(v, cur) + "百万" + cur;
 const bigYen = v => { const oku = Math.round(v / 1e8); return oku >= 10000 ? `${Math.floor(oku / 10000)}兆${(oku % 10000).toLocaleString("ja-JP")}億円` : `${oku.toLocaleString("ja-JP")}億円`; };
@@ -744,15 +747,15 @@ async function quickPanel(v, val, id) {
 
   // 2) 配当性向（開示値。無ければ 1株配当 ÷ 1株利益）
   // 連結の配当性向 = 1株配当 ÷ 連結の1株利益。有報の「配当性向」は提出会社（持株会社なら単体）の数字なので、計算できないときだけ使う
-  const po = r => r.dps != null && r.eps > 0 ? r.dps / r.eps : r.payout ?? null;
+  const po = payoutOf;
   const D = A.filter(r => po(r) != null || r.dps != null), dl = D.at(-1);
   const dpsTxt = x => x == null ? "—" : cur === "JPY" ? x.toLocaleString("ja-JP", { maximumFractionDigits: 2 }) + "円" : x.toFixed(2) + (cur === "USD" ? "ドル" : cur);
-  const yld = dl?.dps != null && val?.price && val.cur === cur ? dl.dps / val.price : null;
+  const yld = dl?.dps != null && val?.price && val.cur === cur ? dpsOf(dl) / val.price : null;
   const payout = `<div class="qcard"><h3>配当性向</h3>${dl ? `
     <p class="qbig">${po(dl) != null ? pct(po(dl)) : "—"}<small>${ym(dl.end)}期</small></p>
-    <p class="qsub">1株配当 ${dpsTxt(dl.dps)}${yld != null ? `・配当利回り ${pct(yld)}（株価 ${val.date}）` : ""}</p>
+    <p class="qsub">1株配当 ${dpsTxt(dpsOf(dl))}${dl.dps_adj != null ? `（実額 ${dpsTxt(dl.dps)}を、株式分割後の株数に直した値）` : ""}${yld != null ? `・配当利回り ${pct(yld)}（株価 ${val.date}）` : ""}</p>
     <div class="qpo">${D.map(r => `<div><span class="y">${ym(r.end)}</span><span class="qkb"><i class="po" style="width:${Math.min(1, Math.max(0, po(r) ?? 0)) * 100}%"></i></span><b>${po(r) != null ? pct(po(r)) : "—"}</b></div>`).join("")}</div>
-    <p class="note">配当性向 = 1株配当 ÷ 連結の1株利益（有報の配当性向は持株会社だと単体の数字なので使っていません）。${po(dl) > 1 ? "100%を超える年は、利益より多く配当しています。" : po(dl) != null && po(dl) < 0.1 && dl.net_income > 0 ? "10%未満と低く、増配・自社株買いを求める株主（ファンド）の提案を受けやすい水準です。" : ""}</p>`
+    <p class="note">配当性向 = 1株配当 ÷ 連結の1株利益。株式分割があった年は、分割後の株数にそろえています（有報の配当性向は持株会社だと単体の数字なので使っていません）。${po(dl) > 1 ? "100%を超える年は、利益より多く配当しています。" : po(dl) != null && po(dl) < 0.1 && dl.net_income > 0 ? "10%未満と低く、増配・自社株買いを求める株主（ファンド）の提案を受けやすい水準です。" : ""}</p>`
     : `<p class="muted small">配当のデータがありません（無配、または開示から取り出せていません）。</p>`}</div>`;
 
   box.innerHTML = `<h2 class="h-sm">すぐ分かる基本</h2><div class="qgrid">${sales}${profit}<div class="qcard" id="q-holders"><h3>株主構成と買収されやすさ</h3><p class="muted small">読み込み中…</p></div>${payout}<div class="qcard qwide" id="q-ma"><h3>買収するなら（ファンドを使わないやり方）</h3><p class="muted small">読み込み中…</p></div></div>`;
@@ -918,9 +921,10 @@ const PLAN_ACT = { revenue: ["revenue", "money"], operating_income: ["operating_
   payout: ["payout", "pct"], equity_ratio: ["equity_ratio", "pct"], eps: ["eps", "yen"] };
 function planVsActual(x, v) {
   const m = PLAN_ACT[x.key], A = v.annual || [];
-  const last = m && [...A].reverse().find(r => r[m[0]] != null);
+  const get = r => m[0] === "payout" ? payoutOf(r) : r[m[0]];
+  const last = m && [...A].reverse().find(r => get(r) != null);
   if (!last || (m[1] === "money" && v.currency !== "JPY")) return null;
-  const raw = last[m[0]];
+  const raw = get(last);
   const val = m[1] === "money" ? raw / 1e8 : m[1] === "pct" ? raw * 100 : raw;
   const fy = +last.end.slice(0, 4) - (+last.end.slice(5, 7) <= 3 ? 1 : 0); // 3月期までは前の年度
   const ty = +(String(x.when || "").match(/20\d\d/) || [])[0] || null;

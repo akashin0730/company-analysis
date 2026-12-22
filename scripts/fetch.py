@@ -19,6 +19,7 @@ import datetime as dt
 import html
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -717,7 +718,61 @@ def rows_from_facts(facts: dict, market: str) -> tuple[list, list]:
         interim = _us_add_q4(annual, [r for r in interim if r["months"] == 3])
     _derive(annual, market)
     _derive(interim, market)
+    if market == "jp":
+        _adjust_dps(annual)
     return annual[-10:], interim[-12:]
+
+
+def _adjust_dps(rows: list[dict]):
+    """日本: 株式分割・併合のあった会社の 1株配当を、EPS と同じ「今の株数」の物差しに直して dps_adj に入れる（分割の影響がある期だけ）。
+    有報の EPS は分割をさかのぼって調整した値、1株配当はその期の実額なので、そのまま割ると配当性向が分割の倍率だけずれる
+    （大豊建設 2025年3月期: 147円 ÷ 41.91円 = 351%。5分割を直すと 29.4円 ÷ 41.91円 = 70.2%で、短信の連結と一致）。
+    倍率は (純利益 ÷ EPS) ÷ その期末の発行済株式数。配当もすでに調整ずみで開示する会社があるので、
+    新しい期から順に、次の期の配当に近いほうを選ぶ。"""
+    sp = [1, 1.5, 2, 3, 4, 5, 10, 20, 25]
+    facs = sorted({a * b for a in sp for b in sp if a * b <= 100 and (1.5 not in (a, b) or a * b <= 7.5)} | {1 / 5, 1 / 10, 1 / 20, 1 / 50, 1 / 100})
+    dist = lambda a, b: abs(math.log(a / b))
+    nxt, nk = None, 1  # 1つ新しい期の、直したあとの配当・倍率
+    ref = 0.95         # 直近で分かっている (純利益÷EPS)÷(株式数×倍率)。自己株式の分だけ1より小さい
+    for i in range(len(rows) - 1, -1, -1):
+        r, d = rows[i], rows[i].get("dps")
+        imp, sh = _implied_shares(r), r.get("shares")
+        x = imp / sh if imp and sh else None
+        k = 1
+        # 0.45〜1.2倍は、自己株式が多いか期中に株数が変わっただけ。5分の1より大きい併合も見分けられないので触らない。1000倍は株数の単位違い
+        if x is None:
+            k = nk
+        elif not 0.25 <= x <= 1.3:
+            c = [f for f in facs if f != 1 and 0.8 <= x / f <= 1.07]
+            k = min(c, key=lambda f: dist(x / f, ref) + (0 if f == nk else 0.05)) if c else 1
+        if x and 0.8 <= x / k <= 1.07:
+            ref = x / k
+        nk = k
+        if not d or d <= 0:
+            continue
+        adj = d / k
+        if k != 1:
+            p, eps = r.get("payout"), r.get("eps") or 0
+            # 有報の配当性向（単体）が分かれば、それに近いほうかどうかも手がかりにする
+            own = (lambda v: dist(v / eps, p)) if p and p > 0 and eps > 0 else (lambda v: 0)
+            if own(d) < 0.005 and p and p > 0 and eps > 0:  # 有報の配当性向とぴたり合う＝配当とEPSは同じ基準（優先株の配当で株数がずれて見えるだけ）
+                done = True
+            elif nxt:
+                done = dist(d, nxt) + own(d) < dist(adj, nxt) + own(adj)
+            else:  # 最新期: 前の期の実額から倍率ぶん動いていれば、もう調整ずみ
+                prev = next((q["dps"] for q in reversed(rows[:i]) if q.get("dps")), None)
+                done = bool(prev) and dist(d * k, prev) + own(d) < dist(d, prev) + own(adj)
+            if done:
+                adj = d
+        if adj != d:
+            r["dps_adj"] = round(adj, 4)
+        nxt = adj
+
+
+def payout_ratio(r: dict):
+    """連結の配当性向（分割を調整した1株配当 ÷ 連結の1株利益）。有報の配当性向は提出会社単体（持株会社だと単体の利益）なので、計算できないときだけ使う"""
+    d = r.get("dps_adj", r.get("dps"))
+    return d / r["eps"] if d is not None and (r.get("eps") or 0) > 0 else r.get("payout")
 
 
 def _us_add_q4(annual: list[dict], quarters: list[dict]) -> list[dict]:
@@ -932,8 +987,7 @@ def _summary(v: dict) -> dict:
             "equity_ratio": last.get("equity_ratio"), "fcf": last.get("fcf"),
             # 純資産（親会社の株主に帰属する持分。無ければ純資産合計）と時価総額・PBR
             "equity": eq, **mc,
-            # 連結の配当性向（1株配当 ÷ 連結の1株利益）。有報の配当性向は提出会社単体（持株会社だと単体の利益）なので、計算できないときだけ使う
-            "payout": last["dps"] / last["eps"] if last.get("dps") is not None and (last.get("eps") or 0) > 0 else last.get("payout"), "pbr": mc["market_cap"] / eq if mc and eq and eq > 0 else None,
+            "payout": payout_ratio(last), "pbr": mc["market_cap"] / eq if mc and eq and eq > 0 else None,
             "employees": last.get("employees"), "avg_salary": last.get("avg_salary"), "avg_age": last.get("avg_age"),
             "rnd_ratio": last.get("rnd_ratio"), "gross_margin": last.get("gross_margin"), "shares": last.get("shares"),
             "female_mgr": last.get("female_mgr"),

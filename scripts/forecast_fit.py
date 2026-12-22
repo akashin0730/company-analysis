@@ -24,6 +24,8 @@ from datetime import date
 
 import numpy as np
 
+from fetch import payout_ratio
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAP = 0.5  # 対数の伸びの上下限（M&A などの跳ねを抑える）
 H = (1, 2, 3)
@@ -197,7 +199,7 @@ def write_all(cos, M, sec_g, sec_m, X_rev):
                if r.get("net_income") is not None and (r.get("operating_income") if pk == "op" else r.get("pretax_income")) not in (None, 0)
                and (r.get("operating_income") if pk == "op" else r.get("pretax_income")) > 0]
         ni_ratio = max(0.0, min(1.2, stt.median(rat))) if rat else None
-        po = [r["payout"] for r in a[-3:] if r.get("payout") is not None and 0 <= r["payout"] <= 2]
+        po = [p for p in map(payout_ratio, a[-3:]) if p is not None and 0 <= p <= 2]  # 連結（分割を調整ずみ）
         sh = last.get("shares") or (last["net_income"] / last["eps"] if last.get("eps") and last.get("net_income") else None)
         # この会社で、過去の各期に1年後を当てていたら（同じ式・期中の数字なし）
         hist = []
@@ -208,7 +210,7 @@ def write_all(cos, M, sec_g, sec_m, X_rev):
                 hist.append([a[j + 1]["end"][:7], sig(a[j]["revenue"] * math.exp(pj)), sig(a[j]["revenue"] * math.exp(pj + M["rev1"]["z10"] * Fj["vol"])),
                              sig(a[j]["revenue"] * math.exp(pj + M["rev1"]["z90"] * Fj["vol"])), sig(a[j + 1]["revenue"])])
         rows.append({"id": v["id"], "n": v["name"], "mk": v["market"], "s": v["sector"], "c": v.get("currency"), "fy": last["end"][:10],
-                     "r0": sig(last["revenue"]), "pk": pk, "p0": sig(prof), "ni0": sig(last.get("net_income")), "eps0": last.get("eps"), "dps0": last.get("dps"),
+                     "r0": sig(last["revenue"]), "pk": pk, "p0": sig(prof), "ni0": sig(last.get("net_income")), "eps0": last.get("eps"), "dps0": last.get("dps_adj", last.get("dps")),
                      "sh": sig(sh, 6), "nir": r4(ni_ratio), "po": r4(stt.median(po)) if po else None,
                      "x": [r4(F["g1"]), r4(F["c3"]), r4(sg.get(key)), r4(F["vol"]), r4(F["m0"]), r4(F["m5"]), r4(F["sm"])],
                      "y": [r4(y["g"]), round(y["f"], 2), r4(y["dm"])] if y else None,
