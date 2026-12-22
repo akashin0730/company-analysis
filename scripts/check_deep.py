@@ -4,6 +4,8 @@
 - 必須の項目、会社IDと決算データの存在、出典URL、targets の形を見る。
 - 実績（actual）に書いた億円の数字が、決算データの最新期の売上・営業利益・純利益のどれかと
   ±1億円で一致するかを見る（ラベルに売上高・営業利益・純利益を含む行だけ）。
+- --changed <「状態<TAB>ファイル名」の一覧> を付けると、一覧に無い会社の問題は「注意」に留める
+  （決算データが新しい期になって古い深掘りが合わなくなっても、関係の無い PR の自動マージを止めないため）。
 """
 import json, os, re, sys
 
@@ -29,6 +31,7 @@ def view_of(i):
 
 def main():
     bad = 0
+    changed = {x.split("\t", 1)[-1] for x in open(sys.argv[2], encoding="utf-8").read().splitlines()} if sys.argv[1:2] == ["--changed"] else None
     files = sorted(f for f in os.listdir(DEEP) if f.endswith(".json"))
     for f in files:
         err = []
@@ -66,7 +69,9 @@ def main():
             if a is not None and key and v and not other_period and v.get("currency", "JPY") == "JPY" and not re.search("海外|国際|米国|セグメント|事業", t["label"]):
                 if abs(a - acts[key]) > 1.0:
                     err.append(f"実績 {t['label']} {t['actual']} が決算データの最新期 {acts[key]:,.0f}億円 と合わない（別の期なら actual_when を確認）")
-        if err:
+        if err and changed is not None and f"data/deep/{f}" not in changed:
+            print(f"注意 {f}（この PR では変えていない）"); [print("  -", e) for e in err]
+        elif err:
             bad += 1; print(f"NG {f}"); [print("  -", e) for e in err]
         else:
             print(f"OK {f}")
