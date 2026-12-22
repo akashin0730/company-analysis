@@ -200,7 +200,11 @@ def write_all(cos, M, sec_g, sec_m, X_rev):
                and (r.get("operating_income") if pk == "op" else r.get("pretax_income")) > 0]
         ni_ratio = max(0.0, min(1.2, stt.median(rat))) if rat else None
         po = [p for p in map(payout_ratio, a[-3:]) if p is not None and 0 <= p <= 2]  # 連結（分割を調整ずみ）
-        sh = last.get("shares") or (last["net_income"] / last["eps"] if last.get("eps") and last.get("net_income") else None)
+        # 期末後に株式分割した会社は EPS だけが分割後の株数なので、株数も EPS に合わせる（予測の1株利益が実績と同じ基準になる）
+        imp = last["net_income"] / last["eps"] if last.get("eps") and last.get("net_income") else None
+        sh = last.get("shares") or imp
+        if v["market"] == "jp" and imp and sh and imp > 0 and not 0.25 <= imp / sh <= 1.3:
+            sh = imp
         # この会社で、過去の各期に1年後を当てていたら（同じ式・期中の数字なし）
         hist = []
         for j in range(1, len(a) - 1):
