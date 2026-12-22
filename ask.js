@@ -927,15 +927,14 @@ function tTech(c, F, P) {
 async function tMA(c, F) {
   const n = nm(c), v = F.view;
   if (!v) return { a: `**${n}を買収するには**\n決算データがまだありません。`, html: "" };
-  if (c.market !== "jp") return { a: `**${n}を買収するには**\n米国の会社は買収のルールが日本と違い、大株主の一覧も年次報告書にないため、このサイトでは提案していません。`, html: "" };
   const U = await loadUni(), sec = U?.companies.find(r => r[0] === c.id)?.[4];
   const row = c.takeover != null ? c : sec ? (await loadSect(sec))?.[c.id] : null;
   const P = maPlan(v, row, F.rel, valuation(v, PRICES), F.seg);
   const lv = row?.takeover == null ? "" : `（買収されやすさの目安 ${row.takeover}点／100）`;
   const lines = [`**${n}を買収するなら、ファンドを使わないやり方**${lv}`,
     ...P.methods.map((m, i) => `${i + 1}. **${m.name}**${m.fit >= 3 ? "（向いている）" : ""}: ${m.why.filter(Boolean)[0] || m.how}`)];
-  return { a: lines.join("\n"), html: maHtml(P) + `<p class="qa-note"><a href="#co=${esc(c.id)}">${esc(n)}の株主構成を見る →</a></p>`,
-    chips: [`${n}の株主構成は？`, `${n}の株価と時価総額は？`] };
+  return { a: lines.join("\n"), html: maHtml(P) + `<p class="qa-note"><a href="#co=${esc(c.id)}">${esc(n)}の株主構成を見る →</a>　<a href="#ma=${esc(c.id)}">買い手候補・試算を見る →</a></p>`,
+    chips: [`${coRef(c)}の買い手候補は？`, `${n}の株主構成は？`] };
 }
 
 const TOPIC_FN = { ma: tMA, links: tLinks, dx: tDX, holders: tHolders, parent: (c, F, P) => tGroup(c, F, P, "parent"), group: tGroup, segments: tSegments, regions: tRegions, history: tHistory,
@@ -997,6 +996,11 @@ async function answerQuestion(q, st = {}, base = {}) {
     else if (P.themes.length || P.biz.length || P.dx) scopes = [{ kind: "onto" }];
     else scopes = [{ kind: "all" }]; // 業種の指定がなければ日米の全業種から
     if (!P.markets.length && st.markets && !P.cmp) P.markets = st.markets;
+  }
+  // 「AがBを買収したら？」「〇〇の買い手候補は？」「M&Aの実例は？」（ma.js）
+  if (typeof ansMA === "function") {
+    const r = await ansMA(q, P, scopes, base).catch(e => (console.error(e), null));
+    if (r) return { ...r, st: {} };
   }
   // 「3年後の売上は？」「来年伸びそうな業界は？」のような未来の問いは、予測（forecast.js）で答える
   if (typeof ansForecast === "function" && FC_WORDS.test(qn(q)) && !SIM_WORDS.test(qn(q))) {

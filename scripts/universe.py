@@ -504,13 +504,37 @@ def _bank_revenue(facts: dict) -> dict:
     return out
 
 
+# M&A の画面（ma.js）用に、時価総額の出る会社だけを1社1行にしたもの。金額は百万（その会社の通貨）
+MA_FIELDS = ["id", "name", "sec", "cur", "fy", "rev", "op", "ni", "eq", "cash", "ocf", "cap", "price", "m", "g", "payout", "amort",
+             "stable", "fund", "act", "top10", "dispersed", "takeover", "parent", "country"]
+
+
+def _ma_row(s: dict, view: dict) -> list | None:
+    if not s.get("market_cap") or not s.get("revenue") or s.get("net_income") is None:
+        return None
+    old = (dt.date.today() - dt.timedelta(days=913)).isoformat()
+    if (s.get("fy_end") or "") < old:  # 決算が2年半以上前で止まっている会社
+        return None
+    last = view["annual"][-2:]
+    new = lambda k: next((r[k] for r in reversed(last) if r.get(k) is not None), None)
+    mil = lambda x: None if x is None else round(x / 1e6, 1 if abs(x) < 1e9 else None)
+    r4 = lambda x: None if x is None else round(x, 4)
+    op = s.get("operating_income")
+    if op is None:
+        op = new("pretax_income")
+    return [s["id"], s["name"], s["sector"], s["currency"], s["fy_end"][:7], mil(s["revenue"]), mil(op), mil(s["net_income"]), mil(s.get("equity")),
+            mil(new("cash")), mil(new("ocf")), mil(s["market_cap"]), s.get("price"), r4(s.get("pretax_margin", s.get("op_margin"))), r4(s.get("rev_cagr3")),
+            r4(s.get("payout")), 1 if view.get("accounting") == "Japan GAAP" else 0,  # 日本基準だけ、のれんを毎年償却する
+            r4(s.get("stable")), r4(s.get("fund")), r4(s.get("act")), r4(s.get("top10")), s.get("dispersed"), s.get("takeover"), s.get("parent"), s.get("country")]
+
+
 def step_views():
     """data/u/view/<id>.json（会社ごと）と data/u/sector/<業種>.json（業種ごとの一覧）、data/u/index.json（検索用）を作る。"""
     comp = F.read_json(U / "companies.json", None)
     if not comp:
         return
     by_sector: dict[str, list] = {}
-    search = []
+    search, deals = [], []
     for c in comp["companies"]:
         store = F.read_json(U / "co" / f"{c['id']}.json", None)
         if not store:
@@ -537,6 +561,7 @@ def step_views():
         if c["market"] == "us":  # 自動車メーカーなどの細かい絞り込み（SIC）と、米国上場の外国企業の国
             s.update({k: c[k] for k in ("sic", "country") if c.get(k)})
         by_sector.setdefault(c["sector"], []).append(s)
+        deals.append(_ma_row(s, view))
         search.append([c["id"], c["name"], store.get("name_en") or "", s["code"], c["sector"]])
     stats = {}
     for sec, rows in by_sector.items():
@@ -555,6 +580,8 @@ def step_views():
     F.write_json(U / "index.json", {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                                     "sectors": SECTORS, "financial": sorted(FINANCIAL), "stats": stats,
                                     "fields": ["id", "name", "name_en", "code", "sector"], "companies": search}, compact=True)
+    F.write_json(U / "ma.json", {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"), "fields": MA_FIELDS,
+                                 "companies": [r for r in deals if r]}, compact=True)
     log(f"[画面] {len(search)} 社")
 
 

@@ -215,7 +215,7 @@ function fmtAnswer(t) {
 // ================================================================ 入口
 const homeState = { sector: "all", sel: null, stars: false };
 
-const HOME_EXAMPLES = ["来年伸びそうな業界は？", "トヨタの3年後の売上は？", "これから伸びそうな半導体の会社は？", "どの業界が元気？", "日本とアメリカ、どっちが儲かってる？", "面白い会社ある？", "物言う株主が入っている建設会社は？"];
+const HOME_EXAMPLES = ["来年伸びそうな業界は？", "トヨタの3年後の売上は？", "これから伸びそうな半導体の会社は？", "どの業界が元気？", "日本とアメリカ、どっちが儲かってる？", "面白い会社ある？", "物言う株主が入っている建設会社は？", "積水ハウスの買収先候補は？"];
 function renderHome() {
   clearCharts();
   document.title = "サクッと企業未来予測";
@@ -231,7 +231,7 @@ function renderHome() {
         <ul id="sugg" class="sugg" role="listbox" hidden></ul>
       </form>
       <p class="chips home-ex"><span class="muted small">たとえば</span>${HOME_EXAMPLES.map(q => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</p>
-      <p class="home-links small"><a href="#fc">これから伸びそうな会社・業界</a><a href="#all">全業種を日米で比べる</a><a href="#rel=">事業・テーマのつながりで探す</a><a href="#map">業界マップ</a></p>
+      <p class="home-links small"><a href="#fc">これから伸びそうな会社・業界</a><a href="#ma">M&Aの相手を探して試算</a><a href="#all">全業種を日米で比べる</a><a href="#rel=">事業・テーマのつながりで探す</a><a href="#map">業界マップ</a></p>
     </section>
     <section class="panel" id="home-ask" hidden></section>
     <div class="home-fc" id="home-fc" hidden></div>`;
@@ -493,7 +493,7 @@ async function renderCompany(id) {
         <h1>${esc(v.name)}</h1>
         <p class="lead">${esc(ins?.one_liner || deep?.one_liner || auto?.lead || `${place(v)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}${c.currency && !["JPY", "USD"].includes(c.currency) && toYen(c.revenue, c.currency) != null ? `（${moneyIn(c.revenue, c.currency, "JPY")}）` : ""}。`)}</p>
         <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
-        <p class="sim-entry"><a class="btn-soft" href="#sim=${esc(id)}">シナリオで試す →</a><span class="muted small">買収・売却・利益率の改善などを組み合わせて計算</span></p>
+        <p class="sim-entry"><a class="btn-soft" href="#sim=${esc(id)}">シナリオで試す →</a><a class="btn-soft" href="#ma=${esc(id)}">M&Aで見る →</a><span class="muted small">シナリオは打ち手を組み合わせて計算、M&Aは買い手候補・買収先候補と2社の試算</span></p>
       </div>
       <div class="kpis">${kpi.map(([l, x, n], i) => `<div${i < 2 ? ' class="big"' : ""}><span>${esc(l)}</span><b>${x}</b>${n ? `<em>${esc(n)}</em>` : ""}</div>`).join("")}</div>
     </section>
@@ -800,9 +800,9 @@ async function quickPanel(v, val, id) {
     <p class="note">大株主の顔ぶれ・PBR・配当性向・時価総額から機械的に出した目安です。「物言う株主」は報道で知られるファンド名との照合で、漏れや当てはまらない場合があります。持ち合いや買収防衛策、経営陣の方針は考えていません。投資の判断にはお使いにならないでください。${R?.url ? ` <a href="${esc(R.url)}" target="_blank" rel="noopener">有報の原文</a>（提出 ${esc(R.filed || "")}）` : ""}</p>
     ${v.market === "jp" ? `<p class="chips"><button type="button" class="chip" data-q="${esc(`物言う株主が入っている${v.sector_name}の会社は？`)}">同じ業種で物言う株主がいる会社</button><button type="button" class="chip" data-q="${esc(`買収されやすい${v.sector_name}の会社は？`)}">同じ業種で買収されやすい会社</button></p>` : ""}`;
   // 4) 買収するなら（ファンドを使わないやり方）
-  const seg = v.market === "jp" ? await getJSON(`data/u/seg/${encodeURIComponent(id)}.json`) : null;
+  const seg = await getJSON(`data/u/seg/${encodeURIComponent(id)}.json`);
   const ma = $("#q-ma");
-  if (ma) ma.innerHTML = `<h3>買収するなら（ファンドを使わないやり方）</h3>${v.market === "jp" ? maHtml(maPlan(v, row, R, val, seg)) : `<p class="muted small">日本の会社向けの提案です（米国は買収のルールが違い、大株主の一覧も開示されていません）。</p>`}`;
+  if (ma) ma.innerHTML = `<h3>買収するなら（ファンドを使わないやり方）</h3>${maHtml(maPlan(v, row, R, val, seg))}<p class="qa-more"><a href="#ma=${esc(id)}">買い手候補・買収先候補・金額の試算を見る →</a></p>`;
   $$("#q-holders [data-q]").forEach(b => b.onclick = () => {
     const box = $("#co-ask"), inp = box?.querySelector("input,textarea");
     if (inp) { inp.value = b.dataset.q; box.querySelector("form")?.requestSubmit(); box.scrollIntoView({ behavior: "smooth" }); }
@@ -813,7 +813,9 @@ async function quickPanel(v, val, id) {
 // 2026-12-21 要望「ファンドを使わず買収する方法とか M&A の方法を提案してほしい」。株主構成・親会社・PBR・現金・規模から、決まった手順で向き不向きを出す。
 // 会社ページ（quickPanel）と質問欄「〇〇を買収するには？」（ask.js の tMA）で同じものを使う。
 // v: 決算, row: 一覧用の要約（scripts/holders.py の stable/fund/takeover…）, R: 大株主・関係会社, val: valuation(), seg: 事業セグメント
+const MA_PREM = 0.3; // 株価への上乗せの目安。大和総研の集計（2026年4〜9月に始まった TOB、発表前日比）の平均 24〜34% から
 function maPlan(v, row, R, val, seg) {
+  if (v.market !== "jp") return maPlanUS(v, val, seg); // ma.js
   row ||= {};
   const H = R?.shareholders || [], cur = v.currency;
   const nmH = s => nfk(s).replace(/\(常任代理人[^)]*\)?/g, "").replace(/株式会社|㈱/g, "").trim();
@@ -826,27 +828,27 @@ function maPlan(v, row, R, val, seg) {
   const segN = (seg?.items || []).filter(x => x.sales > 0).length;
   const yen = x => x == null ? "—" : moneyIn(x, val?.cur || cur, "JPY");
   const M = [];
-  const add = (fit, name, how, why, care) => M.push({ fit, name, how, why: why.filter(Boolean), care });
-  if (parent) add(3, "親会社から株を買い取る（親会社との交渉）", `親会社（${nmH(parent.name)}）が議決権の ${parent.vote ?? "過半"}% を持っています。親会社が売ると決めれば、その株をまとめて買い、残りは公開買付け（TOB）で買う形になります。`,
-    ["親会社が首を縦に振れば、ほぼ確実に支配権を得られます", cap != null && parent.vote ? `親会社の持ち分だけなら約 ${yen(cap * parent.vote / 100 * 1.3)}（株価に3割上乗せ）` : ""],
+  const add = (key, fit, name, how, why, care) => M.push({ key, fit, name, how, why: why.filter(Boolean), care });
+  if (parent) add("parent", 3, "親会社から株を買い取る（親会社との交渉）", `親会社（${nmH(parent.name)}）が議決権の ${parent.vote ?? "過半"}% を持っています。親会社が売ると決めれば、その株をまとめて買い、残りは公開買付け（TOB）で買う形になります。`,
+    ["親会社が首を縦に振れば、ほぼ確実に支配権を得られます", cap != null && parent.vote ? `親会社の持ち分だけなら約 ${yen(cap * parent.vote / 100 * (1 + MA_PREM))}（株価に3割上乗せ）` : ""],
     "親会社の事業の組み替え（カーブアウト）の時期を待つ必要があります。少数株主の保護のため、特別委員会や公正な価格が求められます。");
   const fundBlock = blocks.some(h => (row.funds || []).some(f => nfk(h.name).toUpperCase().startsWith(nfk(f[0]).slice(0, 15))));
-  if (!parent && blocks.length && (blockR >= 0.15 || fundBlock)) add(blockR >= 0.15 ? 3 : 2, "大株主からまとめて買い取る（相対取得）", `${blocks.map(h => `${nmH(h.name)}（${pct(h.ratio)}）`).join("、")} と直接交渉して株を譲り受けます。`,
+  if (!parent && blocks.length && (blockR >= 0.15 || fundBlock)) add("block", blockR >= 0.15 ? 3 : 2, "大株主からまとめて買い取る（相対取得）", `${blocks.map(h => `${nmH(h.name)}（${pct(h.ratio)}）`).join("、")} と直接交渉して株を譲り受けます。`,
     [blockR >= 0.15 ? `上位の大株主だけで ${pct(blockR)} あり、相手が少ないので話をまとめやすい` : "", fundBlock ? "大株主のファンドは、いずれ株の売り先を探すことが多く、まとまった株を譲り受ける交渉の入り口になります" : ""],
     "取得後の持ち株が30%を超える買い方は、原則として公開買付け（TOB）が必要です（2026年5月から市場での買い付けも対象）。");
-  if (!parent && (row.stable >= 0.4 || family >= 0.1)) add(row.stable >= 0.5 ? 3 : 2, "資本業務提携から始めて、段階的に買い増す", "まず10〜20%を持ち合う・引き受ける形で提携し、共同事業の実績を作ってから過半数・完全子会社化へ進みます。",
+  if (!parent && (row.stable >= 0.4 || family >= 0.1)) add("step", row.stable >= 0.5 ? 3 : 2, "資本業務提携から始めて、段階的に買い増す", "まず10〜20%を持ち合う・引き受ける形で提携し、共同事業の実績を作ってから過半数・完全子会社化へ進みます。",
     [row.stable != null ? `事業会社・創業家・持株会など安定株主が上位10名で ${pct(row.stable)} あり、いきなりの買収には賛成を得にくい` : "", family >= 0.1 ? `創業家など個人の大株主が ${pct(family)} あり、関係づくりが先` : ""],
     "時間がかかり、途中で他社が割り込むこともあります。第三者割当増資で株を引き受ける場合は既存株主の持ち分が薄まるため、相手の取締役会の賛同が前提です。");
-  if (!parent) add(capY != null && capY < 3e11 ? 3 : 2, "友好的な公開買付け（現金のTOB）", "相手の取締役会の賛同を得て、市場の株価に上乗せ（プレミアム、日本では3〜5割が多い）した価格で全株主から買います。",
-    [capY != null ? `過半数なら約 ${yen(cap * 0.5 * 1.35)}、全株なら約 ${yen(cap * 1.35)}（3割5分上乗せの目安）` : "", pbr != null && pbr < 1 ? `PBR ${pbr.toFixed(2)}倍で純資産より安く、買う側から見て割安` : "", row.dispersed ? "株主が散らばっていて、TOBに応じる株主を集めやすい" : ""],
+  if (!parent) add("tob", capY != null && capY < 3e11 ? 3 : 2, "友好的な公開買付け（現金のTOB）", "相手の取締役会の賛同を得て、市場の株価に上乗せ（プレミアム。最近の日本の平均は2〜3割台）した価格で全株主から買います。",
+    [capY != null ? `過半数なら約 ${yen(cap * 0.5 * (1 + MA_PREM))}、全株なら約 ${yen(cap * (1 + MA_PREM))}（3割上乗せの目安）` : "", pbr != null && pbr < 1 ? `PBR ${pbr.toFixed(2)}倍で純資産より安く、買う側から見て割安` : "", row.dispersed ? "株主が散らばっていて、TOBに応じる株主を集めやすい" : ""],
     "賛同が得られないまま進めると「同意なき買収」になり、買収防衛策や対抗する買い手（ホワイトナイト）を招きます。経産省の「企業買収における行動指針」（2023年）に沿った進め方が求められます。");
-  if (!parent && capY != null && capY >= 3e11) add(capY >= 1e12 ? 3 : 2, "自社の株を対価にする（株式交換・株式対価TOB）", "現金の代わりに買い手の株を相手の株主に渡して買います。上場会社どうしの統合でよく使われます。",
+  if (!parent && capY != null && capY >= 3e11) add("stock", capY >= 1e12 ? 3 : 2, "自社の株を対価にする（株式交換・株式対価TOB）", "現金の代わりに買い手の株を相手の株主に渡して買います。上場会社どうしの統合でよく使われます。",
     [`時価総額が ${yen(cap)} と大きく、現金だけで買うと資金の負担が重い`, "買い手が上場会社であることが前提"],
     "相手の株主が買い手の株を持つことになるので、買い手の株価や株主構成も変わります。株主総会の特別決議が必要な場合があります。");
-  if (!parent && pbr != null && pbr < 1 && (cashR ?? 0) >= 0.2) add(2, "経営陣と組む（MBO を支援・銀行融資を使った買収）", "相手の経営陣が自分たちで会社を買い取る（MBO）のを、事業会社が出資や事業面で支え、のちに提携や子会社化につなげます。資金は銀行融資で賄い、ファンドは使いません。",
+  if (!parent && pbr != null && pbr < 1 && (cashR ?? 0) >= 0.2) add("mbo", 2, "経営陣と組む（MBO を支援・銀行融資を使った買収）", "相手の経営陣が自分たちで会社を買い取る（MBO）のを、事業会社が出資や事業面で支え、のちに提携や子会社化につなげます。資金は銀行融資で賄い、ファンドは使いません。",
     [`手元の現金が時価総額の ${pct(cashR)} あり、買収後にその現金や資産を返済に回しやすい`, `PBR ${pbr.toFixed(2)}倍と割安`],
     "経営陣と株主の利益がぶつかる取引なので、特別委員会・第三者の株価算定・十分な情報開示が欠かせません。");
-  if (capY != null && (capY >= 1e12 || segN >= 3)) add(capY >= 1e12 ? 3 : 2, "欲しい事業・子会社だけ買う（事業譲渡・会社分割）", "会社全体ではなく、必要な事業部門や子会社だけを切り出して買います。",
+  if (capY != null && (capY >= 1e12 || segN >= 3)) add("carve", capY >= 1e12 ? 3 : 2, "欲しい事業・子会社だけ買う（事業譲渡・会社分割）", "会社全体ではなく、必要な事業部門や子会社だけを切り出して買います。",
     [capY >= 1e12 ? `会社全体は ${yen(cap)} と大きく、丸ごと買うより現実的` : "", segN >= 3 ? `事業が ${segN} つに分かれていて、切り出しやすい事業がありえる` : ""],
     "相手が事業の組み替えを考えているときが好機です。中計で「非中核」とされた事業が候補になります。");
   M.sort((a, b) => b.fit - a.fit);
@@ -1615,6 +1617,7 @@ function route() {
   else if ((m = h.match(/^sec=(\d+)/))) renderSector(m[1]);
   else if ((m = h.match(/^rel=(.*)/))) renderRel(m[1]);
   else if ((m = h.match(/^sim=([\w.-]+)(?:&q=(.*))?/))) renderSim(m[1], m[2] ? decodeURIComponent(m[2]) : null);
+  else if ((m = h.match(/^ma(?:=(.*))?$/))) renderMA(m[1] ? decodeURIComponent(m[1]) : "");
   else if (h === "all") renderAll();
   else if (h === "list") renderList();
   else if (h === "map") renderMap();
