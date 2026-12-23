@@ -8,11 +8,12 @@ const MA_FIN = new Set(["7050", "7100", "7150", "7200"]); // 銀行・証券・�
 let MA = null, MA_CASES = null;
 async function loadMA() {
   if (MA) return MA;
-  const [d, O, cs, N] = await Promise.all([getJSON("data/u/ma.json"), loadOnto(), getJSON("data/ma/cases.json"), getJSON("data/onto/names_ja.json"), fxReady]);
+  const [d, O, cs, N, , F] = await Promise.all([getJSON("data/u/ma.json"), loadOnto(), getJSON("data/ma/cases.json"), getJSON("data/onto/names_ja.json"), fxReady, loadFcAll()]);
   if (!d) return null;
   MA_CASES = cs || { cases: [] };
   const today = new Date().toISOString().slice(0, 10);
   const live = Object.fromEntries(MA_CASES.cases.filter(c => c.live && c.live >= today && c.target_id).map(c => [c.target_id, c]));
+  const fc = Object.fromEntries((F?.rows || []).map(fcObj).map(r => [r.id, r]));
   const rows = d.companies.map(r => {
     const c = Object.fromEntries(d.fields.map((f, i) => [f, r[i]])), o = O?.byId?.[c.id], k = FX[c.cur] ?? 1;
     c.market = c.id.startsWith("JP_") ? "jp" : "us"; c.code = c.id.slice(3); c.currency = c.cur;
@@ -22,11 +23,25 @@ async function loadMA() {
     c.cashR = !c.fin && c.cash != null ? c.cash / c.cap : null;
     c.shares = c.price > 0 ? c.cap / c.price : null;
     c.sub = o?.sub; c.biz = (o?.b || []).filter(b => !MA_BIZ_SKIP.has(b)); c.main = (o?.mb || []).filter(b => !MA_BIZ_SKIP.has(b)); c.live = live[c.id] || null;
-    c.ja = N?.names?.[c.id] || [];
+    c.ja = N?.names?.[c.id] || []; c.fk = maGrow(fc[c.id]);
     return c;
   });
   return MA = { rows, byId: Object.fromEntries(rows.map(c => [c.id, c])), O, updated: d.updated };
 }
+// 未来予測から、今の利益が1・2・3年後に何倍になるか（営業利益の動きを純利益にも当てる）。利益率が低すぎて倍率が暴れる会社は使わない
+function maGrow(f) {
+  if (!f || !(f.m0 > 0.02) || f.m1 == null || f.m3 == null || !f.g1 || !f.g3) return null;
+  const k = x => Math.max(0.4, Math.min(2.5, x)), a = k(f.g1 * f.m1 / f.m0), c = k(f.g3 * f.m3 / f.m0);
+  return [a, (a + c) / 2, c];
+}
+// 払った金額を、毎年の利益（ni × 予測の倍率 ＋ 相乗効果）で取り戻すまでの年数。4年目からは3年後の利益が続くとする
+function maPayback(price, ni, fk, syn = 0) {
+  const y = [0, 1, 2].map(i => ni * (ni > 0 && fk ? fk[i] : 1) + syn);
+  let left = price;
+  for (let i = 0; i < 3; i++) { if (y[i] > 0 && y[i] >= left) return i + left / y[i]; left -= y[i]; }
+  return y[2] > 0 ? 3 + left / y[2] : null;
+}
+const maBack = t => maPayback(t.cap * (1 + (t.live ? 0 : MA_PREM)), t.ni, t.fk); // 全株を買う場合の目安
 const maYen = (v, cur) => moneyIn(v, cur, "JPY");
 const maName = c => nm(c);
 
@@ -119,7 +134,7 @@ function maDeal(b, t, held, p) {
   const w = had ? add : p.stake / 100, needSyn = needNi > 0 && w > 0 ? needNi / (1 - tax) / w : 0;
   const eq1 = b.eq != null ? b.eq + stock - (had && gw > 0 ? gw : 0) : null, ocf = (b.ocf || 0) + (had ? 0 : (t.ocf || 0) * k);
   return { k, add, had, price, stock, cashUse, debt, syn, book, gw, amort, interest, dNi, ni, eps0, eps1, epsUp, newSh, earn, yld, maxPrem, needSyn, dilute: newSh && b.shares ? newSh / (b.shares + newSh) : 0,
-    payback: earn > 0 ? price / earn : null, rev: b.rev + (had ? 0 : t.rev * k), op: b.op != null && t.op != null ? b.op + (had ? 0 : t.op * k) + syn - amort : null,
+    payback: price > 0 ? maPayback(price, t.ni * k * add, t.fk, synNet) : null, rev: b.rev + (had ? 0 : t.rev * k), op: b.op != null && t.op != null ? b.op + (had ? 0 : t.op * k) + syn - amort : null,
     de: eq1 > 0 ? debt / eq1 : null, debtYears: debt > 0 && ocf > 0 ? debt / ocf : debt > 0 ? Infinity : 0, synPct: needSyn / (t.rev * k) };
 }
 function maVerdict(d, p) {
@@ -159,7 +174,7 @@ function maPick(el, { label, placeholder, onpick }) {
 // ---------------------------------------------------------------- 画面: 振り分け
 async function renderMA(arg) {
   clearCharts();
-  document.title = "M&A | サクッと企業未来予測";
+  document.title = `M&A | ${SITE}`;
   if (!MA) $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
   const want = location.hash, ok = await Promise.all([loadMA(), loadUni()]);
   if (location.hash !== want) return;
@@ -248,7 +263,7 @@ async function drawMACo(c) {
   const want = location.hash;
   const [B, T, P] = await Promise.all([maBuyers(c.id), maTargets(c.id), maPlanOf(c)]);
   if (location.hash !== want) return;
-  document.title = `${maName(c)}のM&A | サクッと企業未来予測`;
+  document.title = `${maName(c)}のM&A | ${SITE}`;
   const n = esc(maName(c)), place = MK === "all" ? "日米" : mkt(MK);
   const keys = P ? P.methods.slice(0, 2).map(m => m.key) : [];
   let nb = 6, nt = 6;
@@ -301,7 +316,7 @@ async function drawDeal(b, t) {
   const want = location.hash, { by } = await maHeld(t.id);
   if (location.hash !== want) return;
   const held = by[b.id] || 0, p = maDefaults(b, t), nb = maName(b), nt = maName(t);
-  document.title = `${nb}が${nt}を買収したら | サクッと企業未来予測`;
+  document.title = `${nb}が${nt}を買収したら | ${SITE}`;
   const F = [["prem", "株価への上乗せ", "%", 0, 100, 5], ["stake", "買った後の持ち株", "%", 34, 100, 1], ["syn", "相乗効果（相手の売上に対する利益の増加）", "%", 0, 15, 0.5], ["stock", "自社の株で払う割合", "%", 0, 100, 5],
     ["cash", "手元の現金を使う割合", "%", 0, 100, 5], ["rate", "借入の金利", "%", 0, 10, 0.1], ["years", "のれんの償却年数（0＝償却しない）", "年", 0, 20, 1], ["want", "求める利回り", "%", 1, 15, 0.5]].filter(f => !(b.fin && f[0] === "cash"));
   $("#app").innerHTML = `
@@ -313,7 +328,7 @@ async function drawDeal(b, t) {
     <section class="panel"><h2>上乗せと相乗効果で、1株利益はどう変わる？</h2><p class="muted small">縦は株価への上乗せ、横は相乗効果。ほかの条件は上のスライダーのままです。</p><div class="tbl-wrap" id="ma-grid"></div></section>
     <section class="panel"><h2>気をつけたいこと</h2><ul class="points" id="ma-care"></ul></section>
     <section class="panel ma-start"><div id="ma-p1"></div><div id="ma-p2"></div><p class="chips"><a class="chip" href="#ma=${b.id}&by=${t.id}">買い手と相手を入れ替える</a><a class="chip" href="#ma=${t.id}">${esc(nt)}の買い手候補と買い方</a><a class="chip" href="#co=${b.id}">${esc(nb)}の会社ページ</a><a class="chip" href="#co=${t.id}">${esc(nt)}の会社ページ</a></p></section>
-    <p class="note">買った効果が1年分そろったときの姿です。相手の利益は直近の通期のまま続くとし、${b.cur !== t.cur ? `通貨は1${esc(b.cur === "JPY" ? t.cur : b.cur)}＝${FX[b.cur === "JPY" ? t.cur : b.cur]}円の目安で換算し、` : ""}金利は期間中一定、のれんは「払う金額−相手の純資産」で計算しています。${b.amort ? "日本基準の会社は、のれんを20年以内で毎年費用にします（ここでは初め10年）。" : "買い手は国際基準か米国基準なので、のれんは毎年の費用にせず、価値が下がったときに損失を出します。"}特別損益で直近の純利益がぶれている会社は、結果も大きくぶれます。</p>${maNote()}`;
+    <p class="note">買った効果が1年分そろったときの姿です。相手の利益は直近の通期のまま続くとし（「元が取れるまで」だけは、3年後までの利益の予測を入れ、4年目からは3年後の利益が続くとしています）、${b.cur !== t.cur ? `通貨は1${esc(b.cur === "JPY" ? t.cur : b.cur)}＝${FX[b.cur === "JPY" ? t.cur : b.cur]}円の目安で換算し、` : ""}金利は期間中一定、のれんは「払う金額−相手の純資産」で計算しています。${b.amort ? "日本基準の会社は、のれんを20年以内で毎年費用にします（ここでは初め10年）。" : "買い手は国際基準か米国基準なので、のれんは毎年の費用にせず、価値が下がったときに損失を出します。"}特別損益で直近の純利益がぶれている会社は、結果も大きくぶれます。</p>${maNote()}`;
   const M = v => moneyU(v, b.cur), eps = v => v == null ? "—" : b.cur === "JPY" ? v.toFixed(1) + "円" : "$" + v.toFixed(2);
   const draw = () => {
     const d = maDeal(b, t, held, p), [ttl, lv, msg] = maVerdict(d, p), rk = maRank(b, t, d.rev, d.had);
@@ -324,7 +339,7 @@ async function drawDeal(b, t) {
     const kp = (l, v, s) => `<div><span>${l}</span><b>${v}</b><em>${s}</em></div>`;
     $("#ma-out").innerHTML = `<h2>結果</h2><div class="sim-base ma-res">
       ${kp("払う金額", M(d.price), `買い手の時価総額の${Math.round(d.price / b.cap * 100)}%`)}
-      ${kp("元が取れるまで", d.payback == null ? "取れない" : d.payback > 99 ? "99年超" : d.payback.toFixed(1) + "年", `利回り ${pct(d.yld)}（求める利回り ${p.want}%）`)}
+      ${kp("元が取れるまで", d.payback == null ? "取れない" : d.payback > 99 ? "99年超" : d.payback.toFixed(1) + "年", `今の利益での利回り ${pct(d.yld)}（求める利回り ${p.want}%）`)}
       ${kp("1株利益の変化", d.epsUp == null ? "—" : `<i class="${cls(d.epsUp)}">${signPct(d.epsUp)}</i>`, `${eps(d.eps0)} → ${eps(d.eps1)}`)}
       ${kp("新しい借入", M(d.debt), d.debt > 0 ? `返すのに約${isFinite(d.debtYears) ? d.debtYears.toFixed(1) : "—"}年分の営業CF${d.de != null ? `・自己資本の${d.de.toFixed(2)}倍` : ""}` : "借入なし")}</div>
       <div class="ma-pay" aria-hidden="true">${parts.map(([, v, k]) => `<i class="p-${k}" style="width:${v / d.price * 100}%"></i>`).join("")}</div><p class="qleg ma-leg">${parts.map(([l, v, k]) => `<span><i class="p-${k}"></i>${l} ${M(v)}</span>`).join("")}</p>
@@ -388,7 +403,7 @@ async function ansMA(q, P, scopes, base) {
     if (!b || !t) return { a: "どちらかの会社は、株価か株式数のデータが足りず、買収の試算ができませんでした。", html: more("#ma", "M&A の画面で探す"), src: linkSrc };
     const held = (await maHeld(t.id)).by[b.id] || 0, p = maDefaults(b, t), d = maDeal(b, t, held, p), [ttl, , msg] = maVerdict(d, p), M = v => moneyU(v, b.cur);
     return { a: [`**${maName(b)}が${maName(t)}を買収したら: ${ttl}**`, msg, d.add > 0 ? `- 払う金額: 約${M(d.price)}（${p.prem ? `株価に${p.prem}%上乗せ` : "買収手続き中のため、今の株価のまま"}で全株${held >= 0.005 ? `、すでに持つ${pct(held)}を除く` : ""}）` : "",
-      d.add > 0 ? `- 元が取れるまで: ${d.payback ? d.payback.toFixed(1) + "年" : "今の利益では取れない"}（利回り ${pct(d.yld)}）` : "", d.add > 0 && d.epsUp != null ? `- 買い手の1株利益: ${signPct(d.epsUp)}` : "", d.debt > 0 ? `- 新しい借入: 約${M(d.debt)}` : "", d.needSyn > 0 ? `- 見合うために必要な利益の上積み: 年${M(d.needSyn)}` : ""].filter(Boolean).join("\n"),
+      d.add > 0 ? `- 元が取れるまで: ${d.payback ? d.payback.toFixed(1) + "年" : "今の利益では取れない"}（${t.fk ? "3年後までの利益予測を入れた計算。" : ""}今の利益での利回り ${pct(d.yld)}）` : "", d.add > 0 && d.epsUp != null ? `- 買い手の1株利益: ${signPct(d.epsUp)}` : "", d.debt > 0 ? `- 新しい借入: 約${M(d.debt)}` : "", d.needSyn > 0 ? `- 見合うために必要な利益の上積み: 年${M(d.needSyn)}` : ""].filter(Boolean).join("\n"),
       html: more(`#ma=${t.id}&by=${b.id}`, "条件を動かして試算する") + note, src: linkSrc, chips: [`${coRef(t)}の買い手候補は？`, `${coRef(b)}の買収先候補は？`] };
   }
   const id = cos[0] || (!scopes.length && base.co) || null;

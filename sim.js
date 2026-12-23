@@ -257,7 +257,7 @@ async function renderSim(id, q) {
   $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
   const ctx = await simContext(id);
   if (!ctx) { $("#app").innerHTML = `<p>この会社のデータが足りないため、シナリオを計算できません。 <a href="#co=${esc(id)}">会社のページへ</a></p>`; return; }
-  document.title = `${ctx.v.name}のシナリオ | サクッと企業未来予測`;
+  document.title = `${ctx.v.name}のシナリオ | ${SITE}`;
   const saved = store.get("sim:" + id, null);
   if (SIM.id !== id) {
     SIM.id = id; SIM.ctx = ctx;

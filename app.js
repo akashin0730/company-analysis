@@ -216,17 +216,21 @@ function fmtAnswer(t) {
 }
 
 // ================================================================ 入口
+const SITE = "サクッと企業未来予測"; // 画面のタイトルに使うサイト名（index.html のロゴ・og も一緒に変える）
 const homeState = { sector: "all", sel: null, stars: false };
 
-const HOME_EXAMPLES = ["来年伸びそうな業界は？", "トヨタの3年後の売上は？", "これから伸びそうな半導体の会社は？", "どの業界が元気？", "日本とアメリカ、どっちが儲かってる？", "面白い会社ある？", "物言う株主が入っている建設会社は？", "積水ハウスの買収先候補は？"];
+const HOME_EXAMPLES = ["積水ハウスの買収先候補は？", "物言う株主が入っている建設会社は？", "大和ハウスが住友林業を買収したら？", "トヨタの3年後の売上は？", "これから伸びそうな半導体の会社は？", "どの業界が元気？"];
 function renderHome() {
   clearCharts();
-  document.title = "サクッと企業未来予測";
+  document.title = SITE;
   const secs = Object.entries(INDEX.sectors).filter(([k]) => INDEX.companies.some(c => c.sector === k));
   $("#app").innerHTML = `
-    <section class="hero home">
-      <h1 class="home-h">日米の上場企業 <span id="home-n">約9,000</span>社の<br class="sp">これからを、聞くだけで3秒。</h1>
-      <p class="home-lead">会社名・業界・聞きたいことを入れるだけ。<br class="sp">全業種の過去の決算と今期の途中経過から、1〜3年後の売上と利益を予測します。</p>
+    <section class="hero home hm">
+      <h1 class="home-h">あの会社を買ったら、<br class="sp"><span>いくらで、何年で元が取れる？</span></h1>
+      <p class="home-lead">買い手と相手を選ぶだけ。日米の上場企業 <b id="home-n">約6,900</b>社の決算・株価・未来予測から、その場で試算します。</p>
+    </section>
+    <div id="home-deal"><section class="panel"><p class="muted">読み込み中…</p></section></div>
+    <section class="panel hm-ask"><h2>会社名で探す・質問する</h2>
       <form class="search" id="search" role="search" autocomplete="off">
         <label class="sr" for="q">会社名・業界・聞きたいこと</label>
         <input id="q" name="q" placeholder="会社名、業界、聞きたいことを入れてください" aria-autocomplete="list" aria-controls="sugg">
@@ -234,12 +238,10 @@ function renderHome() {
         <ul id="sugg" class="sugg" role="listbox" hidden></ul>
       </form>
       <p class="chips home-ex"><span class="muted small">たとえば</span>${HOME_EXAMPLES.map(q => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</p>
-      <p class="home-links small"><a href="#fc">これから伸びそうな会社・業界</a><a href="#ma">M&Aの相手を探して試算</a><a href="#all">全業種を日米で比べる</a><a href="#rel=">事業・テーマのつながりで探す</a><a href="#map">業界マップ</a></p>
     </section>
     <section class="panel" id="home-ask" hidden></section>
-    <div class="home-fc" id="home-fc" hidden></div>`;
-  $("#q").focus();
-  if (typeof homeForecast === "function") homeForecast($("#home-fc")).catch(e => console.error(e));
+    <div class="hm-map-wrap" id="home-map"></div>`;
+  renderHomeMA($("#home-deal"), $("#home-map")).catch(e => { console.error(e); $("#home-deal").innerHTML = '<section class="panel"><p>M&A のデータを読み込めませんでした。時間をおいて開き直してください。</p></section>'; });
   // 検索とおすすめ
   const input = $("#q"), sugg = $("#sugg");
   const items = [...secs.map(([k, l]) => ({ type: "ind", id: k, label: l, sub: "業界を日米で比べる", keys: [l] })),
@@ -256,14 +258,12 @@ function renderHome() {
     U.companies.forEach(([id, name, en, code, sec]) => have.has(id) || items.push({ type: "co", id, label: name,
       sub: `${id.startsWith("JP_") ? "日本" : "米国"}・${U.sectors[sec]}`, keys: [name, code, en, ...(ja[id] || [])] }));
     const O = await loadOnto();
-    if (O && $("#home-n")) $("#home-n").textContent = O.companies.length.toLocaleString("ja-JP");
     if (O) for (const kind of ["sub", "biz", "theme"]) {
       const src = kind === "sub" ? O.subs : kind === "biz" ? O.business_types : O.themes;
       Object.entries(src).forEach(([k, l]) => items.push({ type: "rel", id: `${kind}:${k}`, label: l, sub: `${REL_KIND[kind]}・日米の${kind === "sub" ? "建設業" : "全業種"}から探す`, keys: [l, ...l.split(/[・（）、/]/).filter(w => w.length >= 2)] }));
     }
     if (input.value) input.oninput();
   };
-  input.onfocus(); // 入口を開いた時点で検索欄にフォーカスがあるので、ここで読み込みを始める
   const match = q => {
     if (!q) return [];
     // 「住宅 ゼネコン」「AI×ハウスメーカー」のような掛け合わせ
@@ -308,7 +308,7 @@ function renderHome() {
 // 業界マップ: まず日米の33業種を「業種の中央値」で1枚に並べ、業種を選ぶとその業種の会社に切り替わる
 function renderMap() {
   clearCharts();
-  document.title = "業界マップ | サクッと企業未来予測";
+  document.title = `業界マップ | ${SITE}`;
   $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
   loadUni().then(U => {
     if (!U) { $("#app").innerHTML = '<p>全業種のデータはまだありません。 <a href="#">入口へ戻る</a></p>'; return; }
@@ -438,7 +438,7 @@ async function renderCompany(id) {
   const uni = !v && !!(v = await getJSON(`data/u/view/${encodeURIComponent(id)}.json`));
   const ex = uni ? await getJSON(`data/u/text/${encodeURIComponent(id)}.json`) : null;
   if (!v) { $("#app").innerHTML = '<p>この企業のデータはまだありません。 <a href="#">入口へ戻る</a></p>'; return; }
-  document.title = `${v.name} | サクッと企業未来予測`;
+  document.title = `${v.name} | ${SITE}`;
   let c = INDEX.companies.find(x => x.id === id), peerRows = INDEX.companies.filter(x => x.sector === v.sector);
   let uS = null;
   if (uni) {
@@ -1028,7 +1028,7 @@ async function renderIndustry(sec) {
   clearCharts();
   const title = INDEX.sectors[sec];
   if (!title) { location.hash = ""; return; }
-  document.title = `${title} | サクッと企業未来予測`;
+  document.title = `${title} | ${SITE}`;
   const rows = INDEX.companies.filter(c => c.sector === sec && mkOn(c.market));
   const card = await getJSON(`data/insight/sector_${sec}.json`);
   const by = m => rows.filter(c => c.market === m);
@@ -1103,7 +1103,7 @@ const UNI_K = { margin: ["稼ぐ力（税引前利益率）", pct], growth: ["�
 
 async function renderAll() {
   clearCharts();
-  document.title = "全業種 | サクッと企業未来予測";
+  document.title = `全業種 | ${SITE}`;
   $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
   const U = await loadUni();
   if (!U) { $("#app").innerHTML = '<p>全業種のデータはまだ集めている途中です。しばらくしてからご覧ください。 <a href="#">入口へ戻る</a></p>'; return; }
@@ -1152,7 +1152,7 @@ async function renderSector(sec) {
   $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
   const [U, S] = await Promise.all([loadUni(), getJSON(`data/u/sector/${sec}.json`)]);
   if (!U || !S) { $("#app").innerHTML = '<p>この業種のデータはまだありません。 <a href="#all">全業種へ</a></p>'; return; }
-  document.title = `${S.name} | サクッと企業未来予測`;
+  document.title = `${S.name} | ${SITE}`;
   const rows = S.companies.filter(c => mkOn(c.market)).map(c => ({ ...c, revenue_y: yenSize(c), margin: margin(c),
     mcap_y: toYen(c.market_cap, c.currency), equity_y: toYen(c.equity, c.currency) }));
   const st = U.stats[sec] || {}, fin = U.financial.includes(sec);
@@ -1245,7 +1245,7 @@ const segHtml = (name, options, cur) => `<div class="seg" role="group" aria-labe
 
 function renderList() {
   clearCharts();
-  document.title = "一覧表 | サクッと企業未来予測";
+  document.title = `一覧表 | ${SITE}`;
   const sectors = Object.entries(INDEX.sectors).filter(([k]) => INDEX.companies.some(c => c.sector === k));
   $("#app").innerHTML = `
     <nav class="crumb"><a href="#">← 入口</a><span>/ 一覧表</span></nav>
@@ -1578,7 +1578,7 @@ async function renderRel(q) {
   };
   const count = (k, v) => rows.filter(c => has(c, [k, v])).length;
   const title = conds.length ? conds.map(([k, v]) => (k === "main" ? "主力が" : "") + O.label(k, v)).join(" × ") : `${mkLabel()}の上場企業のつながり`;
-  document.title = `${title} | サクッと企業未来予測`;
+  document.title = `${title} | ${SITE}`;
   const yen = c => toYen(c.rev, c.cur);
   const list = mk => rows.filter(c => c.mk === mk).sort((a, b) => (yen(b) ?? -1) - (yen(a) ?? -1));
   const secCol = !key.some(x => x.startsWith("sec:")), subCol = key.includes("sec:2050") && !key.some(x => x.startsWith("sub:"));
