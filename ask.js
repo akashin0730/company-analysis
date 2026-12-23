@@ -1043,7 +1043,7 @@ async function answerQuestion(q, st = {}, base = {}) {
         html: more(href, `${nm(cs[0])}のシナリオで試す`) + (r.html || ""), st: {} };
     }
     // 「トヨタグループってどんな感じ？」: 上場している子会社・関連会社をまとめて見る
-    if (cs.length === 1 && /グループ|系列/.test(q) && !/子会社|関係会社|関連会社|グループ会社|どこのグループ|どこの系列/.test(q) && !P.met.length) { const r = await ansGroup(cs[0], P); if (r) return { ...r, st: {} }; if (!tps.length) tps = ["links"]; }
+    if (cs.length === 1 && /グループ|系列/.test(q) && !/子会社|関係会社|関連会社|グループ会社|どこのグループ|どこの系列/.test(q) && !P.met.length && !tps.some(t => ["strategy", "dx", "tech"].includes(t))) { const r = await ansGroup(cs[0], P); if (r) return { ...r, st: {} }; if (!tps.length) tps = ["links"]; }
     if (cs.length === 1 && tps.length) return { ...await ansTopics(cs[0], tps, P), st: {} };
     if (cs.length === 1) return { ...await ansCompany(cs[0], P), st: {},
       chips: [P.dx ? `${nm(cs[0])}の利益率は同業と比べてどう？` : `${nm(cs[0])}のDXは？`, ...(cs[0].market === "jp" && !P.met.some(m => m.key === "salary") ? [`${nm(cs[0])}の平均年収は？`] : [])] };
