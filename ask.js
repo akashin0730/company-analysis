@@ -16,6 +16,7 @@ const FMT = {
   pct: v => pct(v), signPct: v => signPct(v), yen: v => v == null ? "—" : Math.round(v / 1e4).toLocaleString("ja-JP") + "万円",
   age: v => v == null ? "—" : v.toFixed(1) + "歳", people: v => v == null ? "—" : Math.round(v).toLocaleString("ja-JP") + "人",
   x: v => v == null ? "—" : v.toFixed(2) + "倍",
+  score: v => v == null ? "—" : Math.round(v) + "点",
 };
 // 金額は to（比べる通貨）に直して書く。to が無ければその会社の通貨のまま
 const fmtM = (met, c, to) => { const v = val(met, c); return met.fmt === "money" ? (to ? moneyIn(v, c.currency, to) : moneyU(v, c.currency)) : FMT[met.fmt](v); };
@@ -701,18 +702,19 @@ function tDividend(c, F) {
   if (!A.length) lines.push("1株あたり配当の数字が取れていません（無配か、開示の形が合わないため）。");
   else {
     const a1 = A.at(-1), dp = x => cur === "JPY" ? x.toLocaleString("ja-JP", { maximumFractionDigits: 2 }) + "円" : "$" + x.toFixed(2);
-    let up = 0; for (let i = A.length - 1; i > 0 && A[i].dps > A[i - 1].dps; i--) up++;
-    lines.push(`- 1株あたり配当: **${dp(a1.dps)}**（${ym(a1.end)}期）${A.length > 1 ? `、前の期は ${dp(A.at(-2).dps)}` : ""}`);
+    let up = 0; for (let i = A.length - 1; i > 0 && dpsOf(A[i]) > dpsOf(A[i - 1]); i--) up++;
+    lines.push(`- 1株あたり配当: **${dp(dpsOf(a1))}**（${ym(a1.end)}期）${A.length > 1 ? `、前の期は ${dp(dpsOf(A.at(-2)))}` : ""}`);
     if (up >= 2) lines.push(`- ${up}期続けて増配しています。`);
-    if (A.length > 2) lines.push(`- ${ym(A[0].end)}期の ${dp(A[0].dps)} から ${(a1.dps / A[0].dps).toFixed(1)}倍`);
-    if (a1.payout != null) lines.push(`- 配当性向（利益のうち配当に回した割合）: ${pct(a1.payout)}`);
+    if (A.length > 2) lines.push(`- ${ym(A[0].end)}期の ${dp(dpsOf(A[0]))} から ${(dpsOf(a1) / dpsOf(A[0])).toFixed(1)}倍`);
+    const po1 = payoutOf(a1);
+    if (po1 != null) lines.push(`- 配当性向（利益のうち配当に回した割合、連結）: ${pct(po1)}`);
     const pr = PRICES?.p?.[c.id];
-    if (pr && (c.market === "jp") === (cur === "JPY")) lines.push(`- 配当利回り（${pr[1]}の株価 ${priceTxt(pr[0], cur)} で計算）: ${pct(a1.dps / pr[0])}`);
+    if (pr && (c.market === "jp") === (cur === "JPY")) lines.push(`- 配当利回り（${pr[1]}の株価 ${priceTxt(pr[0], cur)} で計算）: ${pct(dpsOf(a1) / pr[0])}`);
   }
   const fq = (F.ins?.faq || []).find(f => /配当|還元/.test(f.q));
   if (fq) lines.push("", `**${fq.q}**`, fq.a);
-  const html = A.length > 1 ? qaBars(A.map(r => ({ label: ym(r.end) + "期", v: r.dps, me: r === A.at(-1) })), { cap: "1株あたり配当の推移", fmt: x => cur === "JPY" ? x.v.toLocaleString("ja-JP") + "円" : "$" + x.v.toFixed(2), spot: false }) : "";
-  return { a: lines.join("\n"), html: html + `<p class="qa-note">株式分割があった年の前後は、1株あたりの数字がそのままでは比べられません。</p>` + filingNote(c, F) };
+  const html = A.length > 1 ? qaBars(A.map(r => ({ label: ym(r.end) + "期", v: dpsOf(r), me: r === A.at(-1) })), { cap: "1株あたり配当の推移", fmt: x => cur === "JPY" ? x.v.toLocaleString("ja-JP") + "円" : "$" + x.v.toFixed(2), spot: false }) : "";
+  return { a: lines.join("\n"), html: html + `<p class="qa-note">株式分割・併合があった会社は、1株配当を分割後の株数にそろえています（分割の倍率は純利益・1株利益・株式数から推定）。</p>` + filingNote(c, F) };
 }
 
 function tValuation(c, F) {
@@ -921,7 +923,21 @@ function tTech(c, F, P) {
   return { a: lines.filter(x => x != null).join("\n"), html, chips: [`${n}の中計は？`, `${n}のDXは？`] };
 }
 
-const TOPIC_FN = { links: tLinks, dx: tDX, holders: tHolders, parent: (c, F, P) => tGroup(c, F, P, "parent"), group: tGroup, segments: tSegments, regions: tRegions, history: tHistory,
+// 買収するには: 会社ページの「買収するなら」と同じ提案（app.js の maPlan）
+async function tMA(c, F) {
+  const n = nm(c), v = F.view;
+  if (!v) return { a: `**${n}を買収するには**\n決算データがまだありません。`, html: "" };
+  const U = await loadUni(), sec = U?.companies.find(r => r[0] === c.id)?.[4];
+  const row = c.takeover != null ? c : sec ? (await loadSect(sec))?.[c.id] : null;
+  const P = maPlan(v, row, F.rel, valuation(v, PRICES), F.seg);
+  const lv = row?.takeover == null ? "" : `（買収されやすさの目安 ${row.takeover}点／100）`;
+  const lines = [`**${n}を買収するなら、ファンドを使わないやり方**${lv}`,
+    ...P.methods.map((m, i) => `${i + 1}. **${m.name}**${m.fit >= 3 ? "（向いている）" : ""}: ${m.why.filter(Boolean)[0] || m.how}`)];
+  return { a: lines.join("\n"), html: maHtml(P) + `<p class="qa-note"><a href="#co=${esc(c.id)}">${esc(n)}の株主構成を見る →</a>　<a href="#ma=${esc(c.id)}">買い手候補・試算を見る →</a></p>`,
+    chips: [`${coRef(c)}の買い手候補は？`, `${n}の株主構成は？`] };
+}
+
+const TOPIC_FN = { ma: tMA, links: tLinks, dx: tDX, holders: tHolders, parent: (c, F, P) => tGroup(c, F, P, "parent"), group: tGroup, segments: tSegments, regions: tRegions, history: tHistory,
   dividend: tDividend, valuation: tValuation, business: tBusiness, strategy: tStrategy, tech: tTech, risks: tRisks, peers: tPeers, profile: tProfile, nodata: tNoData };
 async function ansTopics(c, topics, P) {
   const F = await coFiles(c.id);
@@ -930,6 +946,7 @@ async function ansTopics(c, topics, P) {
   if (ts.length > 1) ts = ts.filter(t => t !== "nodata");
   if (ts.includes("group") && ts.includes("parent")) ts = ts.filter(t => t !== "parent");
   if (ts.length > 1 && ts.includes("links")) ts = ts.filter(t => t !== "links");
+  if (ts.includes("ma")) ts = ["ma"]; // 「買収するには」は株主・株価の話も含めて1つの答えに
   ts = ts.slice(0, 2);
   const rs = await Promise.all(ts.map(t => TOPIC_FN[t](c, F, P)));
   return { a: rs.map(r => r.a).join("\n\n"), html: rs.map(r => r.html || "").join(""), src: `${c.market === "jp" ? "有価証券報告書" : "10-K"}などから取り出したデータで、その場で組み立てた回答`,
@@ -979,6 +996,11 @@ async function answerQuestion(q, st = {}, base = {}) {
     else if (P.themes.length || P.biz.length || P.dx) scopes = [{ kind: "onto" }];
     else scopes = [{ kind: "all" }]; // 業種の指定がなければ日米の全業種から
     if (!P.markets.length && st.markets && !P.cmp) P.markets = st.markets;
+  }
+  // 「AがBを買収したら？」「〇〇の買い手候補は？」「M&Aの実例は？」（ma.js）
+  if (typeof ansMA === "function") {
+    const r = await ansMA(q, P, scopes, base).catch(e => (console.error(e), null));
+    if (r) return { ...r, st: {} };
   }
   // 「3年後の売上は？」「来年伸びそうな業界は？」のような未来の問いは、予測（forecast.js）で答える
   if (typeof ansForecast === "function" && FC_WORDS.test(qn(q)) && !SIM_WORDS.test(qn(q))) {

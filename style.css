@@ -647,3 +647,67 @@ a.lm-node.faint { padding-left: 11px; }
 .tev { list-style: none; margin: 8px 0 0; padding: 8px 0 0; border-top: 1px solid var(--border); font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
 .tev-k { display: inline-block; min-width: 3.5em; font-size: 11px; color: var(--text-2); border: 1px solid var(--border); border-radius: 6px; padding: 0 5px; margin-right: 6px; text-align: center; }
 .tech h3 .st { font-size: 11px; font-weight: 600; color: var(--text-2); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+/* 株主の散らばり・ファンド（2026-12-21） */
+.qleg i.k-stable, .qstack i.k-stable { background: var(--jp); } .qleg i.k-fund, .qstack i.k-fund { background: var(--us); }
+.qleg i.k-activist, .qstack i.k-activist { background: var(--neg); }
+.qflags { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.qflags span { font-size: 12px; padding: 2px 10px; border-radius: 999px; }
+.qflags .hi { background: color-mix(in srgb, var(--neg) 16%, transparent); color: var(--neg); font-weight: 700; }
+.qflags .mid { background: var(--warm); color: var(--us-text); }
+.qhold em { font-style: normal; font-size: 10.5px; margin-left: 6px; padding: 0 6px; border-radius: 4px; }
+.qhold em.act { background: color-mix(in srgb, var(--neg) 16%, transparent); color: var(--neg); } .qhold em.fd { background: var(--warm); color: var(--us-text); }
+.qbig small { font-size: 12px; font-weight: 400; color: var(--text-2); margin-left: 8px; }
+.qpo b.neg { color: var(--neg); }
+.qgrid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.qgrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.qpo > div { grid-template-columns: 70px 1fr auto; } .qpo b { min-width: 56px; white-space: nowrap; }
+/* 買収するなら（2026-12-21） */
+.qwide { grid-column: 1 / -1; }
+.ma { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 10px; }
+.ma > li { border: 1px solid var(--chip); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.ma > li p { margin: 0; } .ma ul { margin: 0; padding-left: 18px; font-size: 12.5px; }
+.ma-h { display: flex; align-items: center; gap: 8px; } .ma-h b { font-size: 14px; }
+.ma-fit { flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 14px; font-weight: 700; }
+.ma-fit.f3 { background: color-mix(in srgb, var(--pos) 16%, transparent); color: var(--pos); }
+.ma-fit.f2 { background: var(--accent-soft); color: var(--jp-text); } .ma-fit.f1 { background: var(--warm); color: var(--us-text); }
+.ma-care { font-size: 12px; color: var(--text-2); }
+/* M&A の画面（ma.js、2026-12-22） */
+.ma-start { display: grid; gap: 12px 24px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); overflow: visible; }
+.ma-start > p { margin: 0; align-self: end; }
+.ma-pick { position: relative; display: flex; flex-direction: column; gap: 6px; font-weight: 700; font-size: 14px; }
+.ma-pick input { min-height: 46px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--chip); background: var(--soft); color: var(--text); font: inherit; font-weight: 400; font-size: 16px; width: 100%; }
+.ma-pick ul { position: absolute; z-index: 12; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 6px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .14); font-weight: 400; }
+.ma-pick li { padding: 9px 10px; border-radius: 8px; cursor: pointer; } .ma-pick li:hover { background: var(--hover); } .ma-pick li.none { cursor: default; color: var(--text-2); }
+.ma-pick small { color: var(--text-2); margin-left: 8px; }
+.ma-sel { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 12px 0 4px; }
+.ma-sel label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
+.ma-sel select { min-height: 42px; max-width: 100%; padding: 0 10px; border: 1px solid var(--chip); border-radius: 10px; background: var(--soft); color: var(--text); font: inherit; font-size: 14px; }
+#ma-tbl td, #ma-tbl th { white-space: nowrap; } #ma-tbl tr.link { cursor: pointer; }
+.ma-cand, .ma-cases { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); }
+.ma-cand > li, .ma-cases > li { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; min-width: 0; }
+.ma-cand p, .ma-cases p { margin: 0; }
+.ma-ch { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; font-size: 16px; }
+.ma-ch a { color: inherit; text-decoration: none; min-width: 0; } .ma-ch a:hover b { text-decoration: underline; }
+.ma-s { flex: none; font-size: 22px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; } .ma-s small { font-size: 12px; font-weight: 400; }
+.ma-cand ul { margin: 0; padding-left: 18px; flex: 1; } .ma-cand li.care { color: var(--us-text); }
+.ma-go { font-weight: 700; }
+.ma-ct { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-size: 14.5px; } .ma-ct span { flex-basis: 100%; font-size: 12px; color: var(--text-2); }
+.ma-ct em { font-style: normal; font-size: 11px; border: 1px solid var(--chip); border-radius: 999px; padding: 0 8px; color: var(--text-2); } .ma-ct em.hi { color: var(--neg); border-color: currentColor; }
+.ma-les { border-left: 3px solid var(--warm-b); padding-left: 10px; flex: 1; }
+.ma-live { margin: 0; background: var(--warm); border: 1px solid var(--warm-b); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+.ma-verdict { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 15px; } .ma-verdict .qlvl { font-size: 20px; font-weight: 700; }
+.ma-deal { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; margin-bottom: 16px; } .ma-deal > .panel { margin: 0; }
+.ma-in { display: flex; flex-direction: column; gap: 14px; } .ma-in h2, .ma-in p { margin: 0; }
+.ma-in label > span { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; } .ma-in output { font-weight: 700; white-space: nowrap; }
+.ma-in input { width: 100%; accent-color: var(--accent); min-height: 28px; }
+.ma-res div { background: var(--soft); } .ma-res em { display: block; font-style: normal; font-size: 11.5px; color: var(--text-2); line-height: 1.5; } .ma-res i { font-style: normal; }
+.ma-pay { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--grid); margin: 14px 0 6px; } .ma-pay i { display: block; }
+.p-op { background: var(--s1); } .p-us { background: var(--s2); } .p-ni { background: var(--s3); }
+.ma-leg { margin-bottom: 14px; }
+#ma-out .points { margin-bottom: 14px; } #ma-out .points li { grid-template-columns: 130px minmax(0, 1fr); }
+#ma-care li { display: block; }
+.ma-g td, .ma-g th { white-space: nowrap; } .ma-g .g-p { background: color-mix(in srgb, var(--pos) 14%, transparent); } .ma-g .g-n { background: color-mix(in srgb, var(--neg) 12%, transparent); }
+.ask-log .ma-cand > li, .ask-log .ma-cases > li { background: var(--surface); color: var(--text); }
+@media (max-width: 820px) { .ma-deal { grid-template-columns: minmax(0, 1fr); } #ma-out .points li { grid-template-columns: 1fr; } }
+.ma-leg i.p-op { background: var(--s1); } .ma-leg i.p-us { background: var(--s2); } .ma-leg i.p-ni { background: var(--s3); }
+button.btn-soft { border: 0; cursor: pointer; }

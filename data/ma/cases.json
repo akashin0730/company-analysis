@@ -1,0 +1,38 @@
+{
+ "about": "M&A の実例（事業会社が買い手のもの）。Claude が公表資料・報道を読んで手で書いた。how は app.js の maPlan の買い方のキー（parent/block/step/tob/stock/mbo/carve）と、merger（米国の合併）、hostile（同意なき買収）。premium は断りがなければ発表前日の終値への上乗せ。live は、公開買付けの終了日や株式交換の効力発生日など、まだ終わっていない取引が終わる日",
+ "read": "2026-12-22",
+ "premium": {
+  "text": "2026年7〜9月に始まったTOB（自社株を除く19件）の上乗せは平均24.0%・中央値18.9%。MBO以外の12件では平均27.4%",
+  "url": "https://www.dir.co.jp/report/consulting/m_and_a/20261208_026233.pdf", "src": "大和総研"
+ },
+ "cases": [
+  {"date": "2026-12", "buyer": "いよぎんHD", "buyer_id": "JP_5830", "target": "愛媛銀行", "target_id": "JP_8541", "how": ["stock"], "live": "2027-04-01", "status": "手続き中",
+   "deal": "株式交換。愛媛銀行1株に、いよぎんHD 0.87株を渡す", "lesson": "現金を使わず自社の株で払う経営統合。7月に基本合意、12月に契約、翌年4月に統合と、段階を踏んで進めている", "url": "https://www.nihon-ma.co.jp/news/20261215_5830-17/", "src": "日本M&Aセンター"},
+  {"date": "2026-11", "buyer": "積水ハウス", "buyer_id": "JP_1928", "target": "岐阜造園", "target_id": "JP_1438", "how": ["step", "tob"], "premium": 0.3948, "live": "2027-01-13", "status": "TOB中",
+   "deal": "1株2,770円、総額 約73億円。20.2%を持つ筆頭株主から完全子会社へ", "lesson": "先に2割を持って一緒に仕事をし、関係ができてから残りを買う、段階的な買い方の典型", "url": "https://maonline.jp/articles/pdf/20261113g.pdf", "src": "M&A Online"},
+  {"date": "2026-11", "buyer": "大日本塗料", "buyer_id": "JP_4611", "target": "神東塗料", "target_id": "JP_4615", "how": ["stock", "parent"], "live": "2027-02-25", "status": "手続き中",
+   "deal": "株式交換。神東塗料1株に、大日本塗料 0.0824株", "lesson": "親子上場の解消。すでに親会社なら、現金を使わず自社の株で残りを取り込める", "url": "https://www.nihon-ma.co.jp/news/20261106_4611-12/", "src": "日本M&Aセンター"},
+  {"date": "2026-05", "buyer": "大和ハウス工業", "buyer_id": "JP_1925", "target": "United Homes Group（米国）", "how": ["merger"], "status": "成立",
+   "deal": "米国子会社 Stanley Martin を通じて全株取得。企業価値 約2.21億ドル", "lesson": "先に買った米国の子会社を「買い手」にして、近くの地域の会社を足していく", "url": "https://www.nihon-ma.co.jp/news/20260507_1925-76/", "src": "日本M&Aセンター"},
+  {"date": "2026-03", "buyer": "三井住友建設（インフロニア傘下）", "buyer_id": "JP_5076", "target": "三井住建道路", "how": ["parent", "tob"], "status": "成立",
+   "deal": "1株2,000円、買付予定の総額 約86億円。53.69%の親会社が残りを取得", "lesson": "会社を買うと、その会社の上場子会社も付いてくる。買った後に少数株主から残りを買い取って整理した", "url": "https://www.nihon-ma.co.jp/news/20260422_5076-43/", "src": "日本M&Aセンター"},
+  {"date": "2026-02", "buyer": "住友林業", "buyer_id": "JP_1911", "target": "Tri Pointe Homes（米国）", "how": ["merger"], "status": "成立",
+   "deal": "株式の対価 約40億ドル。資金は最大8,351億円の借入（買った会社の借金の借り換えを含む）", "lesson": "米国では、買い手の子会社と合併させて一度に100%にするのが普通。大型なので、借入の重さが焦点になる", "url": "https://sfc.jp/information/news/pdf/2026-05-14.pdf", "src": "住友林業"},
+  {"date": "2026-02", "buyer": "麻生", "target": "若築建設", "target_id": "JP_1888", "how": ["step", "tob"], "status": "成立",
+   "deal": "1株4,455円。42.63%から50.67%へ買い増し", "lesson": "全部は買わず、過半数だけ取って上場は残す買い方。必要なお金が小さくて済む", "url": "https://www.nihon-ma.co.jp/news/20260316_1888-34/", "src": "日本M&Aセンター"},
+  {"date": "2025-10", "buyer": "大和ハウス工業", "buyer_id": "JP_1925", "target": "住友電設", "how": ["parent", "tob"], "status": "成立",
+   "deal": "1株9,760円。親会社（住友電気工業）以外の株で 約1,695億円", "lesson": "親会社はTOBに応じず、後から会社自身が親会社の株を買い取る2段階の形。親会社が売る気になったときが好機", "url": "https://www.logi-today.com/867040", "src": "LOGISTICS TODAY"},
+  {"date": "2025-08", "buyer": "大成建設", "buyer_id": "JP_1801", "target": "東洋建設", "how": ["block", "tob"], "premium": 0.0294, "status": "成立",
+   "deal": "1株1,750円、約1,317億円。28.53%を持つファンド（YFO）がTOBに応じる契約", "lesson": "ファンドが大株主の会社は、そのファンドが売り手になる。発表前に株価が上がっていたため上乗せは小さい（約1か月前の株価からは17.85%）", "url": "https://www2.jpx.co.jp/disc/18900/140120250808538530.pdf", "src": "東洋建設の開示"},
+  {"date": "2025-05", "buyer": "インフロニアHD", "buyer_id": "JP_5076", "target": "三井住友建設", "how": ["block", "tob"], "premium": 0.1029, "status": "成立",
+   "deal": "1株600円、最大 約941億円。約29%を持つ旧村上ファンド系がTOBに応じる契約", "lesson": "物言う株主がまとめて持つ株が、買い手にとっての入り口になった。業績の悪化で相手の経営陣も賛成", "url": "https://maonline.jp/news/20250514g", "src": "M&A Online"},
+  {"date": "2025-03", "buyer": "積水ハウス", "buyer_id": "JP_1928", "target": "土屋ホールディングス", "target_id": "JP_1840", "how": ["step"], "status": "提携",
+   "deal": "資本業務提携。会社が持つ自己株の引き受け（3.02%）と、既存株主からの買い取りで少しだけ出資", "lesson": "共同の建築事業を始めてから出資へ。小さな出資から入る、最初の一歩の形", "url": "https://kyodonewsprwire.jp/release/202503135724", "src": "共同通信PRワイヤー"},
+  {"date": "2024-12", "buyer": "ニデック", "buyer_id": "JP_6594", "target": "牧野フライス製作所", "how": ["hostile", "tob"], "status": "撤回",
+   "deal": "1株1万1,000円。同意を得ずに予告し、2025年5月に撤回", "lesson": "相手が新株予約権による対抗策を出し、裁判所も差し止めを認めなかった。同意なしで進めると、時間と費用をかけても買えないことがある", "url": "https://monoist.itmedia.co.jp/mn/articles/2505/09/news104.html", "src": "MONOist"},
+  {"date": "2024-01", "buyer": "積水ハウス", "buyer_id": "JP_1928", "target": "M.D.C. Holdings（米国）", "how": ["merger"], "premium": 0.19, "status": "成立",
+   "deal": "1株63ドルの現金、約49.5億ドル", "lesson": "発表から約3か月で完了。上乗せは約2割で、米国の住宅会社を丸ごと買って規模を一気に広げた", "url": "https://finance.yahoo.com/news/1-japans-sekisui-house-buy-124226579.html", "src": "Reuters / Yahoo Finance"},
+  {"date": "2020-01", "buyer": "前田建設工業（現インフロニア）", "buyer_id": "JP_5076", "target": "前田道路", "how": ["hostile", "step", "tob"], "premium": 0.5002, "status": "成立",
+   "deal": "1株3,950円、約862億円。24.68%から51.29%へ", "lesson": "相手が反対しても、もともと約25%を持ち、5割の上乗せをつけたため成立。すでに持っている株の多さが効いた", "url": "https://maonline.jp/news/20200313jp", "src": "M&A Online"}
+ ]
+}
