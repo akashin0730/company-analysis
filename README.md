@@ -1,4 +1,4 @@
-# サクッと企業未来予測（company-analysis）
+# サクッとM&A（company-analysis）
 
 公開URL: https://akashin0730.github.io/company-analysis/
 

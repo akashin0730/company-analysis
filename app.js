@@ -1,5 +1,5 @@
 "use strict";
-// サクッと企業未来予測 — data/ の JSON を読むだけの静的ページ。
+// サクッとM&A — data/ の JSON を読むだけの静的ページ。
 // 画面: 入口（聞く＋業界マップ） / 会社を掘る（#co=ID） / 業界で比べる（#ind=業種） / 一覧表（#list）
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -216,7 +216,7 @@ function fmtAnswer(t) {
 }
 
 // ================================================================ 入口
-const SITE = "サクッと企業未来予測"; // 画面のタイトルに使うサイト名（index.html のロゴ・og も一緒に変える）
+const SITE = "サクッとM&A"; // 画面のタイトルに使うサイト名（index.html のロゴ・og も一緒に変える）
 const homeState = { sector: "all", sel: null, stars: false };
 
 const HOME_EXAMPLES = ["積水ハウスの買収先候補は？", "物言う株主が入っている建設会社は？", "大和ハウスが住友林業を買収したら？", "トヨタの3年後の売上は？", "これから伸びそうな半導体の会社は？", "どの業界が元気？"];

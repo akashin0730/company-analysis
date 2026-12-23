@@ -3,37 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>サクッと企業未来予測</title>
-<meta name="description" content="日米の上場企業 約9,000社（製造・金融・IT・小売・建設など全業種）の1〜3年後の売上と利益を、有価証券報告書（EDINET）と SEC 開示の決算から予測。会社名・業界・聞きたいことを入れるだけで、これからをサクッと答えます">
+<title>サクッとM&amp;A</title>
+<meta name="description" content="日米の上場企業どうしの買収を、2社を選ぶだけで試算。払う金額と、元が取れるまでの年数が、有価証券報告書（EDINET）と SEC 開示の決算・株価・未来予測からすぐ分かります。買収先探し、買い手候補、実例も">
 <meta name="theme-color" content="#1f2328">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="og/icon-180.png">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="サクッと企業未来予測">
-<meta property="og:title" content="サクッと企業未来予測">
-<meta property="og:description" content="日米の上場企業 約9,000社のこれからを、聞くだけで3秒。過去の決算と今期の途中経過から1〜3年後の売上と利益を予測します">
+<meta property="og:site_name" content="サクッとM&amp;A">
+<meta property="og:title" content="サクッとM&amp;A">
+<meta property="og:description" content="あの会社を買ったら、いくらで、何年で元が取れる？ 日米の上場企業から2社を選ぶだけで試算します">
 <meta property="og:url" content="https://akashin0730.github.io/company-analysis/">
-<meta property="og:image" content="https://akashin0730.github.io/company-analysis/og/og.png">
+<meta property="og:image" content="https://akashin0730.github.io/company-analysis/og/og.png?v=2">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261223a">
-<script src="config.js?v=20261223a"></script>
+<link rel="stylesheet" href="style.css?v=20261224a">
+<script src="config.js?v=20261224a"></script>
 <script src="vendor/chart.umd.js" defer></script>
-<script src="app.js?v=20261223a" defer></script>
-<script src="ask.js?v=20261223a" defer></script>
-<script src="angles.js?v=20261223a" defer></script>
-<script src="sim.js?v=20261223a" defer></script>
-<script src="forecast.js?v=20261223a" defer></script>
-<script src="ma.js?v=20261223a" defer></script>
-<script src="homema.js?v=20261223a" defer></script>
+<script src="app.js?v=20261224a" defer></script>
+<script src="ask.js?v=20261224a" defer></script>
+<script src="angles.js?v=20261224a" defer></script>
+<script src="sim.js?v=20261224a" defer></script>
+<script src="forecast.js?v=20261224a" defer></script>
+<script src="ma.js?v=20261224a" defer></script>
+<script src="homema.js?v=20261224a" defer></script>
 </head>
 <body>
 <header class="top">
   <div class="wrap top-in">
-    <a class="logo" href="#" aria-label="サクッと企業未来予測 トップへ"><svg class="logo-mark" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#1f2328"/><path d="M22 6 L11 23 h8 l-3 11 L29 16 h-8 z" fill="#ffd34d"/></svg><span class="logo-txt"><span class="logo-name">サクッと<em>企業未来予測</em></span><span class="logo-sub">日米9,000社のこれからを、聞くだけで3秒</span></span></a>
+    <a class="logo" href="#" aria-label="サクッとM&amp;A トップへ"><svg class="logo-mark" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#1f2328"/><path d="M22 6 L11 23 h8 l-3 11 L29 16 h-8 z" fill="#ffd34d"/></svg><span class="logo-txt"><span class="logo-name">サクッと<em>M&amp;A</em></span><span class="logo-sub">日米の上場企業、買うならいくら？がすぐ分かる</span></span></a>
     <div class="seg mk-switch" id="mk-switch" role="group" aria-label="国（日本・アメリカ・全体）"></div>
     <nav class="top-nav"><a href="#ma">買収先を探す</a><a href="#ma=cases">買収の実例</a><a href="#fc">未来予測</a><a href="#all">全業種</a><a href="#rel=">つながり</a><a href="#map">業界マップ</a><a href="#list">一覧表</a><span class="nav-sub"><span class="muted small">建設を詳しく</span><a href="#ind=gc">ゼネコン</a><a href="#ind=home">ハウスメーカー</a><a href="#ind=plant">プラント</a></span><span class="muted" id="updated"></span></nav>
   </div>
