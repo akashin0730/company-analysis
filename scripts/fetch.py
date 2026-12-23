@@ -729,7 +729,7 @@ def _adjust_dps(rows: list[dict]):
     （大豊建設 2025年3月期: 147円 ÷ 41.91円 = 351%。5分割を直すと 29.4円 ÷ 41.91円 = 70.2%で、短信の連結と一致）。
     倍率は (純利益 ÷ EPS) ÷ その期末の発行済株式数。配当もすでに調整ずみで開示する会社があるので、
     新しい期から順に、次の期の配当に近いほうを選ぶ。"""
-    sp = [1, 1.5, 2, 3, 4, 5, 10, 20, 25]
+    sp = [1, 1.5, 2, 3, 4, 5, 6, 10, 15, 20, 25]
     facs = sorted({a * b for a in sp for b in sp if a * b <= 100 and (1.5 not in (a, b) or a * b <= 7.5)} | {1 / 5, 1 / 10, 1 / 20, 1 / 50, 1 / 100})
     dist = lambda a, b: abs(math.log(a / b))
     nxt, nk = None, 1  # 1つ新しい期の、直したあとの配当・倍率
@@ -744,7 +744,7 @@ def _adjust_dps(rows: list[dict]):
             k = nk
         elif not 0.25 <= x <= 1.3:
             c = [f for f in facs if f != 1 and 0.8 <= x / f <= 1.07]
-            k = min(c, key=lambda f: dist(x / f, ref) + (0 if f == nk else 0.05)) if c else 1
+            k = min(c, key=lambda f: dist(x / f, ref) + (0 if f == nk else 0.05) + (0 if f in sp or 1 / f in sp else 0.06)) if c else 1  # 1回の分割でありえる倍率（15など）を、重ねた分割（4×4=16）より優先
         if x and 0.8 <= x / k <= 1.07:
             ref = x / k
         nk = k
@@ -798,6 +798,7 @@ def _us_add_q4(annual: list[dict], quarters: list[dict]) -> list[dict]:
 
 _SPLITS = [2, 3, 4, 5, 10, 20, 25, 50, 100, 1000]
 _SPLITS = sorted(_SPLITS + [1 / x for x in _SPLITS])
+_ODD_SPLITS = [6, 15]  # めずらしい倍率（フジクラの6分割、東京海上・SHIFT の15分割）。増資で株数が動いた会社と紛れるので、併合（1/6・1/15）は見ず、許容幅も狭くする
 
 
 def split_factor(x: float | None, tol: float = 0.07):
@@ -809,7 +810,7 @@ def split_factor(x: float | None, tol: float = 0.07):
         t = tol if 1 / 4 < f < 4 else max(tol, 0.12)
         if abs(x / f - 1) <= t:
             return f
-    return None
+    return next((f for f in _ODD_SPLITS if abs(x / f - 1) <= 0.03), None)
 
 
 def _implied_shares(r: dict):
@@ -830,7 +831,7 @@ def _clean(rows: list[dict], market: str = ""):
             imp = _implied_shares(r)
             if imp:
                 x = imp / shares
-                ok = 0.45 <= x <= 1.6 or any(0.8 <= x / f <= 1.07 for f in _SPLITS + [1 / f for f in _SPLITS])
+                ok = 0.45 <= x <= 1.6 or any(0.8 <= x / f <= 1.07 for f in _SPLITS + [1 / f for f in _SPLITS] + _ODD_SPLITS)
                 if not ok:
                     r["eps_dropped"] = r.pop("eps")
         s = r.get("avg_salary")
@@ -923,7 +924,7 @@ def _split_factor(x):
     if not x or x <= 0:
         return None
     # 純利益 ÷ EPS（期中平均・自己株式を除く）は発行済株式数より少し小さいので、下側を広めに見る
-    return next((f for f in _SPLITS if 0.8 <= x / f <= 1.07), None)
+    return next((f for f in _SPLITS + _ODD_SPLITS if 0.8 <= x / f <= 1.07), None)
 
 
 def market_cap(v: dict) -> dict:

@@ -137,6 +137,9 @@ function katakanaGuess(t, kept, U, O) {
 const SIM_WORDS = /進化|伸ばすには|伸ばせ|強化するには|成長させ|どうすれば|どうしたら|戦略|シナリオ|シミュレーション|買収したら|m&a|撤退|選択と集中|打ち手|てこ入れ|立て直/;
 
 // ---------------------------------------------------------------- 質問を読み取る
+// 名簿に無い会社（上場廃止・非上場・子会社）の名前。「住友電設」の「住友」だけを拾って別の会社（住友商事）で答えないよう、
+// 会社名のすぐ後ろが「電設」「道路」のような会社名の続きで終わっていたら、その会社とは読まない
+const CO_TAIL = /^[一-龠々ァ-ー]{0,10}?(?:電設|建設|工務店|道路|造船|製作所|製鉄|製鋼|電機|電工|電子|電線|通信|化学|化成|製薬|薬品|生命|損保|海上|火災|証券|信託|銀行|倉庫|運輸|物流|商船|商会|商事|物産|石油|ガス|鉱業|鉱山|金属|重機|機械|自動車|工業|産業|不動産|地所|興業|開発|食品|製粉|製紙|ソリューションズ|テクノロジーズ|システムズ|サービス|エンジニアリング|ホーム|ハウス|ハウジング|リース|フーズ|モーターズ)(?![一-龠々ァ-ー])/;
 async function parseQuestion(q) {
   const [V, U, O, N] = await Promise.all([loadVocab(), loadUni(), loadOnto(), loadNamesJa()]);
   if (!V || !U) return null;
@@ -160,12 +163,17 @@ async function parseQuestion(q) {
   for (const [k, id, strict, alias] of CO_KEYS) for (let i = t.indexOf(k); i >= 0; i = t.indexOf(k, i + 1)) hits.push({ kind: "co", id, i, n: k.length, strict, alias });
   // 長い言葉を優先し、重なる短い言葉は捨てる（「日米」の中の「米」、「住宅ローン」の中の「住宅」など）。同じ長さなら呼び名の辞書を優先
   hits.sort((a, b) => b.n - a.n || a.i - b.i || b.alias - a.alias);
-  let kept = [];
+  let kept = [], unknown = null; // unknown: 名簿に無い会社の名前
   for (let round = 0; round < 3; round++) {
     const used = []; kept = [];
     for (const h of hits) if (!h.out && !used.some(([s, e]) => h.i < e && s < h.i + h.n)) { used.push([h.i, h.i + h.n]); kept.push(h); }
     // カタカナ・英字の呼び名は、続きの文字が別の言葉に読めていないとき（「メタバース」「インストール」）は外して読み直す
     const bad = kept.filter(h => h.strict && !t.startsWith("グループ", h.i + h.n) && [h.i - 1, h.i + h.n].some(j => sameKind(t[j], t[j < h.i ? h.i : h.i + h.n - 1]) && !kept.some(o => o !== h && o.i <= j && j < o.i + o.n)));
+    for (const h of kept) if (h.kind === "co" && !bad.includes(h)) {
+      const e = h.i + h.n, tail = t.slice(e).match(CO_TAIL)?.[0];
+      if (!tail || kept.some(o => o !== h && o.kind === "co" && o.i >= e && o.i < e + tail.length)) continue;
+      unknown = t.slice(0, h.i).match(/[一-龠々ァ-ー]*$/)[0] + t.slice(h.i, e) + tail; bad.push(h);
+    }
     if (!bad.length) break;
     bad.forEach(h => h.out = true);
   }
@@ -185,7 +193,7 @@ async function parseQuestion(q) {
   const has = ws => ws.some(w => t.includes(qn(w)));
   const mk = of("mk"), mets = of("met").sort((a, b) => V.metrics.findIndex(m => m.key === a) - V.metrics.findIndex(m => m.key === b));
   return {
-    q, V, U, O, cos, groups: of("grp"), sectors: of("sec"), themes: of("theme"), biz: of("biz"), topics: of("topic"),
+    q, V, U, O, cos, unknown, groups: of("grp"), sectors: of("sec"), themes: of("theme"), biz: of("biz"), topics: of("topic"),
     markets: mk.includes("both") || (mk.includes("jp") && mk.includes("us")) ? ["jp", "us"] : mk,
     both: mk.includes("both") || (mk.includes("jp") && mk.includes("us")),
     met: mets.map(k => V.metrics.find(m => m.key === k)),
@@ -972,9 +980,22 @@ function ansFallback(P) {
 
 // ---------------------------------------------------------------- 入口: 質問 → 回答
 // st はその質問欄の文脈（前の質問の業界・国）。base はページの文脈（会社ページなら {co}, 業界ページなら {group}）
+// 名簿に無い会社を聞かれたとき。買収されて上場をやめた会社なら、M&A の実例（data/ma/cases.json）から事情を添える
+async function ansUnknownCo(P) {
+  const t = qn(P.q), C = (await getJSON("data/ma/cases.json"))?.cases || [];
+  const c = C.find(c => !c.target_id && c.status === "成立" && t.includes(qn(c.target.replace(/（.*?）/g, ""))));
+  if (!c && !P.unknown) return null;
+  const name = c ? c.target.replace(/（.*?）/g, "") : P.unknown;
+  return { a: [`**「${name}」は、このサイトのデータにありません**`, c ? `${c.date.replace(/-0?/, "年")}月の案件で${c.buyer}が買収した会社です（${c.deal}）。いまは単独の決算データが無いため、数字では答えられません。`
+    : "社名が変わった会社、上場をやめた会社、上場していない会社、上場企業の子会社などは、決算データが無いため答えられません。親会社や同じ業界の会社の名前で聞いてみてください。"].join("\n"),
+    src: "上場企業の名簿と M&A の実例集", html: c ? `<p class="qa-note">出典: <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.src)}</a></p>` : "", chips: c?.buyer_id && UMAP[c.buyer_id] ? [`${UMAP[c.buyer_id][1]}の業績は？`, "M&Aの実例は？"] : [] };
+}
+
 async function answerQuestion(q, st = {}, base = {}) {
   const P = await parseQuestion(q);
   if (!P) return { a: "データを読み込めませんでした。時間をおいてもう一度お試しください。" };
+  const gone = await ansUnknownCo(P);
+  if (gone) return { ...gone, st: {} };
   // 文脈: 業界も会社も書かれていなければ、前の質問かページの対象を引き継ぐ
   P.x = vagueOf(P);
   let scopes = [...P.groups.map(id => ({ kind: "group", id })), ...P.sectors.filter(s => !(s === "2050" && P.groups.length) && !P.groups.some(g => P.V.groups[g]?.sector === s)).map(id => ({ kind: "sector", id }))];
