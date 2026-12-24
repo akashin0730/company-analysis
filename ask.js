@@ -141,10 +141,15 @@ const SIM_WORDS = /進化|伸ばすには|伸ばせ|強化するには|成長さ
 // 会社名のすぐ後ろが「電設」「道路」のような会社名の続きで終わっていたら、その会社とは読まない
 const CO_TAIL = /^[一-龠々ァ-ー]{0,10}?(?:電設|建設|工務店|道路|造船|製作所|製鉄|製鋼|電機|電工|電子|電線|通信|化学|化成|製薬|薬品|生命|損保|海上|火災|証券|信託|銀行|倉庫|運輸|物流|商船|商会|商事|物産|石油|ガス|鉱業|鉱山|金属|重機|機械|自動車|工業|産業|不動産|地所|興業|開発|食品|製粉|製紙|ソリューションズ|テクノロジーズ|システムズ|サービス|エンジニアリング|ホーム|ハウス|ハウジング|リース|フーズ|モーターズ)(?![一-龠々ァ-ー])/;
 async function parseQuestion(q) {
-  const [V, U, O, N] = await Promise.all([loadVocab(), loadUni(), loadOnto(), loadNamesJa()]);
+  const [V, U, O, N, X] = await Promise.all([loadVocab(), loadUni(), loadOnto(), loadNamesJa(), loadUnl()]);
   if (!V || !U) return null;
   UMAP ||= Object.fromEntries(U.companies.map(c => [c[0], c]));
-  CO_KEYS ||= buildCoKeys(U, V, N);
+  if (!CO_KEYS) {
+    CO_KEYS = buildCoKeys(U, V, N);
+    // 非上場企業は正式名（法人の種類を除いた名前）だけで読む。上場企業の呼び名と同じなら上場企業を優先
+    const has = new Set(CO_KEYS.map(k => k[0]));
+    for (const c of X.rows) { UMAP[c.id] ||= [c.id, c.name, c.name_en || "", "非上場", c.sector]; const k = qn(c.name); if (k.length >= 3 && !has.has(k)) CO_KEYS.push([k, c.id, /^[\u30a0-\u30ff]+$|^[a-z0-9&]+$/.test(k), false]); }
+  }
   if (!STOP_KANA.size) STOP_KANA = new Set((N?.not_company || []).map(qn));
   const t = qn(q), hits = [];
   const scan = (kind, id, ws) => ws.forEach(w => {
@@ -208,7 +213,7 @@ async function rowsOf(ids) {
   const need = [...new Set(ids.filter(id => !idx[id] && UMAP[id]).map(id => UMAP[id][4]))];
   const maps = await Promise.all(need.map(loadSect));
   const got = Object.assign({}, ...maps);
-  return ids.map(id => idx[id] || got[id]).filter(Boolean);
+  return ids.map(id => idx[id] || got[id] || UNL?.byId[id]).filter(Boolean);
 }
 // 業種（つながりの細分類・東証33業種・重点38社・全社）の会社
 async function scopeRows(sc, P) {
@@ -589,7 +594,7 @@ function tGroup(c, F, P, focus) {
   const tot = biz.match(/連結子会社\s*([0-9,]+)\s*社/)?.[1], totA = biz.match(/(?:持分法適用(?:の)?関連会社|関連会社)\s*([0-9,]+)\s*社/)?.[1];
   const lines = [`**${n}の${focus === "parent" ? "親会社とグループ" : "グループ会社"}**`];
   if (up.length) lines.push(`- 親会社・関係の深い会社: ${up.map(x => `**${short(x.name)}**（${RJ[x.rel] || "親会社"}${x.vote != null ? `・議決権 ${x.vote}%` : ""}）`).join("、")}`);
-  else if (c.market === "jp" && (L || F.rel)) lines.push(`- 有報の「関係会社の状況」に親会社の記載はありません（どこかのグループの子会社ではなく、独立した上場会社です）。`);
+  else if (c.market === "jp" && (L || F.rel)) lines.push(`- 有報の「関係会社の状況」に親会社の記載はありません（どこかのグループの子会社ではなく、独立した${c.unlisted ? "" : "上場"}会社です）。`);
   if (tot) lines.push(`- グループの規模: 連結子会社 ${tot}社${totA ? `・持分法適用関連会社 ${totA}社` : ""}（「事業の内容」から）`);
   if (F.gc?.items?.length) {
     const cnt = k => { const m = new Map(); F.gc.items.forEach(x => m.set(x[k], (m.get(x[k]) || 0) + 1)); return [...m].sort((a, b) => b[1] - a[1]); };
@@ -727,6 +732,7 @@ function tDividend(c, F) {
 
 function tValuation(c, F) {
   const n = nm(c), v = F.view, x = v ? valuation(v, PRICES) : null;
+  if (c.unlisted) return { a: `**${n}の値段の目安**\n上場していないため、株価と時価総額はありません。${c.est_cap != null ? `純資産 ${moneyU(c.equity, "JPY")} に、同じ業種の上場企業のPBR中央値（${c.est_pbr.toFixed(2)}倍）を掛けた推定額は **${moneyU(c.est_cap, "JPY")}** です。` : ""}`, html: more(`#ma=${c.id}`, "M&A の画面で見る") };
   if (!x) return { a: `**${n}の株価**\n株価のデータがまだありません。`, html: "" };
   const eq = [...(v.annual || [])].reverse().find(r => r.equity != null)?.equity;
   const lines = [`**${n}の株価と時価総額**（${x.date}時点）`, `- 株価: **${priceTxt(x.price, x.cur)}**`];
@@ -819,7 +825,7 @@ async function tPeers(c, F, P) {
 function tProfile(c, F) {
   const v = F.view || {}, n = nm(c), s = filing(F);
   const fy = (c.fy_end || v.annual?.at(-1)?.end || "").slice(5, 7);
-  return { a: [`**${n}の基本情報**`, `- ${c.market === "jp" ? "証券コード" : "ティッカー"}: ${v.code || c.id.replace(/^(JP|US)_/, "")}（${place(c)}）`, `- 業種: ${v.sector_name || ""}`,
+  return { a: [`**${n}の基本情報**`, c.unlisted ? `- 日本の非上場企業（有価証券報告書を提出。EDINETコード ${v.edinet}）${v.place ? `・${v.place}` : ""}` : `- ${c.market === "jp" ? "証券コード" : "ティッカー"}: ${v.code || c.id.replace(/^(JP|US)_/, "")}（${place(c)}）`, `- 業種: ${v.sector_name || ""}`,
     fy ? `- 決算期: ${+fy}月（直近の通期は ${ym(c.fy_end)}期）` : "", v.accounting ? `- 会計基準: ${v.accounting}` : "", c.employees ? `- 従業員: ${FMT.people(c.employees)}（連結）` : "",
     s ? `- 直近の年次報告書: ${s.desc || docName(c)}（提出 ${s.filed}）` : ""].filter(Boolean).join("\n"), html: filingNote(c, F) };
 }
@@ -936,7 +942,7 @@ async function tMA(c, F) {
   const n = nm(c), v = F.view;
   if (!v) return { a: `**${n}を買収するには**\n決算データがまだありません。`, html: "" };
   const U = await loadUni(), sec = U?.companies.find(r => r[0] === c.id)?.[4];
-  const row = c.takeover != null ? c : sec ? (await loadSect(sec))?.[c.id] : null;
+  const row = c.takeover != null || c.unlisted ? c : sec ? (await loadSect(sec))?.[c.id] : null;
   const P = maPlan(v, row, F.rel, valuation(v, PRICES), F.seg);
   const lv = row?.takeover == null ? "" : `（買収されやすさの目安 ${row.takeover}点／100）`;
   const lines = [`**${n}を買収するなら、ファンドを使わないやり方**${lv}`,
@@ -987,7 +993,7 @@ async function ansUnknownCo(P) {
   if (!c && !P.unknown) return null;
   const name = c ? c.target.replace(/（.*?）/g, "") : P.unknown;
   return { a: [`**「${name}」は、このサイトのデータにありません**`, c ? `${c.date.replace(/-0?/, "年")}月の案件で${c.buyer}が買収した会社です（${c.deal}）。いまは単独の決算データが無いため、数字では答えられません。`
-    : "社名が変わった会社、上場をやめた会社、上場していない会社、上場企業の子会社などは、決算データが無いため答えられません。親会社や同じ業界の会社の名前で聞いてみてください。"].join("\n"),
+    : "社名が変わった会社、上場をやめた会社、有価証券報告書を出していない非上場の会社や子会社などは、決算データが無いため答えられません。親会社や同じ業界の会社の名前で聞いてみてください。"].join("\n"),
     src: "上場企業の名簿と M&A の実例集", html: c ? `<p class="qa-note">出典: <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.src)}</a></p>` : "", chips: c?.buyer_id && UMAP[c.buyer_id] ? [`${UMAP[c.buyer_id][1]}の業績は？`, "M&Aの実例は？"] : [] };
 }
 

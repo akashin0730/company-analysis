@@ -36,13 +36,13 @@ async function renderHomeMA(dealEl, mapEl) {
   function drawDealBox() {
     const b = MA.byId[S.by], t = MA.byId[S.to];
     dealEl.innerHTML = `<section class="panel hm-deal" id="hm-deal"><div class="hm-two">
-        <div class="hm-co">${coBox(b, "買い手")}<p class="hm-sub">時価総額 ${maYen(b.cap, b.cur)}${b.fin || b.cash == null ? "" : `<br>手元の現金 ${maYen(b.cash, b.cur)}`}</p><div id="hm-p1"></div></div>
+        <div class="hm-co">${coBox(b, "買い手")}<p class="hm-sub">${b.est ? "推定の値段" : "時価総額"} ${maYen(b.cap, b.cur)}${b.fin || b.cash == null ? "" : `<br>手元の現金 ${maYen(b.cash, b.cur)}`}</p><div id="hm-p1"></div></div>
         <div class="hm-arrow" aria-hidden="true"><i>→</i>買う</div>
-        <div class="hm-co">${coBox(t, "相手")}${t ? `<p class="hm-sub">時価総額 ${maYen(t.cap, t.cur)}<br>${t.takeover != null ? `買収されやすさ ${t.takeover}点` : `PBR ${t.pbr != null ? t.pbr.toFixed(2) + "倍" : "—"}`}</p>` : ""}<div id="hm-p2"></div></div></div>
-      ${t ? `${maLive(t)}<label class="hm-sl"><span>株価への上乗せ</span><input type="range" min="0" max="100" step="5" id="hm-prem"><output id="hm-po"></output></label>
+        <div class="hm-co">${coBox(t, "相手")}${t ? `<p class="hm-sub">${t.est ? "推定の値段" : "時価総額"} ${maYen(t.cap, t.cur)}<br>${t.est ? "非上場" : t.takeover != null ? `買収されやすさ ${t.takeover}点` : `PBR ${t.pbr != null ? t.pbr.toFixed(2) + "倍" : "—"}`}</p>` : ""}<div id="hm-p2"></div></div></div>
+      ${t ? `${maLive(t)}<label class="hm-sl"><span>${t.est ? "推定額" : "株価"}への上乗せ</span><input type="range" min="0" max="100" step="5" id="hm-prem"><output id="hm-po"></output></label>
       <div class="hm-kpi" id="hm-out" aria-live="polite"></div><p class="hm-v" id="hm-v"></p>` : ""}</section>
       ${cands.length > 1 ? `<div class="fcx-head"><h2>${esc(maName(b))}が買うなら、この会社も</h2><a class="btn-soft" href="#ma=${b.id}">もっと見る →</a></div>
-      <div class="hm-cards">${cands.filter(f => f.t.id !== S.to).slice(0, 3).map(f => `<article class="hm-card"><h3><i class="dot ${f.t.market}"></i>${esc(maName(f.t))}</h3><div class="hm-nn"><div><span>払う金額</span><b>${bigYen(f.cost)}</b></div><div><span>元が取れるまで</span><b>${hmYears(maBack(f.t))}</b></div></div>
+      <div class="hm-cards">${cands.filter(f => f.t.id !== S.to).slice(0, 3).map(f => `<article class="hm-card"><h3><i class="dot ${f.t.market}"></i>${esc(maName(f.t))}${f.t.est ? ' <span class="tag">非上場</span>' : ""}</h3><div class="hm-nn"><div><span>払う金額</span><b>${bigYen(f.cost)}</b></div><div><span>元が取れるまで</span><b>${hmYears(maBack(f.t))}</b></div></div>
         <ul>${f.why.slice(0, 3).map(w => `<li>${esc(w)}</li>`).join("")}</ul><button type="button" class="btn-soft" data-to="${f.t.id}">この会社で試算</button></article>`).join("")}</div>` : ""}`;
     maPick($("#hm-p1", dealEl), { label: "買い手を変える", placeholder: "会社名か証券コード", onpick: c => setBuyer(c.id) });
     maPick($("#hm-p2", dealEl), { label: "相手を変える", placeholder: "会社名か証券コード", onpick: c => c.id !== S.by && setTarget(c.id) });
@@ -53,7 +53,7 @@ async function renderHomeMA(dealEl, mapEl) {
       const d = maDeal(b, t, held, p), [ttl, lv, msg] = maVerdict(d, p), M = v => maYen(v, b.cur);
       const kp = (l, v, s) => `<div><span>${l}</span><b>${v}</b><em>${s}</em></div>`;
       $("#hm-po", dealEl).textContent = p.prem + "%";
-      $("#hm-out", dealEl).innerHTML = kp("払う金額", M(d.price), held >= 0.005 ? `すでに持つ${pct(held)}を除いた残り` : `買い手の時価総額の${(d.price / b.cap * 100).toFixed(d.price / b.cap < 0.1 ? 1 : 0)}%`)
+      $("#hm-out", dealEl).innerHTML = kp("払う金額", M(d.price), held >= 0.005 ? `すでに持つ${pct(held)}を除いた残り` : `買い手の${b.est ? "推定額" : "時価総額"}の${(d.price / b.cap * 100).toFixed(d.price / b.cap < 0.1 ? 1 : 0)}%`)
         + kp("元が取れるまで", d.add > 0 ? hmYears(d.payback) : "—", t.fk ? "3年後までの利益予測を入れた計算" : "今の利益が続くとした計算")
         + kp("1株利益の変化", d.epsUp == null ? "—" : `<i class="${cls(d.epsUp)}">${signPct(d.epsUp)}</i>`, "買った効果が1年分そろったとき")
         + kp("新しい借入", d.debt > 0 ? M(d.debt) : "なし", d.debt > 0 ? (d.cashUse > 0 ? "残りは手元の現金で払う" : "全額を借りる場合") : "手元の現金だけで払える");
