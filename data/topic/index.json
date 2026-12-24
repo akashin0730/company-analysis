@@ -76,6 +76,37 @@
    ]
   },
   {
+   "id": "us-gc-labor",
+   "kind": "theme",
+   "title": "米国の建設会社の人手不足と人件費",
+   "match": {
+    "groups": [
+     "gc",
+     "mep",
+     "civil"
+    ],
+    "markets": [
+     "us"
+    ],
+    "words": [
+     "re:(米国|アメリカ|米の|usa|クアンタ|quanta|エムコア|emcor|マステック|mastec|コンフォート|comfort|プリモリス|primoris|チューター|ペリーニ|tutor|グラナイト|granite).*(人手|人材不足|人材確保|労働力|労働者|担い手|職人|電工|技能者|人件費|労務費|賃金|組合|離職|見習い|labou?r)",
+     "re:(人手|人材不足|人材確保|労働力|労働者|担い手|職人|電工|技能者|人件費|労務費|賃金|組合|離職|見習い|labou?r).*(米国|アメリカ|米の|usa|クアンタ|quanta|エムコア|emcor|マステック|mastec|コンフォート|comfort|プリモリス|primoris|チューター|ペリーニ|tutor|グラナイト|granite)"
+    ],
+    "sectors": [
+     "2050"
+    ]
+   },
+   "companies": [
+    "US_PWR",
+    "US_EME",
+    "US_MTZ",
+    "US_FIX",
+    "US_PRIM",
+    "US_TPC",
+    "US_GVA"
+   ]
+  },
+  {
    "id": "jp-gc-margin",
    "kind": "theme",
    "title": "日本のゼネコンの採算（資材高・追加変更・受注時採算）",

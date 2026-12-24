@@ -1,0 +1,378 @@
+{
+ "id": "us-gc-labor",
+ "kind": "theme",
+ "title": "米国の建設会社の人手不足と人件費",
+ "made": "2026-12-25",
+ "by": "hand",
+ "about": "テーマ横断カード。米国10-Kの原文から Claude が手で読み取った数字と課題。数字はすべて原文（本文・XBRL）にあるもので、無いものは書かない。angles.js の ansTopic が読む。",
+ "focus": "人手不足と人件費",
+ "money_title": "数字で見ると（人数・労働組合・労災）",
+ "issue_title": "何が問題か",
+ "act_title": "会社はどう手を打っているか",
+ "doc_word": "年次報告書（10-K）",
+ "lead": "米国の建設・設備工事の大手7社は、そろって10-Kで「腕のある職人や現場監督を確保できるか」をリスクや前提条件に挙げています。いちばん強い書き方は送電工事のクアンタで、電力会社の作業員の高齢化もあり『人手の需要が供給を上回る』可能性まで書いています。一方、会社ごとの違いがはっきり出るのは労働組合との関係です。組合の労働協約（賃金や働き方を組合とまとめて決める約束）の対象は、エムコアが従業員の約62%、クアンタが約36%なのに対し、コンフォート・システムズは約22,700人のうち9人だけ。クアンタは自社について、協約のある人の人件費は先をある程度読めるが、それ以外の人は相場しだいで上がりうる、と説明しています。チューター・ペリーニは「近年、大きな人手不足は経験していない」と書きつつ、受注残の急増で人手が足りなくなることがあったともリスクに書いています。",
+ "caveat": "何人足りないか、人件費が何%上がったかを出している会社は、手元の原文では見当たりません（開示なし。手元の原文は各章の前半3万字まで）。組合の割合は、エムコアとクアンタが全従業員、プリモリスは時給制の従業員が分母なので、そのままは比べられません。マステック・グラナイト・チューター・ペリーニの組合の割合は開示なし。労災の発生率は100人が1年働いたときの記録対象の件数で、比べている業界平均は会社ごとに違います。売上の前年比は XBRL。",
+ "issue_tags": {
+  "supply": "腕のある職人・監督が足りない",
+  "cost": "人件費が上がる",
+  "match": "仕事の量と人数が合わない",
+  "union": "労働組合との関係",
+  "turnover": "人が定着しにくい"
+ },
+ "companies": [
+  {
+   "id": "US_PWR",
+   "name": "クアンタ・サービシズ",
+   "biz": "送電網・発電・大型施設の電気インフラ工事",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "従業員",
+     "value": "約69,500人",
+     "note": "うち時給制 約55,700人（約80%）"
+    },
+    {
+     "label": "労働協約の対象",
+     "value": "約36%",
+     "note": "全従業員に対する割合"
+    }
+   ],
+   "summary": "7社の中で人手不足をいちばん強く書く。電力会社の作業員の高齢化で電工や監督が減り、人手の需要が供給を上回る可能性があると見る。自前の学校まで持って電工を育てている。",
+   "issues": [
+    {
+     "tag": "supply",
+     "text": "この流れが続き、人手の需要が供給を上回る可能性がある。",
+     "quote": "We believe these trends will continue, possibly to such a degree that demand for labor resources will outpace supply.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "cost",
+     "text": "人の取り合いで人件費が上がりうる。採用と育成の費用もかかり続ける。",
+     "quote": "A shortage in the supply of personnel creates competitive hiring markets that may result in increased labor expenses, and we have incurred, and expect to continue to incur, significant education and training expenses in order to recruit and train employees.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "union",
+     "text": "組合員は複数年の労働協約があるので、先の人件費をある程度読める。それ以外の多くの従業員は相場しだい。",
+     "quote": "the portion of our workforce that is represented by labor unions typically operates under multi-year collective bargaining agreements that provide some visibility into future labor costs.",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "電工を育てる専門学校 Northwest Lineman College を自社で保有",
+    "組合の見習い制度に加え、組合員でない従業員向けの見習い制度も用意",
+    "一部の契約では人件費の上昇を顧客に転嫁"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1050915/000105091526000006/pwr-20251231.htm"
+   }
+  },
+  {
+   "id": "US_EME",
+   "name": "エムコア",
+   "biz": "電気・機械の設備工事、ビル管理",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "従業員",
+     "value": "約44,000人",
+     "note": "全員が米国内"
+    },
+    {
+     "label": "労働組合に入っている従業員",
+     "value": "約62%",
+     "note": "労働協約は約450件"
+    },
+    {
+     "label": "労災の発生率（TRIR）",
+     "value": "1.0弱",
+     "note": "業界平均 2.4（設備工事業）"
+    }
+   ],
+   "summary": "従業員の約62%が労働組合に入っている。人手の需給のきつさで、実際の人件費や作業の進み具合が見積もりとずれることを経験してきたと書く。受注を見込んで多めに人を抱える費用も負う。",
+   "issues": [
+    {
+     "tag": "cost",
+     "text": "物価高や人手の需給のきつさで、人件費や生産性が当初の見積もりとずれることがあった。今後もありうる。",
+     "quote": "may vary from our original estimates, something which we have experienced and may continue to experience due to inflationary pressures, supply chain challenges, labor market tightness, and elevated interest rates.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "match",
+     "text": "受注を見込んで、今ある契約に必要な数より多い人員を抱え、その費用を負うことがある。",
+     "quote": "in anticipation of contract awards, we maintain and bear the cost of a ready workforce that is larger than necessary under our existing contract portfolio.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "union",
+     "text": "従業員の約62%が組合員。労働協約は約450件にのぼる。",
+     "quote": "Approximately 62% of our employees are represented by various unions pursuant to approximately 450 collective bargaining agreements",
+     "sec": "事業の内容"
+    }
+   ],
+   "actions": [
+    "安全の取り組みで人を守り、引きつける（労災の発生率は17年続けて業界平均の半分未満）",
+    "学費の補助、管理職向けの研修"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/105634/000010563426000025/eme-20251231.htm"
+   }
+  },
+  {
+   "id": "US_MTZ",
+   "name": "マステック",
+   "biz": "通信・送電・エネルギーのインフラ工事",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "従業員",
+     "value": "約36,000人",
+     "note": "拠点は810か所"
+    },
+    {
+     "label": "売上",
+     "value": "143.0億ドル",
+     "note": "前年比 +16.2%（XBRL）"
+    }
+   ],
+   "summary": "ここ数年の人手不足で賃金が上がり、腕のある人の取り合いが激しくなったと書く。物価高は少し落ち着いたが、人件費は高いままと見込む。",
+   "issues": [
+    {
+     "tag": "cost",
+     "text": "物価高と人手不足で賃金が上がり、腕のある人の取り合いも激しくなった。",
+     "quote": "inflationary conditions and general labor shortages over the past several years have resulted in wage inflation as well as increased competition for skilled labor.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "supply",
+     "text": "新しい技術を使える人が足りないと、工事の効率が落ち、賃金の負担が増えうる。",
+     "quote": "if we face shortages of labor skilled in such technologies, we could experience project inefficiencies, an increase in wage costs or a decrease in revenue.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "union",
+     "text": "労働協約の更新がうまくいかないと、ストライキなどにつながる恐れがある。",
+     "quote": "as current agreements expire, the labor unions may not be able to negotiate extensions or replacements on terms favorable to their members, or at all, or avoid strikes, lockouts or other labor actions that could affect their members.",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/15615/000001561526000020/mtz-20251231.htm"
+   }
+  },
+  {
+   "id": "US_FIX",
+   "name": "コンフォート・システムズUSA",
+   "biz": "空調・配管・電気の設備工事",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "従業員",
+     "value": "約22,700人",
+     "note": "前年末 約18,300人から約24%増（買収した会社を含む）"
+    },
+    {
+     "label": "売上",
+     "value": "91.0億ドル",
+     "note": "前年比 +29.5%（XBRL）"
+    },
+    {
+     "label": "労働協約の対象",
+     "value": "9人"
+    },
+    {
+     "label": "労災の発生率（OSHA）",
+     "value": "0.93"
+    }
+   ],
+   "summary": "1年で従業員を約4,400人増やし、約22,700人に。組合の協約の対象は9人だけ。人手に頼る仕事で、多くの現場で離職率が高いとも認める。",
+   "issues": [
+    {
+     "tag": "supply",
+     "text": "建物設備の職人はますます足りなくなり、価値が上がっている。",
+     "quote": "We believe that skilled labor forces in the building and services trades have become increasingly scarce and valuable",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "turnover",
+     "text": "人手に頼る仕事で、多くの現場で離職率が高い。",
+     "quote": "Our business is labor intensive, and many of our operations experience a high rate of employee turnover.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "cost",
+     "text": "人を増やしたことと人件費の上昇で、既存の会社だけで見た販管費の報酬分が9,660万ドル増えた。",
+     "quote": "increased compensation costs ($96.6 million), largely attributable to increased headcount and increased cost of labor.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "工場で設備を組み立ててから現場に運ぶ（モジュール工法）に投資",
+    "採用・見習い制度・技能研修を強化",
+    "拠点の間で技術者や職人を融通する"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1035983/000110465926017530/fix-20251231x10k.htm"
+   }
+  },
+  {
+   "id": "US_PRIM",
+   "name": "プリモリス",
+   "biz": "電力・ガス・再エネのインフラ工事",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "従業員",
+     "value": "18,526人",
+     "note": "月給制 3,055人と時給制 15,471人の合計"
+    },
+    {
+     "label": "労働協約の対象",
+     "value": "約30%",
+     "note": "時給制の従業員に対する割合"
+    },
+    {
+     "label": "労災の発生率（TRIR）",
+     "value": "0.53",
+     "note": "業界平均 2.20（建設業）"
+    }
+   ],
+   "summary": "時給制の現場の人が8割超。仕事を切らさないことで人をつなぎとめ、人手のきつい地域に仕事が偏らないよう入札を選ぶ。人件費の上昇は契約の値上げ条項などで取り戻そうとしている。",
+   "issues": [
+    {
+     "tag": "match",
+     "text": "仕事の量に人数や機械の置き場所を合わせるのが難しいことがある。",
+     "quote": "We may have difficulty in matching workforce size and equipment location with contract needs.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "cost",
+     "text": "人件費・燃料・資材の上昇分は、大口契約の値上げ条項などで取り戻そうとしている。",
+     "quote": "we attempt to recover increases in the cost of labor, equipment, fuel and materials through price escalation provisions that allow us to adjust billing rates for certain major contracts annually",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "turnover",
+     "text": "時給制の人に仕事を切らさず回せることが、人の定着につながっている。",
+     "quote": "Our ability to maintain sufficient, continuous work for hourly employees helps us to maintain a stable, loyal workforce",
+     "sec": "事業の内容"
+    }
+   ],
+   "actions": [
+    "自社の訓練施設で見習いの電工を一人前に育てる",
+    "技術専門学校と組んで職人を採用",
+    "人手のきつい地域に仕事が偏らないよう入札を選ぶ"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1361538/000110465926018677/prim-20251231x10k.htm"
+   }
+  },
+  {
+   "id": "US_TPC",
+   "name": "チューター・ペリーニ",
+   "biz": "建築・土木の総合建設",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "従業員",
+     "value": "約7,400人",
+     "note": "月給制 約2,000人、時給制 約5,400人（組合員を含む）"
+    },
+    {
+     "label": "売上",
+     "value": "55.4億ドル",
+     "note": "前年比 +28.1%（XBRL）"
+    }
+   ],
+   "summary": "国内の働き手は主に労働組合を通じて集める。「大きな人手不足は近年経験していない」と書く一方、リスクの章では、受注残の急増で人手が足りなくなることがあったとも書く。",
+   "issues": [
+    {
+     "tag": "union",
+     "text": "国内工事の働き手は、主にさまざまな労働組合を通じて集める。",
+     "quote": "Labor resources for our domestic projects are largely obtained through various labor unions.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "supply",
+     "text": "近年、大きな人手不足は経験しておらず、近い将来も見込んでいない（7社の中では例外的な書き方）。",
+     "quote": "We have not experienced significant labor shortages in recent years, nor do we expect to in the near future.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "match",
+     "text": "受注残が急に大きく増えたことで人手が足りなくなる場面があり、今後も起こりうる。",
+     "quote": "A significant, rapid growth in our backlog has led, and could continue to lead, to situations in which labor resources become constrained.",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "定額の契約では、賃金の値上がりを見込んで見積もる",
+    "専門工事会社や資材会社から先に確定価格を取る"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/77543/000007754326000028/tpc-20251231.htm"
+   }
+  },
+  {
+   "id": "US_GVA",
+   "name": "グラナイト・コンストラクション",
+   "biz": "道路・橋などの土木と、砕石・アスファルトの製造",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "従業員",
+     "value": "約5,800人",
+     "note": "月給制 約2,500人と時給制 約3,300人の合計（2025年末）"
+    },
+    {
+     "label": "時給制の人数の振れ幅",
+     "value": "約2,500〜5,200人",
+     "note": "2025年の1年間"
+    }
+   ],
+   "summary": "道路工事は季節で仕事量が変わり、時給制の人数は1年の間に約2,500人から5,200人まで2倍ほど動く。人を集め直す力と、余った人員の費用の両方が課題。",
+   "issues": [
+    {
+     "tag": "match",
+     "text": "契約に必要な数より多い人員と機械を抱え、その費用を負うことがある。",
+     "quote": "we may be required to bear the cost of a ready workforce and equipment that is larger than necessary",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "supply",
+     "text": "景気や地域の雇用しだいで、工事をする地域で腕のある人を集めにくくなりうる。",
+     "quote": "may make it difficult to attract or retain qualified individuals in the geographic areas where we perform our work.",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "採用する大学の数を増やす",
+    "2025年に延べ35,000件超の研修を実施、200人超がリーダー育成を修了"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/861459/000086145926000004/gva-20251231.htm"
+   }
+  }
+ ],
+ "others": [
+  {
+   "id": "US_DY",
+   "name": "ダイコム",
+   "text": "通信工事の会社で、従業員は約19,556人（2026年1月末）。仕事の多くを小さな下請け会社に任せ、仕事量の波を吸収している。手元の10-K本文には人手不足についてのまとまった記述が見当たらないため、表には入れていない。"
+  }
+ ],
+ "next": [
+  "日本のゼネコンの人手不足は？",
+  "米国の設備工事会社のデータセンター需要は？",
+  "クアンタの人手不足は？",
+  "コンフォート・システムズの方針は？"
+ ]
+}
