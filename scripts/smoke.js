@@ -51,6 +51,10 @@ const server = http.createServer((q, r) => {
       const want = flat(d.plan?.name || d.no_plan).slice(0, 20); // 会社名は「HD」などに縮むので、中計の名前（無い会社はその説明）で見る
       return flat(r.a + r.html).replace(/&amp;/g, "&").includes(want) ? "" : `別の答え: ${r.a.slice(0, 60)}`;
     });
+    if (d.ma) await check(`質問「${d.name}の過去の買収は？」`, async () => {
+      const r = await ask(`${d.name}の過去の買収は？`);
+      return flat(r.a).includes(flat(d.ma.style).slice(0, 20)) ? "" : `別の答え: ${r.a.slice(0, 60)}`;
+    });
   }
   for (const id of ids("topic")) {
     const d = read(`data/topic/${id}.json`);
