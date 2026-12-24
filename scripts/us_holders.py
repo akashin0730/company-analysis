@@ -12,8 +12,8 @@
     python scripts/us_holders.py --force    # 出ていなくても作り直す
 
 出力: data/u/holders/<id>.json = {"v", "period", "prev", "n": 保有する機関の数, "total": 機関の合計の割合,
-  "shareholders": [{"name", "shares", "ratio", "prev": 前期の割合（新しく持った・前期の届出が無いときは0）, "act"?: 物言う株主の呼び名}],
-  "moves": [{"name", "before", "after"}]（0.5ポイント以上の増減、大きい順）, "acts": [{"name", "label", "ratio", "prev"}]}
+  "shareholders": [{"name", "shares", "ratio", "prev": 前期の割合（新しく持ったときは0。比べられないときは無い）, "act"?: 物言う株主の呼び名}],
+  "moves": [{"name", "before", "after"}]（0.5ポイント以上の増減、大きい順。両方の期に同じ範囲で届け出た運用会社だけ）, "acts": [{"name", "label", "ratio", "prev"}]}
   _meta.json = {"v", "sets": [読んだ zip], "period", "prev", "n": 会社数}
 """
 from __future__ import annotations
@@ -36,13 +36,14 @@ import fetch as F  # noqa: E402
 U = F.DATA / "u"
 OUT = U / "holders"
 log = F.log
-V = 1
+V = 2
 SETS_URL = "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets"
 FTD_URL = "https://www.sec.gov/data-research/sec-markets-data/fails-deliver-data"
 FTD_FILES = 6
 CLASS_X = {"BRK-A": 1500}  # A株1株＝B株1500株。時価総額÷株価の分母は B株換算
 NOT_COMMON = re.compile(r"\b(PFD|PREF\w*|WARR\w*|WTS?|UNITS?|RIGHTS?|RTS?|NOTES?|DEB\w*|BONDS?|CONV\w*)\b|%")
 MOVE = 0.005
+ACT_MIN = 0.005  # 物言う株主として出す最低の割合（個人の資産も預かる会社が少しずつ持つ分を拾わない）
 
 # 物言う株主（アクティビスト）として報道で知られる投資会社。名前の一部で見る（大文字）
 ACTIVISTS = [
@@ -134,7 +135,25 @@ def read_set(z: zipfile.ZipFile, cus: dict) -> tuple[str, dict[str, dict[str, fl
     return date(period), hold, names
 
 
-def build(cid: str, now: dict, old: dict, names: dict, shares: float, period: str, prev: str) -> dict | None:
+def breaks(now: dict, old: dict, nn: dict, on: dict, shares: dict) -> set[str]:
+    """前期と比べてはいけない運用会社。どちらかの期に届出そのものが無い（提出の遅れ・新設）か、
+    届け出る範囲が変わった（グループの届出を1つにまとめた・分けた）もの。持ち株が急に消えた・増えたように見えてしまう"""
+    tot = [collections.Counter(), collections.Counter()]
+    cnt = [collections.Counter(), collections.Counter()]
+    for i, hold in enumerate((now, old)):
+        for cid, H in hold.items():
+            if shares.get(cid):
+                for k, x in H.items():
+                    tot[i][k] += min(1, x / shares[cid])
+                    cnt[i][k] += 1
+    out = {*nn} ^ {*on}
+    for k in {*nn} & {*on}:
+        if max(cnt[0][k], cnt[1][k]) >= 200 and not 0.7 < (tot[0][k] + 1e-9) / (tot[1][k] + 1e-9) < 1.43:
+            out.add(k)
+    return out
+
+
+def build(cid: str, now: dict, old: dict, names: dict, shares: float, period: str, prev: str, skip: set = frozenset()) -> dict | None:
     tot = sum(now.values()) / shares
     if not now or tot > 1.3:  # 分母の株数が合っていない（株式分割の途中・種類株・預託証券など）
         return None
@@ -142,17 +161,17 @@ def build(cid: str, now: dict, old: dict, names: dict, shares: float, period: st
     nm = lambda k: names.get(k) or k
     top = sorted(now, key=now.get, reverse=True)
     keep = top[:10]
-    H = [{"name": nm(k), "shares": int(now[k]), "ratio": rt(now, k), "prev": rt(old, k), **({"act": act_label(nm(k))} if act_label(nm(k)) else {})} for k in keep]
+    H = [{"name": nm(k), "shares": int(now[k]), "ratio": rt(now, k), **({} if k in skip else {"prev": rt(old, k)}), **({"act": act_label(nm(k))} if act_label(nm(k)) else {})} for k in keep]
     # 前期の合計が大きくずれる会社（この間の株式分割など）は、増減を出さない
     ok = bool(old) and 0.67 < sum(old.values()) / max(1, sum(now.values())) < 1.5
-    mv = sorted((k for k in {*now, *old} if abs(rt(now, k) - rt(old, k)) >= MOVE), key=lambda k: -abs(rt(now, k) - rt(old, k))) if ok else []
+    mv = sorted((k for k in {*now, *old} - skip if abs(rt(now, k) - rt(old, k)) >= MOVE), key=lambda k: -abs(rt(now, k) - rt(old, k))) if ok else []
     if not ok:
         for h in H:
-            h.pop("prev")
-    acts = [k for k in top if act_label(nm(k)) and rt(now, k) >= 0.001]
+            h.pop("prev", None)
+    acts = [k for k in top if act_label(nm(k)) and rt(now, k) >= ACT_MIN]
     return {"v": V, "period": period, "prev": prev if ok else None, "n": len(now), "total": round(tot, 4), "shareholders": H,
             "moves": [{"name": nm(k), "before": rt(old, k), "after": rt(now, k)} for k in mv[:6]],
-            "acts": [{"name": nm(k), "label": act_label(nm(k)), "ratio": rt(now, k), **({"prev": rt(old, k)} if ok else {})} for k in acts[:4]]}
+            "acts": [{"name": nm(k), "label": act_label(nm(k)), "ratio": rt(now, k), **({"prev": rt(old, k)} if ok and k not in skip else {})} for k in acts[:4]]}
 
 
 def share_counts() -> dict[str, float]:
@@ -183,9 +202,11 @@ def main(argv=None):
             got.append(read_set(zipfile.ZipFile(f), cus))
         log(f"[米国の大株主] {u.rsplit('/', 1)[-1]}: 基準日 {got[-1][0]}、{len(got[-1][1])} 社")
     (period, now, nn), (prev, old, on) = got
+    skip = breaks(now, old, nn, on, shares)
+    log(f"[米国の大株主] 前期と比べない運用会社 {len(skip)}: " + "、".join(sorted((nn.get(k) or on.get(k)) for k in {*nn} & {*on} & skip)[:40]))
     n = big = 0
     for cid, H in now.items():
-        r = build(cid, H, old.get(cid, {}), {**on, **nn}, shares[cid], period, prev) if shares.get(cid) else None
+        r = build(cid, H, old.get(cid, {}), {**on, **nn}, shares[cid], period, prev, skip) if shares.get(cid) else None
         if r:
             F.write_json(OUT / f"{cid}.json", r, compact=True)
             n += 1
