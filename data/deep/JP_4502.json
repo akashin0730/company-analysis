@@ -1,0 +1,280 @@
+{
+ "id": "JP_4502",
+ "name": "武田薬品工業",
+ "by": "hand",
+ "read": "2026-12-25",
+ "headline": "6兆円のシャイア買収から、薬の候補を1つずつ買う会社へ。3つの新薬で伸びを取り戻し、コア営業利益率30%超をめざす",
+ "one_liner": "国内最大の製薬会社。2019年にアイルランドのシャイアを約6.2兆円で買い、希少疾患や血液由来の薬に強い世界企業になった。",
+ "pillars": [
+  {
+   "name": "消化器系・炎症性疾患",
+   "detail": "主力のENTYVIO（潰瘍性大腸炎などの薬）と、次を担う飲み薬ザソシチニブ"
+  },
+  {
+   "name": "ニューロサイエンス（脳・神経）",
+   "detail": "眠気の病気ナルコレプシーの新薬ORZEYFUL（オーゼイフル）を2026年10月に日本と中国で発売"
+  },
+  {
+   "name": "オンコロジー（がん）",
+   "detail": "血液・消化器・胸部のがんに絞って強化"
+  },
+  {
+   "name": "血漿分画製剤・ワクチン",
+   "detail": "献血などの血液の成分からつくる薬と、ワクチン"
+  }
+ ],
+ "plan": {
+  "name": "2032年に向けた成長戦略（Horizon 1・Horizon 2）",
+  "period": "Horizon 1（新薬の発売期）からHorizon 2（成長期）へ。2032年が目安",
+  "status": "新薬の発売が始まった段階",
+  "summary": "3年ごとの中計ではなく、2段階の成長戦略を2026年12月11日の投資家向け説明会で示しました。まずHorizon 1は、新薬の発売と開発にお金をかけながら利益率を守る時期で、売上は横ばいから1桁台前半の伸び。次のHorizon 2で、売上を1桁台半ばから後半、コア営業利益（一時的な費用などを除いた本業のもうけ）を1桁台後半で伸ばす計画です。",
+  "targets": [
+   {
+    "label": "コア営業利益率（Horizon 2）",
+    "target": "30%超",
+    "actual": "約26%",
+    "actual_when": "2025年度（コア営業利益 約1.17兆円÷コア売上 約4.5兆円）",
+    "status": "",
+    "note": "割り算はClaude"
+   },
+   {
+    "label": "売上の年平均の伸び（Horizon 2）",
+    "target": "1桁台半ば〜後半%",
+    "actual": "",
+    "actual_when": "",
+    "status": "",
+    "note": "Horizon 1は横ばい〜1桁台前半%"
+   },
+   {
+    "label": "コア営業利益（2026年度）",
+    "target": "1.19兆円",
+    "actual": "約1.17兆円",
+    "actual_when": "2025年度",
+    "status": "",
+    "note": "10月に1.16兆円から引き上げ。主に円安の影響"
+   },
+   {
+    "label": "コスト削減（2028年度までに年間）",
+    "target": "2,000億円超",
+    "actual": "",
+    "actual_when": "",
+    "status": "",
+    "note": "2026年度だけの目標は1,000億円。約3,000人分の職務の削減を9月末までに通知"
+   }
+  ],
+  "policies": [
+   {
+    "title": "3つの新薬を売り切る",
+    "detail": "ORZEYFUL（ナルコレプシー）とMIMRYLO（血液の病気の真性多血症）は2026年に承認。ザソシチニブ（乾癬などの飲み薬）は2027年前半の発売をめざす。"
+   },
+   {
+    "title": "領域ごとに順位をねらう",
+    "detail": "炎症・免疫で世界トップ5、オレキシン（脳の覚醒にかかわる物質）の薬で先頭、がんで上位の会社になる。"
+   },
+   {
+    "title": "組織を軽くする",
+    "detail": "2026年3月に変革プログラムを発表し、浮いた費用を新薬の発売と開発に回す。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "研究開発費（2025年度）",
+    "value": "6,759億円",
+    "note": "売上の15%"
+   },
+   {
+    "label": "組織改革の費用（2026年度）",
+    "value": "1,600億円",
+    "note": "10月時点の見込み。当初より100億円少ない"
+   }
+  ],
+  "returns": "1株配当は2025年度200円（前の年は196円）。",
+  "src": [
+   {
+    "label": "武田薬品「2032年に向けた成長」発表（2026年12月11日）",
+    "url": "https://www.takeda.com/newsroom/newsreleases/2026/takeda-core-therapeutic-areas-growth-2032/"
+   },
+   {
+    "label": "変革プログラムの発表（2026年3月25日）",
+    "url": "https://www.takeda.com/newsroom/newsreleases/2026/takeda-transformation-strengthen-competitiveness-future-growth/"
+   },
+   {
+    "label": "2026年度第2四半期 決算説明会の書き起こし（The Motley Fool）",
+    "url": "https://www.fool.com/earnings/call-transcripts/2026/10/29/takeda-tak-q2-2026-earnings-call-transcript/"
+   },
+   {
+    "label": "株主のみなさまへ 2026",
+    "url": "https://www.takeda.com/jp/investors/events/shareholder-letter-2026/"
+   }
+  ]
+ },
+ "dx": {
+  "name": "創薬から販売まで、AIを組み込む",
+  "summary": "有価証券報告書では、薬の候補探しから販売までのすべての段階にAIとデータ分析を組み込むと説明しています。金額の目標は見つかりませんでした。",
+  "points": [
+   {
+    "title": "AIで薬の候補を探す",
+    "detail": "創薬の各段階にAIを入れ、データに基づく予測中心の進め方に変える。"
+   },
+   {
+    "title": "AIで患者を見つける",
+    "detail": "米国ではEnsoData社と組み、睡眠検査のデータからナルコレプシーを見つけるAIを開発・検証している。"
+   }
+  ],
+  "kpis": [],
+  "src": [
+   {
+    "label": "有価証券報告書 第149期",
+    "url": "https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?S100YB5L"
+   },
+   {
+    "label": "2026年度第2四半期 決算説明会の書き起こし（The Motley Fool）",
+    "url": "https://www.fool.com/earnings/call-transcripts/2026/10/29/takeda-tak-q2-2026-earnings-call-transcript/"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-25",
+  "style": "会社ごと買う巨額買収（ミレニアム、ナイコメッド、シャイア）から、いまは有望な薬を1つずつ買う・借りる形へ。借金を減らすため、本業以外は大きく売ってきた",
+  "want": [
+   {
+    "what": "発売が近い後期の新薬候補（がん・炎症・希少疾患）",
+    "why": "Nimbus、Protagonist、Innoventと、直近の大きな契約はどれも開発の後半に入った薬。株主への手紙でもInnoventとの提携品を前へ進めることを優先事項に挙げている（Claudeの読み）",
+    "url": "https://www.takeda.com/jp/investors/events/shareholder-letter-2026/",
+    "src": "株主のみなさまへ 2026"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2025-12",
+    "side": "提携",
+    "target": "Innovent Biologics（中国）",
+    "price": "契約時に12億ドル",
+    "deal": "がんの薬2つ（IBI363・IBI343）の権利を得て、もう1つを選べる権利も確保",
+    "aim": "がん領域の後期の開発品を増やす",
+    "after": "契約時の支払いのうち1億ドルは出資。IBI363は米国で一緒に売る",
+    "url": "https://www.takeda.com/newsroom/newsreleases/2025/closing-partnership-innovent/",
+    "src": "武田薬品の発表"
+   },
+   {
+    "date": "2024",
+    "side": "提携",
+    "target": "Protagonist Therapeutics（米国）",
+    "target_id": "US_PTGX",
+    "price": "契約時に3億ドル",
+    "deal": "血液の病気の薬rusfertideの権利。初めは米国の利益を半分ずつ分ける約束",
+    "aim": "希少な血液の病気の薬を増やす",
+    "after": "2026年4月、相手が利益の折半をやめて一時金（最大4.75億ドル）を選び、米国の販売は武田だけに。8月に米国で承認され、製品名はMIMRYLO",
+    "url": "https://www.fiercebiotech.com/biotech/protagonist-opts-475m-takeda-instead-splitting-us-rusfertide-profits",
+    "src": "Fierce Biotech"
+   },
+   {
+    "date": "2023-02",
+    "side": "買った",
+    "target": "Nimbus Lakshmi（米国）",
+    "price": "約40億ドル",
+    "deal": "飲み薬の候補TAK-279（ザソシチニブ）を持つ子会社を買い取り",
+    "aim": "炎症・免疫の次の主力をつくる",
+    "after": "売上が40億ドル・50億ドルに届いたら10億ドルずつ追加で払う。2026年9月に米国で承認申請",
+    "url": "https://www.takeda.com/newsroom/newsreleases/2023/takeda-completes-acquisition-of-nimbus-therapeutics-tyk2-program-subsidiary/",
+    "src": "武田薬品の発表"
+   },
+   {
+    "date": "2021-04",
+    "side": "売った",
+    "target": "国内の一部製品（帝人ファーマへ）",
+    "price": "1,330億円",
+    "deal": "製品の権利をまとめて譲渡",
+    "aim": "重点領域への集中",
+    "url": "https://the-shashi.com/tse/4502/decisions/otc-divestiture-2020/",
+    "src": "The社史"
+   },
+   {
+    "date": "2021-03",
+    "side": "売った",
+    "target": "武田コンシューマーヘルスケア（アリナミンなど）",
+    "price": "2,420億円",
+    "deal": "大衆薬の子会社の全株式をブラックストーン系に売却",
+    "aim": "シャイア買収で増えた借金の返済と、医療用の薬への集中",
+    "after": "1,395億円の売却益",
+    "url": "https://the-shashi.com/tse/4502/decisions/otc-divestiture-2020/",
+    "src": "The社史"
+   },
+   {
+    "date": "2019-07",
+    "side": "売った",
+    "target": "目薬XIIDRA（ノバルティスへ）",
+    "price": "34億ドル",
+    "deal": "シャイアから引き継いだ製品を売却",
+    "aim": "約100億ドルの資産売却の一つ",
+    "url": "https://the-shashi.com/tse/4502/decisions/otc-divestiture-2020/",
+    "src": "The社史"
+   },
+   {
+    "date": "2019-01",
+    "side": "買った",
+    "target": "シャイア（アイルランド）",
+    "stake": "100%",
+    "price": "6兆2,133億円",
+    "deal": "全株式を取得。日本企業による買収で最大級",
+    "aim": "希少疾患と血漿分画製剤を手に入れ、米国を主戦場にする",
+    "after": "会社としてのシャイアは2024年3月に清算（事業は武田の中に）",
+    "url": "https://the-shashi.com/tse/4502/acquisitions/",
+    "src": "The社史（有価証券報告書の注記より）"
+   },
+   {
+    "date": "2018-06",
+    "side": "買った",
+    "target": "TiGenix（ベルギー）",
+    "stake": "100%",
+    "price": "700億円",
+    "deal": "TOBで完全子会社に",
+    "aim": "細胞を使う薬",
+    "after": "薬がうまくいかず、2024年3月期に740億円を減損（価値を引き下げる損失）",
+    "url": "https://the-shashi.com/tse/4502/acquisitions/",
+    "src": "The社史（有価証券報告書の注記より）"
+   },
+   {
+    "date": "2017-02",
+    "side": "買った",
+    "target": "アリアド・ファーマシューティカルズ（米国）",
+    "stake": "100%",
+    "price": "6,189億円",
+    "deal": "TOBで完全子会社に",
+    "aim": "がん領域の強化",
+    "after": "2025年1月に米国の販売子会社と合併",
+    "url": "https://the-shashi.com/tse/4502/acquisitions/",
+    "src": "The社史（有価証券報告書の注記より）"
+   },
+   {
+    "date": "2011-09",
+    "side": "買った",
+    "target": "ナイコメッド（スイス）",
+    "stake": "100%",
+    "price": "約1兆600億円",
+    "deal": "全株式を取得",
+    "aim": "欧州と新興国の販売網",
+    "url": "https://the-shashi.com/tse/4502/acquisitions/",
+    "src": "The社史（有価証券報告書の注記より）"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2026-10",
+    "who": "ブラックロック",
+    "before": "9.08%",
+    "after": "9.18%",
+    "note": "世界最大の運用会社。少しずつ買い増している",
+    "url": "https://finance.matsui.co.jp/news/629592/index",
+    "src": "松井証券（変更報告書）"
+   }
+  ],
+  "caveat": "公表資料と、有報をまとめたサイトから拾えた主な案件です。ミレニアム（2008年、約8,900億円）など古い買収と小さな提携は省きました。"
+ },
+ "takeaways": [
+  "シャイア（6.2兆円）のあとは会社丸ごとの大型買収が見当たらず、数億〜数十億ドルで薬を1つずつ買う形に変わっています。発売が始まったMIMRYLOも、次に控えるザソシチニブも、この買い方で手に入れた薬です。",
+  "2025年度は1,524億円の最終赤字でしたが、一時的な費用などを除いたコア営業利益は約1.17兆円。2つの数字の差が大きい会社なので、どちらの話かを分けて見る必要があります。",
+  "利益率30%超はHorizon 2に入ってからの目標です。そこまでは新薬の発売費用が先に出ます。"
+ ],
+ "caveat": "コア営業利益は、買収した薬の費用や一時的な損益を除いた会社独自の指標です。12月の説明会は発表文だけを読んでおり、新薬ごとの売上目標は確認できていません。"
+}
