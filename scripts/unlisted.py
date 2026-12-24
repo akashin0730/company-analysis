@@ -247,7 +247,9 @@ def step_views():
                 own[hid] = max(own.get(hid, 0), round(x, 4))
         s["owners"] = sorted(own.items(), key=lambda x: -x[1]) or None
         s["parent"] = parent_name(rel, own, listed)
-        s["delisted"] = 1 if st["docs"][code]["120"].get("sec") else None
+        # 証券コードの欄が先に消えていることもあるので、機関投資家の信託口が大株主にいるかでも見分ける
+        inst = any(re.search(r"(日本マスタートラスト|日本カストディ).*信託口", h["name"]) for h in top)
+        s["delisted"] = 1 if st["docs"][code]["120"].get("sec") or inst else None
         text = (F.read_json(U / "text" / f"{cid}.json", {}) or {}).get("business") or ""
         s["no_price"] = no_price(c, s, rel, bool(s["delisted"]), text, pbr)
         if not s["no_price"]:

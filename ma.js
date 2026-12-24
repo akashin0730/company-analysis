@@ -304,7 +304,7 @@ async function maPlanOf(c) { // 会社ページ・質問欄と同じ「買い方
 const maSimilar = keys => MA_CASES.cases.filter(c => c.how.some(h => keys.includes(h))).sort((a, b) => b.how.filter(h => keys.includes(h)).length - a.how.filter(h => keys.includes(h)).length).slice(0, 4);
 async function drawMACo(c) {
   const want = location.hash;
-  const [B, T, P, H] = await Promise.all([maBuyers(c.id), maTargets(c.id), maPlanOf(c), maDeepOf(c.id)]);
+  const [B, T, P, H, W] = await Promise.all([maBuyers(c.id), maTargets(c.id), maPlanOf(c), maDeepOf(c.id), c.market === "us" ? getJSON(`data/u/holders/${encodeURIComponent(c.id)}.json`) : null]);
   if (location.hash !== want) return;
   document.title = `${maName(c)}のM&A | ${SITE}`;
   const n = esc(maName(c)), place = MK === "all" ? "日米" : mkt(MK);
@@ -315,6 +315,7 @@ async function drawMACo(c) {
     <section class="sim-hero"><h1>${n}のM&A</h1><p class="chips"><a class="chip" href="#ma=${c.id}" data-to="ma-b">買いそうな会社</a>${c.est ? "" : `<a class="chip" href="#ma=${c.id}" data-to="ma-t">${n}が買うなら</a>`}<a class="chip" href="#ma=${c.id}" data-to="ma-how">買い方</a>${H ? `<a class="chip" href="#ma=${c.id}" data-to="ma-hist">これまでのM&A</a>` : ""}<a class="chip" href="#co=${c.id}">会社ページ</a></p>${maLive(c)}${maKpis(c)}</section>
     <section class="panel ma-start"><div id="ma-p1"></div><div id="ma-p2"></div></section>
     ${H ? `<section class="panel" id="ma-hist"><h2>${n}のM&Aの歩み</h2>${maDeepHtml(H)}</section>` : ""}
+    ${W ? `<section class="panel" id="ma-hold"><h2>${n}の大株主（機関投資家）</h2><div class="qcard">${usHoldList(W, 10)}${W.moves?.length || W.acts?.length ? `<h3>この3か月の動き</h3><ul class="qwhy">${(W.acts || []).map(a => `<li><b>物言う株主の${esc(a.label)}</b>が ${pct(a.ratio)} を持っています。</li>`).join("")}${usMoves(W)}</ul>` : ""}${usHoldNote(W)}</div></section>` : ""}
     <section class="panel" id="ma-b"><div class="panel-head"><div><h2>${n}を買いそうな会社</h2><p class="muted">${place}の上場会社から、事業の近さ・払えるか・すでにある出資を点数にして並べました。国は画面右上で切り替えられます。</p></div></div><div class="body"></div></section>
     <section class="panel" id="ma-t"${c.est ? " hidden" : ""}><div class="panel-head"><div><h2>${n}が買うとよさそうな会社</h2><p class="muted">同じ見方に、相手の買いやすさ（株主の散らばり・ファンド・PBR）を足して並べました。</p></div></div><div class="body"></div></section>
     <section class="panel" id="ma-how"><h2>${n}を買うなら、この買い方</h2>${P ? maHtml(P) : '<p class="muted">データがありません。</p>'}</section>

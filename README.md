@@ -65,6 +65,7 @@
   - `index.json`: 全業種の会社ごとのつながりの要約（1社1行。つながり画面と質問欄が読む）、`co/<id>.json`: 会社ごとの詳細（根拠の文・セグメント・似ている会社）、`themes.json`: 逆引き
   - `data/u/seg/<id>.json`: 事業セグメントごとの売上・利益（`scripts/segments.py` が有報・10-K の XBRL から取る。全業種、建設業が先。読んだ書類は読み直さないので、時間切れでも次回は続きから。手動で一気に進めるときは「全業種データの更新」を step=segments、minutes=290 で実行）
   - `data/u/rel/<id>.json`: 関係会社（親会社・子会社・関連会社と議決権の割合）と大株主（上位10位）。`scripts/relations.py` が有報（米国は 10-K の Exhibit 21＝子会社の名前だけ）から取る。step=relations で手動実行、毎週は60分ずつ。上場会社どうしの突き合わせ（同じ国の会社名の完全一致）は onto.py
+  - `data/u/holders/<id>.json`: 米国の会社の大株主（機関投資家の上位10社・3か月の増減・物言う株主）。`scripts/us_holders.py` が SEC の Form 13F データセット（四半期ごとの zip）から取る。毎週見て、新しい四半期が出たときだけ作り直す。step=usholders で手動実行。創業者・役員・事業会社の持ち株は載らない
   - `graph/<業種>.jsonld`, `graph/schema.jsonld`: 同じ内容を JSON-LD（知識グラフの標準形式）で、東証33業種ごとに
 
 ## 注意
