@@ -732,7 +732,7 @@ function tDividend(c, F) {
 
 function tValuation(c, F) {
   const n = nm(c), v = F.view, x = v ? valuation(v, PRICES) : null;
-  if (c.unlisted) return { a: `**${n}の値段の目安**\n上場していないため、株価と時価総額はありません。${c.est_cap != null ? `純資産 ${moneyU(c.equity, "JPY")} に、同じ業種の上場企業のPBR中央値（${c.est_pbr.toFixed(2)}倍）を掛けた推定額は **${moneyU(c.est_cap, "JPY")}** です。` : ""}`, html: more(`#ma=${c.id}`, "M&A の画面で見る") };
+  if (c.unlisted) return { a: `**${n}の値段の目安**\n上場していないため、株価と時価総額はありません。${c.est_cap != null ? `純資産 ${moneyU(c.equity, "JPY")} に、同じ業種の上場企業のPBR中央値（${c.est_pbr.toFixed(2)}倍）を掛けた推定額は **${moneyU(c.est_cap, "JPY")}** です。` : `${c.no_price}。`}`, html: c.est_cap != null ? more(`#ma=${c.id}`, "M&A の画面で見る") : "" };
   if (!x) return { a: `**${n}の株価**\n株価のデータがまだありません。`, html: "" };
   const eq = [...(v.annual || [])].reverse().find(r => r.equity != null)?.equity;
   const lines = [`**${n}の株価と時価総額**（${x.date}時点）`, `- 株価: **${priceTxt(x.price, x.cur)}**`];

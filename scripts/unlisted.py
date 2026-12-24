@@ -35,6 +35,7 @@ STATE = U / "state_unlisted.json"
 log = F.log
 DOC_URL = "https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?"
 OLD_DAYS = 913  # 決算が2年半以上前で止まっている会社は出さない
+SCAN_V = 2      # 書類の一覧から記録する項目を足したら上げる（一覧を最初から見直す。読んだ書類は読み直さない）
 MIN_PEERS = 5   # PBR の中央値を使うのに要る、同業の上場企業の数
 
 
@@ -60,7 +61,8 @@ def roster(blob: bytes, listed: set[str]) -> dict[str, dict]:
 def scan(st: dict, backfill_days: int):
     """提出書類の一覧から、名簿の会社の最新の有報・半期報告書を記録する。"""
     cos, docs, today = st["companies"], st.setdefault("docs", {}), dt.date.today()
-    last = st.get("scanned_until")
+    last = st.get("scanned_until") if st.get("scan_v") == SCAN_V else None
+    st["scan_v"] = SCAN_V
     day = dt.date.fromisoformat(last) + dt.timedelta(days=1) if last else today - dt.timedelta(days=backfill_days)
     while day <= today:
         for d in F.edinet_list(day):
@@ -74,6 +76,8 @@ def scan(st: dict, backfill_days: int):
             cur = slot.get(t)
             if not cur or (sub >= cur["submitted"] and d["docID"] != cur["doc"]):
                 slot[t] = {"doc": d["docID"], "submitted": sub, "desc": d.get("docDescription"), "done": False}
+            if t == "120" and slot[t]["doc"] == d["docID"]:  # 提出したときに証券コードがあった = そのときは上場していた
+                slot[t]["sec"] = (d.get("secCode") or "")[:4]
         st["scanned_until"] = min(day, today - dt.timedelta(days=1)).isoformat()  # 当日分は提出が続くので次回もう一度見る
         time.sleep(0.2)
         day += dt.timedelta(days=1)
@@ -151,6 +155,37 @@ def sector_pbr() -> dict[str, float]:
     return {k: round(statistics.median(v), 3) for k, v in by.items() if len(v) >= MIN_PEERS}
 
 
+def parent_name(rel: dict, own: dict[str, float], listed: dict[str, str]) -> str | None:
+    """親会社の名前。上場企業 → 過半数を持つ会社 → 「関係会社の状況」の順。表の崩れで社名でないものが入ることがあるので除く。"""
+    hid = max(own, key=own.get, default=None)
+    if hid and own[hid] > 0.5:
+        return listed[hid]
+    big = next((h["name"] for h in rel.get("shareholders") or [] if h.get("kind") == "company" and (h.get("ratio") or 0) > 0.5), None)
+    for nm in [big, *(a["name"] for a in rel.get("affiliates", []) if a["kind"] == "parent")]:
+        nm = re.sub(r"^[（(〔]親会社[）)〕]|代表取締役.*|[\s　]+(東京都|[，．]).*", "", nm or "").strip(" 　")
+        if len(nm) >= 2 and not re.fullmatch(r"[〔（(]?親会社[〕）)]?|[\d.,%％\s]+", nm) and "役員の兼任" not in nm:
+            return nm[:40]
+    return None
+
+
+# 値段を見積もらない会社（M&A の画面にも出さない）。理由は会社ページに出す
+GOLF = re.compile(r"ゴルフ|カントリー|カンツリー")
+
+
+def no_price(c: dict, s: dict, rel: dict, delisted: bool, text: str, pbr: dict) -> str | None:
+    if delisted:
+        return "最近まで上場していた会社です。株主の欄は上場していたときのものなので、値段は見積もりません"
+    if "相互会社" in c["full"]:
+        return "相互会社で、株式がありません"
+    if sum(h.get("ratio") or 0 for h in rel.get("shareholders") or [] if re.search(r"大臣|財務省", h["name"])) > 1 / 3:
+        return "国が大株主の会社なので、値段は見積もりません"
+    if s["revenue"] < 1e10 and (GOLF.search(c["name"]) or len(GOLF.findall(text)) >= 2):
+        return "会員が株主になっていることの多いゴルフ場の会社なので、値段は見積もりません"
+    if (s.get("equity") or 0) <= 0:
+        return "債務超過（純資産がマイナス）のため、見積もれません"
+    return None if c["sector"] in pbr else "比べられる上場同業が少なく、見積もれません"
+
+
 def business(sec: str, name: str, cid: str) -> dict:
     """事業の種類（onto.py と同じ言葉の辞書で、事業の説明とセグメント名から）。"""
     text = (F.read_json(U / "text" / f"{cid}.json", {}) or {}).get("business") or ""
@@ -171,11 +206,13 @@ def step_views():
     if not st:
         return
     pbr, rows = sector_pbr(), []
+    listed: dict[str, str] = {}
     names: dict[str, str | None] = {}  # 上場企業の名前 → ID（同じ名前が2社あれば使わない）
     for c in F.read_json(U / "companies.json", {"companies": []})["companies"]:
         if c["market"] == "jp":
             k = O.norm_name(c["name"])
             names[k] = None if k in names else c["id"]
+            listed[c["id"]] = c["name"]
     old = (dt.date.today() - dt.timedelta(days=OLD_DAYS)).isoformat()
     last = lambda a, k: next((r[k] for r in reversed(a[-2:]) if r.get(k) is not None), None)  # noqa: E731
     for code, c in st["companies"].items():
@@ -184,8 +221,13 @@ def step_views():
         if not store:
             continue
         facts = store.get("facts", {})
-        annual, interim = F.rows_from_facts(V._bank_revenue(facts), "jp")
-        if not annual or annual[-1]["end"] < old or annual[-1].get("revenue") is None:
+        fixed = V._bank_revenue(facts)
+        annual, interim = F.rows_from_facts(fixed, "jp")
+        a = annual[-1] if annual else {}
+        # 経常収益を売上に読み替えた会社で、総資産に比べて小さすぎるものは、経常利益を取り違えている
+        wrong = fixed is not facts and (a.get("revenue") or 0) < 0.005 * (a.get("total_assets") or 0)
+        # 上場企業の名簿にある会社（上場をやめた直後など）は、上場企業のページに任せる
+        if not annual or a["end"] < old or a.get("revenue") is None or wrong or names.get(O.norm_name(c["name"])):
             (U / "view" / f"{cid}.json").unlink(missing_ok=True)
             continue
         view = {"id": cid, "name": c["name"], "name_en": store.get("name_en"), "market": "jp", "code": "非上場", "unlisted": True, "edinet": code,
@@ -196,10 +238,7 @@ def step_views():
         s = {**F._summary(view), "unlisted": 1, "place": c["place"] or None, "cash": last(annual, "cash"), "ocf": last(annual, "ocf"),
              "pretax_income": last(annual, "pretax_income"), "amort": 1 if store.get("accounting") == "Japan GAAP" else 0}
         rel = F.read_json(U / "rel" / f"{cid}.json", {}) or {}
-        p = next((a for a in rel.get("affiliates", []) if a["kind"] == "parent"), None)
         top = rel.get("shareholders") or []
-        big = next((h for h in top if h.get("kind") == "company" and (h.get("ratio") or 0) > 0.5), None)
-        s["parent"] = (p or big or {}).get("name", "")[:40] or None
         # 株を持つ上場企業（買い手候補の「すでにある出資」）。親会社の欄と大株主の欄の大きいほうをとる
         own: dict[str, float] = {}
         for nm, x in [(a["name"], (a.get("vote") or 0) / 100) for a in rel.get("affiliates", []) if a["kind"] in ("parent", "other_related")] + [(h["name"], h.get("ratio") or 0) for h in top]:
@@ -207,14 +246,17 @@ def step_views():
             if hid and 0 < x <= 1:
                 own[hid] = max(own.get(hid, 0), round(x, 4))
         s["owners"] = sorted(own.items(), key=lambda x: -x[1]) or None
-        # 相互会社は株式が無いので値段を見積もらない
-        if (s.get("equity") or 0) > 0 and c["sector"] in pbr and "相互会社" not in c["full"]:
+        s["parent"] = parent_name(rel, own, listed)
+        s["delisted"] = 1 if st["docs"][code]["120"].get("sec") else None
+        text = (F.read_json(U / "text" / f"{cid}.json", {}) or {}).get("business") or ""
+        s["no_price"] = no_price(c, s, rel, bool(s["delisted"]), text, pbr)
+        if not s["no_price"]:
             s["est_pbr"], s["est_cap"] = pbr[c["sector"]], s["equity"] * pbr[c["sector"]]
         s.update(business(c["sector"], c["name"], cid))
         rows.append(V._round({k: v for k, v in s.items() if v is not None}))
     rows.sort(key=lambda r: -r["revenue"])
     F.write_json(U / "unlisted.json", {"updated": dt.date.today().isoformat(), "companies": rows}, compact=True)
-    log(f"[非上場] 画面 {len(rows)} 社（値段の見積もりあり {sum('est_cap' in r for r in rows)} 社、親会社あり {sum('parent' in r for r in rows)} 社、"
+    log(f"[非上場] 画面 {len(rows)} 社（値段の見積もりあり {sum('est_cap' in r for r in rows)} 社、最近まで上場 {sum('delisted' in r for r in rows)} 社、親会社あり {sum('parent' in r for r in rows)} 社、"
         f"売上10〜20億円 {sum(1e9 <= r['revenue'] <= 2e9 for r in rows)} 社、20億円未満 {sum(r['revenue'] < 2e9 for r in rows)} 社）")
 
 

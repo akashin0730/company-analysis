@@ -166,6 +166,7 @@ function maPlanUnl(v, row, R, seg) {
   const H = R?.shareholders || [], par = row.parent, M = [], yen = x => moneyIn(x, "JPY", "JPY"), segN = (seg?.items || []).filter(x => x.sales > 0).length;
   const nh = s => nfk(s).replace(/株式会社|㈱/g, "").trim(), top = H.filter(h => h.kind !== "trust").slice(0, 3), topR = top.reduce((s, h) => s + (h.ratio || 0), 0);
   const add = (key, fit, name, how, why, care) => M.push({ key, fit, name, how, why: why.filter(Boolean), care });
+  if (row.delisted) return { methods: [], cap: null, capY: null, caution: "" };
   const all = row.est_cap != null ? `全株なら約 ${yen(row.est_cap)}（純資産 × 上場同業のPBR中央値 ${row.est_pbr.toFixed(2)}倍の推定）` : "";
   if (par) add("parent", 3, "親会社から株を買い取る", `${nh(par)}が過半数の株を持っています。親会社と話がまとまれば、支配権が一度に移ります。`, [all], "親会社にとって大事な子会社なら売りに出ません。親会社の中計で「非中核」とされていないかを先に確かめます。");
   else if (top.length) add("block", topR >= 0.5 ? 3 : 2, "大株主と直接交渉して株を買い取る（株式譲渡）", `${top.map(h => `${nh(h.name)}（${pct(h.ratio)}）`).join("、")}と交渉します。市場で買えないので、大株主が売ると決めるかどうかで決まります。`,
@@ -223,7 +224,7 @@ async function renderMA(arg) {
   if (!ok[0]) { $("#app").innerHTML = '<p>M&A のデータはまだありません。次のデータ更新までお待ちください。 <a href="#">入口へ戻る</a></p>'; return; }
   const [id, qs = ""] = arg.split("&"), by = qs.match(/^by=([\w.-]+)/)?.[1];
   if (/^find:/.test(id)) maPreset(id.slice(5));
-  if (/^(JP|US)_/.test(id) && !MA.byId[id]) { $("#app").innerHTML = `<p>この会社は株価か株式数のデータが足りず、買収の試算ができません。 <a href="#co=${esc(id)}">会社ページへ</a>・<a href="#ma">M&A の入口へ</a></p>`; return; }
+  if (/^(JP|US)_/.test(id) && !MA.byId[id]) { $("#app").innerHTML = `<p>${isUnl(id) ? esc(UNL?.byId[id]?.no_price || "データが足りません") + "。" : "この会社は株価か株式数のデータが足りず、買収の試算ができません。"} <a href="#co=${esc(id)}">会社ページへ</a>・<a href="#ma">M&A の入口へ</a></p>`; return; }
   if (MA.byId[id] && MA.byId[by] && by !== id) await drawDeal(MA.byId[by], MA.byId[id]);
   else if (MA.byId[id]) await drawMACo(MA.byId[id]);
   else drawFinder(id === "cases");

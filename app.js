@@ -257,7 +257,7 @@ function renderHome() {
     Object.entries(U.sectors).forEach(([k, l]) => items.push({ type: "sec", id: k, label: l, sub: `全業種・日米 ${(U.stats[k]?.jp?.n || 0) + (U.stats[k]?.us?.n || 0)}社`, keys: [l] }));
     U.companies.forEach(([id, name, en, code, sec]) => have.has(id) || items.push({ type: "co", id, label: name,
       sub: `${id.startsWith("JP_") ? "日本" : "米国"}・${U.sectors[sec]}`, keys: [name, code, en, ...(ja[id] || [])] }));
-    X.rows.forEach(c => items.push({ type: "co", id: c.id, label: c.name, sub: `日本・非上場・${U.sectors[c.sector]}`, keys: [c.name, c.name_en || ""] }));
+    X.rows.forEach(c => items.push({ type: "co", id: c.id, label: c.name, sub: `日本・${c.delisted ? "最近まで上場" : "非上場"}・${U.sectors[c.sector]}`, keys: [c.name, c.name_en || ""] }));
     const O = await loadOnto();
     if (O) for (const kind of ["sub", "biz", "theme"]) {
       const src = kind === "sub" ? O.subs : kind === "biz" ? O.business_types : O.themes;
@@ -469,7 +469,7 @@ async function renderCompany(id) {
   const eqRow = [...(v.annual || [])].reverse().find(r => r.equity != null);
   const kYen = (x, cur) => cur && cur !== "JPY" && toYen(x, cur) != null ? moneyIn(x, cur, "JPY") : "";
   const kpi = [
-    v.unlisted ? ["値段の目安（推定）", c.est_cap != null ? capTxt(c.est_cap, "JPY") : "—", c.est_cap != null ? `純資産 × 上場同業のPBR中央値 ${c.est_pbr.toFixed(2)}倍` : "株価が無く、見積もりもできません"] :
+    v.unlisted ? ["値段の目安（推定）", c.est_cap != null ? capTxt(c.est_cap, "JPY") : "—", c.est_cap != null ? `純資産 × 上場同業のPBR中央値 ${c.est_pbr.toFixed(2)}倍` : c.no_price || "株価が無く、見積もりもできません"] :
     ["時価総額", val?.cap != null ? capTxt(val.cap, val.cur) : "—",
       val?.cap != null ? [kYen(val.cap, val.cur), `株価 ${priceTxt(val.price, val.cur)}（${val.date}）`].filter(Boolean).join("・") : val?.price != null ? "株価と決算の株式数がかみ合わず未計算" : "株価データなし"],
     ["純資産", eqRow ? moneyU(eqRow.equity, v.currency) : "—",
@@ -499,7 +499,7 @@ async function renderCompany(id) {
         <h1>${esc(v.name)}</h1>
         <p class="lead">${esc(ins?.one_liner || deep?.one_liner || auto?.lead || `${place(v)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}${c.currency && !["JPY", "USD"].includes(c.currency) && toYen(c.revenue, c.currency) != null ? `（${moneyIn(c.revenue, c.currency, "JPY")}）` : ""}。`)}</p>
         <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
-        <p class="sim-entry">${v.unlisted ? "" : `<a class="btn-soft" href="#sim=${esc(id)}">シナリオで試す →</a>`}<a class="btn-soft" href="#ma=${esc(id)}">M&Aで見る →</a><span class="muted small">${v.unlisted ? "" : "シナリオは打ち手を組み合わせて計算、"}M&Aは買い手候補${v.unlisted ? "" : "・買収先候補"}と2社の試算</span></p>
+        <p class="sim-entry">${v.unlisted ? "" : `<a class="btn-soft" href="#sim=${esc(id)}">シナリオで試す →</a>`}${v.unlisted && c.est_cap == null ? "" : `<a class="btn-soft" href="#ma=${esc(id)}">M&Aで見る →</a><span class="muted small">${v.unlisted ? "" : "シナリオは打ち手を組み合わせて計算、"}M&Aは買い手候補${v.unlisted ? "" : "・買収先候補"}と2社の試算</span>`}</p>
       </div>
       <div class="kpis">${kpi.map(([l, x, n], i) => `<div${i < 2 ? ' class="big"' : ""}><span>${esc(l)}</span><b>${x}</b>${n ? `<em>${esc(n)}</em>` : ""}</div>`).join("")}</div>
     </section>
@@ -809,7 +809,7 @@ async function quickPanel(v, val, id) {
   // 4) 買収するなら（ファンドを使わないやり方）
   const seg = await getJSON(`data/u/seg/${encodeURIComponent(id)}.json`);
   const ma = $("#q-ma");
-  if (ma) ma.innerHTML = `<h3>買収するなら（ファンドを使わないやり方）</h3>${maHtml(maPlan(v, row, R, val, seg))}<p class="qa-more"><a href="#ma=${esc(id)}">買い手候補・買収先候補・金額の試算を見る →</a></p>`;
+  if (ma) ma.innerHTML = `<h3>買収するなら（ファンドを使わないやり方）</h3>${maHtml(maPlan(v, row, R, val, seg))}${v.unlisted && row.est_cap == null ? "" : `<p class="qa-more"><a href="#ma=${esc(id)}">買い手候補・買収先候補・金額の試算を見る →</a></p>`}`;
   $$("#q-holders [data-q]").forEach(b => b.onclick = () => {
     const box = $("#co-ask"), inp = box?.querySelector("input,textarea");
     if (inp) { inp.value = b.dataset.q; box.querySelector("form")?.requestSubmit(); box.scrollIntoView({ behavior: "smooth" }); }
