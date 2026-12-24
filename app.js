@@ -1629,7 +1629,9 @@ function route() {
 }
 
 (async () => {
-  [INDEX] = await Promise.all([getJSON("data/index.json"), fxReady]);
+  // forecast.js・ma.js などは後から読み込まれるので、そろってから画面を出す（データが先に届くと、まだ無い関数を呼んで止まる）
+  const ready = document.readyState === "complete" ? null : new Promise(ok => document.addEventListener("DOMContentLoaded", ok, { once: true }));
+  [INDEX] = await Promise.all([getJSON("data/index.json"), fxReady, ready]);
   if (!INDEX) { $("#app").innerHTML = '<p>データがまだありません。GitHub Actions の「決算データの更新」を実行してください。</p>'; return; }
   DIGEST = (await getJSON("data/insight/digest.json")) || {};
   $("#updated").textContent = `データ更新 ${INDEX.updated.slice(0, 10)}`;
