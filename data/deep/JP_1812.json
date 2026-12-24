@@ -165,6 +165,138 @@
    }
   ]
  },
+ "ma": {
+  "read": "2026-12-25",
+  "style": "大型買収より、海外の地元の建設会社を1社ずつ仲間に入れて現地の仕事を取る買い方。国内では自動化の技術を持つ会社を取り込んでいる",
+  "want": [
+   {
+    "what": "建設の自動化・デジタルの技術を持つ会社",
+    "why": "2026年に演算工房（トンネル工事のシステム）を完全子会社に。中計のデジタル投資も500億円から600億円に増やしている（Claudeの読み）",
+    "url": "https://www.ma-cp.com/news/10275/",
+    "src": "M&Aキャピタルパートナーズ"
+   }
+  ],
+  "budget": [
+   {
+    "label": "戦略的投資枠（M&Aなど、2024〜2026年度）",
+    "value": "800億円",
+    "note": "2年間で使ったのは110億円。環境関連の200億円を含む",
+    "url": "https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?S100YGGI",
+    "src": "有価証券報告書 第129期"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-10",
+    "side": "売った",
+    "target": "KYPインベストメント（シンガポール、ミャンマーの開発事業）",
+    "deal": "現地のZWE Venturesに譲渡",
+    "aim": "グループの事業の見直し",
+    "after": "金額は非公表",
+    "url": "https://maonline.jp/news/20261027a",
+    "src": "M&A Online"
+   },
+   {
+    "date": "2026-08",
+    "side": "買った",
+    "target": "演算工房（京都、トンネル工事のシステム）",
+    "stake": "100%",
+    "deal": "全株式を取得して完全子会社に。E・Jホールディングスは持っていた35.61%を27億800万円で売った",
+    "aim": "鹿島の自動化施工の技術と組み合わせ、国内外に売れる製品にする",
+    "after": "全体の取得額は非公表",
+    "url": "https://www.nihon-ma.co.jp/news/20260819_1812-7/",
+    "src": "日本M&Aセンター"
+   },
+   {
+    "date": "2024-04",
+    "side": "買った",
+    "target": "ロジャース・ビルダーズ（米国ノースカロライナ州）",
+    "deal": "地元の建設会社を取得したと報じられた。鹿島の米国子会社バトソン・クックの系列に",
+    "aim": "米国南東部での建設の拡大（Claudeの読み）",
+    "after": "金額は非公表",
+    "url": "https://businessnc.com/japans-kajima-buys-charlotte-contractor-rodgers-builders/",
+    "src": "Business North Carolina"
+   },
+   {
+    "date": "2022-02",
+    "side": "買った",
+    "target": "セントラル・キャヒタル・ホールディングス（シンガポール）",
+    "stake": "100%",
+    "deal": "都心のオフィスビル1棟を持つ会社の全株式を取得",
+    "aim": "手に入りにくい都心のビルを確保し、価値を上げる",
+    "url": "https://www.nihon-ma.co.jp/news/20220330_1812-3/",
+    "src": "日本M&Aセンター"
+   },
+   {
+    "date": "2017-12",
+    "side": "買った",
+    "target": "フラワノイ（Flournoy、米国ジョージア州）",
+    "deal": "賃貸集合住宅の開発・建設・運営会社の買収契約",
+    "aim": "物流倉庫に加え、住宅でも稼げるようにする",
+    "url": "https://www.nihon-ma.co.jp/news/20171214_1812-2/",
+    "src": "日本M&Aセンター"
+   },
+   {
+    "date": "2017-03",
+    "side": "買った",
+    "target": "コックラム（Cockram、豪州）",
+    "deal": "豪州子会社が過半数を取得",
+    "aim": "豪州での建設の拡大（Claudeの読み）",
+    "url": "https://www.thelawyermag.com/au/news/general/minterellison-acts-as-japanese-giant-grabs-majority-stake-in-aussie-builder/202006",
+    "src": "The Lawyer"
+   },
+   {
+    "date": "2015",
+    "side": "買った",
+    "target": "アイコン（Icon、豪州）",
+    "deal": "豪州子会社をつくり、メルボルンの住宅建設・開発会社をグループに",
+    "aim": "豪州への本格進出",
+    "after": "いまは完全子会社",
+    "url": "https://icon.co/?p=17",
+    "src": "Icon社のサイト"
+   },
+   {
+    "date": "2010-03",
+    "side": "買った",
+    "target": "鹿島道路",
+    "stake": "100%",
+    "deal": "株式交換で完全子会社に",
+    "aim": "道路舗装をグループに一本化",
+    "url": "https://edinetdb.jp/company/E00058/history",
+    "src": "EDINET DB（有報の沿革）"
+   },
+   {
+    "date": "2008",
+    "side": "買った",
+    "target": "バトソン・クック（米国ジョージア州）",
+    "deal": "アトランタの建設会社を取得",
+    "aim": "米国で日系以外の顧客を増やす（Claudeの読み）",
+    "url": "https://businessnc.com/japans-kajima-buys-charlotte-contractor-rodgers-builders/",
+    "src": "Business North Carolina"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2026-10",
+    "who": "JPモルガン",
+    "before": "5.95%",
+    "after": "2.66%",
+    "note": "9月に5%を超えたと届け出たあと、1か月ほどで半分以下に。証券会社の売り買いが中心とみられる（Claudeの読み）",
+    "url": "https://finance.matsui.co.jp/news/628974/index",
+    "src": "松井証券（変更報告書）"
+   },
+   {
+    "date": "2026-03",
+    "who": "ブラックロック",
+    "before": "約5.16%",
+    "after": "6.23%",
+    "note": "1%以上買い増したことによる届け出",
+    "url": "https://maonline.jp/kabuhoyu/sh-s100xrh5",
+    "src": "M&A Online（変更報告書）"
+   }
+  ],
+  "caveat": "海外の建設会社の買収は金額がほとんど公表されていません。報道や相手の会社のサイトから拾ったものを含み、すべてではありません。"
+ },
  "takeaways": [
   "利益目標は2年目で達成し、2030年度の目標（1,500億円以上）もすでに超えています。次の中計（2027年度〜）で目標をどこまで上げるかが注目点です。",
   "投資総額は減らした一方、デジタル投資だけは100億円増やしました。ただし生産性の数値目標（何%上げるか）は示していません。",
