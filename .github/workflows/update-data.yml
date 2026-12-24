@@ -18,7 +18,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-data
+  group: update-data-${{ github.ref }}   # update-universe.yml と同じ名前にする
   cancel-in-progress: false
 
 jobs:

@@ -563,7 +563,7 @@ function tHolders(c, F) {
   if (!H.length) {
     if (c.market === "us") {
       const tk = c.id.replace(/^US_/, "");
-      return { a: `**${n}の株主構成**\n米国の年次報告書（10-K）には、日本の有報のような「大株主の状況」の一覧がありません。5%以上を持つ株主は、株主総会の委任状説明書（DEF 14A）の「Security Ownership of Certain Beneficial Owners」や、大量保有の届出（Schedule 13D/13G）で開示されます。このサイトではまだ集めていないので、SEC の書類一覧からご確認ください。`,
+      return { a: `**${n}の株主構成**\n米国の年次報告書（10-K）には、日本の有報のような「大株主の状況」の一覧がありません。5%以上を持つ株主は、株主総会の委任状説明書（DEF 14A）の「Security Ownership of Certain Beneficial Owners」や、大量保有の届出（Schedule 13D/13G）で開示されます。この会社は、機関投資家の届出（Form 13F）との突き合わせもできていないので、SEC の書類一覧からご確認ください。`,
         html: more(`https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(tk)}&type=DEF+14A&dateb=&owner=include&count=40`, `SEC で ${tk} の委任状説明書（DEF 14A）を開く`) };
     }
     return { a: `**${n}の株主構成**\n有価証券報告書の「大株主の状況」をうまく取り出せませんでした。原文の「株式等の状況」でご確認ください。`, html: filingNote(c, F) };

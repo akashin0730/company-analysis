@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-data   # 毎日の更新と同時に走らせない（push の衝突を避ける）
+  group: update-data-${{ github.ref }}   # 同じブランチでは毎日の更新と同時に走らせない（push の衝突を避ける）。作業ブランチの試し実行は main を待たせない
   cancel-in-progress: false
 
 jobs:
