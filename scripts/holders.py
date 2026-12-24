@@ -73,6 +73,17 @@ def activist_label(name: str) -> str | None:
     return next((lbl for lbl, r in ACT_RE if r.search(n)), None)
 
 
+def profile_us(h: dict | None) -> dict:
+    """米国: 13F（機関投資家の保有届出。scripts/us_holders.py）から、一覧用の要約。
+    創業者・役員・事業会社の持ち株が載らないので、安定株主の割合と買収されやすさの点数は出さない"""
+    if not h or not h.get("shareholders"):
+        return {}
+    acts = h.get("acts") or []
+    out = {"top10": sum(x["ratio"] for x in h["shareholders"]), "inst": h.get("total"), "act": sum(x["ratio"] for x in acts) or None,
+           "funds": [[_norm(x["name"])[:40], round(x["ratio"], 4), 1] for x in acts] or None, "activist": 1 if acts else None}
+    return {k: v for k, v in out.items() if v is not None}
+
+
 def profile(rel: dict | None, s: dict) -> dict:
     """一覧用の要約 s（market_cap, pbr, payout, net_income …）と大株主から、株主構成の要約と買収されやすさの目安。"""
     if not rel or not rel.get("shareholders"):

@@ -521,13 +521,13 @@ const CO_FILES = {};
 function coFiles(id) {
   const e = encodeURIComponent(id);
   return CO_FILES[id] ||= (async () => {
-    const [view, ins, text, rel, seg, onto, gc, deep] = await Promise.all([
+    const [view, ins, text, rel, seg, onto, gc, deep, hold] = await Promise.all([
       getJSON(`data/view/${e}.json`).then(v => v || getJSON(`data/u/view/${e}.json`)), getJSON(`data/insight/${e}.json`),
       getJSON(`data/text/${e}.json`).then(t => t || getJSON(`data/u/text/${e}.json`)), getJSON(`data/u/rel/${e}.json`), getJSON(`data/u/seg/${e}.json`),
-      (await loadOnto())?.byId?.[id] ? ontoDetail(id) : null, getJSON(`data/groupco/${e}.json`), getJSON(`data/deep/${e}.json`)]);
+      (await loadOnto())?.byId?.[id] ? ontoDetail(id) : null, getJSON(`data/groupco/${e}.json`), getJSON(`data/deep/${e}.json`), id.startsWith("US_") ? getJSON(`data/u/holders/${e}.json`) : null]);
     // 手で読んだ深掘りが無い会社は、有報から機械で抜き出した中計（簡易版）
     const uplan = deep ? null : await getJSON(`data/u/plan/${e}.json`);
-    return { view, ins, text, rel, seg, onto, gc, deep, uplan };
+    return { view, ins, text, rel, seg, onto, gc, deep, uplan, hold };
   })();
 }
 const srcNote = (url, label, filed) => url ? `<p class="qa-note">出典: <a href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>${filed ? `（提出 ${esc(filed)}）` : ""}</p>` : "";
@@ -544,9 +544,22 @@ const TOPIC_Q = {
 const topicChips = (c, skip = []) => ["holders", "links", "segments", "history", "group", "peers", "business", "dividend", "strategy", "compare", "dx"]
   .filter(k => !skip.includes(k)).slice(0, 4).map(k => TOPIC_Q[k](nm(c)));
 
+// 米国: 機関投資家の保有届出（Form 13F、data/u/holders/）。創業者や事業会社は載らないことを必ず添える
+function tHoldersUs(c, h) {
+  const n = nm(c), H = h.shareholders, top = H[0], sum = H.reduce((s, x) => s + x.ratio, 0), pt = x => `${x > 0 ? "+" : "−"}${(Math.abs(x) * 100).toFixed(1)}ポイント`;
+  const lines = [`**${n}の大株主**（機関投資家の保有届出 Form 13F、${h.period}時点）`,
+    `届け出た機関投資家の中では、**${usHolder(top.name)}** が ${pct(top.ratio)} で最も多く持っています。`,
+    `- 上位${H.length}社の合計: ${pct(sum)}（届け出た機関投資家は${h.n.toLocaleString()}社、合わせて ${pct(h.total)}）`];
+  if (h.acts?.length) lines.push(`- 物言う株主: ${h.acts.map(a => `**${a.label}** ${pct(a.ratio)}`).join("、")}`);
+  if (h.moves?.length) lines.push(`- この3か月の大きな動き: ${h.moves.slice(0, 3).map(m => `${usHolder(m.name)} ${pct(m.before)} → ${pct(m.after)}（${pt(m.after - m.before)}）`).join("、")}`);
+  lines.push("創業者・役員・事業会社の持ち株は、この届出には載りません。");
+  return { a: lines.join("\n"), html: qaBars(H.map(x => ({ label: usHolder(x.name).slice(0, 26), v: x.ratio })), { cap: "機関投資家の大株主（発行済株式に対する割合）", fmt: x => pct(x.v), spot: false })
+    + `<p class="qa-note">割合の分母は、時価総額÷株価で出した発行済株式数です。</p>` + srcNote(US_HOLD_SRC, "SEC Form 13F データセット", "") };
+}
 function tHolders(c, F) {
   const n = nm(c), L = F.onto?.links, H = L?.holders?.length ? L.holders : (F.rel?.shareholders || []);
   const src = L?.src?.url ? L.src : F.rel?.url ? F.rel : null;
+  if (c.market === "us" && F.hold) return tHoldersUs(c, F.hold);
   if (!H.length) {
     if (c.market === "us") {
       const tk = c.id.replace(/^US_/, "");
