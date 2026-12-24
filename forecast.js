@@ -176,7 +176,7 @@ async function fcRows(U) {
 }
 async function renderForecast(q) {
   clearCharts();
-  document.title = "未来予測 | サクッと企業未来予測";
+  document.title = `未来予測 | ${SITE}`;
   $("#app").innerHTML = '<p class="muted">読み込み中…</p>';
   const p = new URLSearchParams(q || "");
   if (p.get("s")) fcPage.sector = p.get("s");
@@ -206,7 +206,9 @@ async function renderForecast(q) {
           <button type="button" class="chip warm" id="fc-dir" aria-pressed="${fcPage.dir > 0}">減りそうな順</button></div></div>
       <div id="fc-list"></div>
       <p class="note">決まった式による目安で、会社の業績予想ではありません。${BT.rev1 ? `2024年以降の実績での答え合わせ: 1年後の売上の外れ（中央値）${pct(BT.rev1.mae)}（「去年と同じ伸び」なら ${pct(BT.rev1.naive)}）${BT.rev1y ? `、期中決算がある会社は ${pct(BT.rev1y.mae)}` : ""}。` : ""}金額は円にそろえています（為替 ${esc(FX_AS_OF)}）。売上の小さい会社は数字が跳ねやすいので、規模で絞っています。</p>
-    </section>`;
+    </section>
+    <div class="home-fc" id="home-fc" hidden></div>`;
+  homeForecast($("#home-fc")).catch(e => console.error(e));
   const drawList = () => {
     const rows = all.filter(c => mkOn(c.market) && (fcPage.sector === "all" || c.sector === fcPage.sector) && (c.ry ?? 0) >= fcPage.size);
     // 業界ごとの中央値
@@ -306,7 +308,7 @@ async function ansForecast(q, P, scopes, base) {
     chips: [`${short(list[0].name)}の3年後の売上は？`, "来年伸びそうな業界は？"] };
 }
 
-// ---------------------------------------------------------------- 入口: 時間を動かす未来マップ ＋ 今日の未来ランキング
+// ---------------------------------------------------------------- 未来予測ページ（#fc）の下: 時間を動かす未来マップ ＋ 今日の未来ランキング（2026-12-23 に入口から移した）
 const fcYenS = y => y >= 1e12 ? (y / 1e12).toFixed(y >= 1e13 ? 0 : 1) + "兆円" : Math.round(y / 1e8).toLocaleString("ja-JP") + "億円";
 // 米国の会社名は「NVIDIA CORP」のような大文字が多いので、カードでは読みやすく整える
 const fcNm = n => short(String(n).replace(/\s*\/[^/]*\/$/, "").replace(/\b([A-Z])([A-Z]{3,})\b/g, (m, a, b) => a + b.toLowerCase()).replace(/,? (Corp|Corporation|Inc|Co|Ltd|Lp|Plc|Holdings)\.?(?=\s|$)/gi, "").trim());
