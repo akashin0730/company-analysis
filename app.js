@@ -704,7 +704,7 @@ function valuation(v, P) {
   return { price: pr[0], date: pr[1], cur: v.currency, per: a.eps > 0 ? pr[0] / a.eps : null, cap,
     equity: eq, pbr: cap != null && eq > 0 ? cap / eq : null };
 }
-const SPLITS = [2, 3, 4, 5, 10, 20, 25, 50, 100, 1000].flatMap(f => [f, 1 / f]);
+const SPLITS = [...[2, 3, 4, 5, 10, 20, 25, 50, 100, 1000].flatMap(f => [f, 1 / f]), 6, 15]; // scripts/fetch.py の _SPLITS と同じ
 // 純利益 ÷ EPS（期中平均・自己株式を除く）は発行済株式数より少し小さくなるので、下側を広めに見る
 function splitFactor(x) {
   if (!(x > 0)) return null;
