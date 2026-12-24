@@ -189,7 +189,7 @@ def step_views():
             (U / "view" / f"{cid}.json").unlink(missing_ok=True)
             continue
         view = {"id": cid, "name": c["name"], "name_en": store.get("name_en"), "market": "jp", "code": "非上場", "unlisted": True, "edinet": code,
-                "place": c["place"], "corp": c["corp"], "sector": c["sector"], "sector_name": V.SECTORS[c["sector"]], "segment": "非上場",
+                "place": c["place"], "corp": c["corp"], "sector": c["sector"], "sector_name": V.SECTORS[c["sector"]], "segment": "有価証券報告書を提出",
                 "currency": "JPY", "accounting": store.get("accounting"), "annual": annual, "interim": interim[-8:],
                 "sources": [{"type": "", "desc": s.get("desc"), "filed": s.get("filed"), "url": s.get("url")} for s in store.get("src", [])]}
         F.write_json(U / "view" / f"{cid}.json", V._round(view), compact=True)

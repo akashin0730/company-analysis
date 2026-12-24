@@ -499,7 +499,7 @@ async function renderCompany(id) {
         <h1>${esc(v.name)}</h1>
         <p class="lead">${esc(ins?.one_liner || deep?.one_liner || auto?.lead || `${place(v)}の${v.sector_name}。直近の売上は${moneyU(c.revenue, c.currency)}${c.currency && !["JPY", "USD"].includes(c.currency) && toYen(c.revenue, c.currency) != null ? `（${moneyIn(c.revenue, c.currency, "JPY")}）` : ""}。`)}</p>
         <div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>
-        <p class="sim-entry"><a class="btn-soft" href="#sim=${esc(id)}">シナリオで試す →</a><a class="btn-soft" href="#ma=${esc(id)}">M&Aで見る →</a><span class="muted small">シナリオは打ち手を組み合わせて計算、M&Aは買い手候補・買収先候補と2社の試算</span></p>
+        <p class="sim-entry">${v.unlisted ? "" : `<a class="btn-soft" href="#sim=${esc(id)}">シナリオで試す →</a>`}<a class="btn-soft" href="#ma=${esc(id)}">M&Aで見る →</a><span class="muted small">${v.unlisted ? "" : "シナリオは打ち手を組み合わせて計算、"}M&Aは買い手候補${v.unlisted ? "" : "・買収先候補"}と2社の試算</span></p>
       </div>
       <div class="kpis">${kpi.map(([l, x, n], i) => `<div${i < 2 ? ' class="big"' : ""}><span>${esc(l)}</span><b>${x}</b>${n ? `<em>${esc(n)}</em>` : ""}</div>`).join("")}</div>
     </section>

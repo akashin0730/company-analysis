@@ -814,7 +814,7 @@ function tRisks(c, F) {
 async function tPeers(c, F, P) {
   const n = nm(c), sim = F.onto?.similar || [];
   let ids = sim.filter(x => !x.cross).slice(0, 5).map(x => x.id), cross = sim.filter(x => x.cross).slice(0, 3);
-  if (!ids.length) { const pr = await peersOf(c, P); const r = (pr?.rows || []).filter(x => x.market === c.market && yenSize(x) != null).sort((a, b) => yenSize(b) - yenSize(a)); const i = r.findIndex(x => x.id === c.id); ids = r.slice(Math.max(0, i - 3), i + 4).filter(x => x.id !== c.id).slice(0, 5).map(x => x.id); }
+  if (!ids.length) { const pr = await peersOf(c, P); const r = [...(pr?.rows || []), ...(c.unlisted ? [c] : [])].filter(x => x.market === c.market && yenSize(x) != null).sort((a, b) => yenSize(b) - yenSize(a)); const i = r.findIndex(x => x.id === c.id); ids = r.slice(Math.max(0, i - 3), i + 4).filter(x => x.id !== c.id).slice(0, 5).map(x => x.id); }
   if (!ids.length) return { a: `**${n}の競合**\n同じ業種の会社が見つかりませんでした。`, html: "" };
   const cs = await rowsOf([c.id, ...ids]), r = ansCompanies(cs, P);
   const lines = [`**${n}に近い会社**（同じ業種で、売上の規模・利益率・ROE・伸び・事業の種類が近い順）`, cs.slice(1).map(x => `**${nm(x)}**`).join("、"),
