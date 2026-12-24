@@ -718,7 +718,12 @@ const capTxt = (x, cur) => moneyU(x, cur);
 // ================================================================ すぐ分かる基本（過去5年の利益・株主構成と買収されやすさ・配当性向）
 // 米国の大株主（Form 13F）。SEC の届出名は全部大文字なので、読みやすい形に直す
 const US_HOLD_SRC = "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets";
-const usHolder = s => s.replace(/&amp;/g, "&").replace(/[,\s]+(INC|LLC|L\.?L\.?C|LP|L\.P|LTD|CORP|CO|PLC|LLP|N\.?A|\/[A-Z]{2,3}\/?)\.?$/gi, "").replace(/[A-Z][A-Z']+/g, w => /^(LSV|UBS|FMR|JP|AQR|BNP|HSBC|SEI|TIAA|RBC|BMO|CI|DFA|AXA|APG|ING|USA|US|II|III|IV|HG|ETF)$/.test(w) ? w : w[0] + w.slice(1).toLowerCase());
+const US_HOLDER_JA = [[/^BLACKROCK/i, "ブラックロック"], [/^VANGUARD/i, "バンガード"], [/^STATE STREET/i, "ステート・ストリート"], [/^FMR\b/i, "フィデリティ（FMR）"], [/^BERKSHIRE HATHAWAY/i, "バークシャー・ハサウェイ"],
+  [/^JPMORGAN CHASE/i, "JPモルガン・チェース"], [/^(PRICE T ROWE|T\.? ROWE PRICE)/i, "ティー・ロウ・プライス"], [/^GOLDMAN SACHS/i, "ゴールドマン・サックス"], [/^MORGAN STANLEY/i, "モルガン・スタンレー"], [/^BANK OF AMERICA/i, "バンク・オブ・アメリカ"], [/^NORGES BANK/i, "ノルウェー中央銀行（政府年金基金）"]];
+const usHolder = s => { const ja = US_HOLDER_JA.find(([r]) => r.test(s)); s = s.replace(/&amp;/g, "&").replace(/\s*\/[A-Z]{2,3}\/?\s*$/i, "").trim();
+  if (ja && ja[1] !== "バンガード" && ja[1] !== "ティー・ロウ・プライス") return ja[1];
+  for (let k = 0; k < 2; k++) s = s.replace(/[,\s]+(INC|LLC|L\.L\.C|LP|L\.P|LTD|CORP|PLC|LLP|N\.A)\.?$/i, "");
+  return s.replace(/[A-Z][A-Z']+/g, w => /^(LSV|UBS|FMR|JP|AQR|BNP|HSBC|SEI|TIAA|RBC|BMO|CI|DFA|AXA|APG|ING|USA|US|II|III|IV|HG|ETF|FIL|PNC|TCW|GMO|EARNEST|CIBC)$/.test(w) ? w : w === "OF" ? "of" : w[0] + w.slice(1).toLowerCase()); };
 const usMoves = h => (h.moves || []).map(m => `<li>${esc(usHolder(m.name))}が ${pct(m.before)} → ${pct(m.after)} に${m.before === 0 ? "（新しく登場）" : m.after === 0 ? "（すべて手放した）" : m.after > m.before ? "買い増し" : "減らした"}</li>`).join("");
 const usHoldList = (h, k) => `<ol class="qhold">${h.shareholders.slice(0, k).map(x => `<li><span>${esc(usHolder(x.name))}${x.act ? `<em class="act">物言う株主</em>` : ""}</span><b>${pct(x.ratio)}</b></li>`).join("")}</ol>`;
 const usHoldNote = h => `<p class="note">${esc(h.period)}時点の、機関投資家の保有届出（<a href="${US_HOLD_SRC}" target="_blank" rel="noopener">SEC Form 13F</a>）から機械的に集計しました。創業者・役員・事業会社の持ち株は載らないため、買収されやすさの点数は出していません。${h.prev ? `増減は ${esc(h.prev)} との比較です。片方の時点にしか届出が無い運用会社や、届け出る範囲が変わった運用会社は比べていません。` : ""}</p>`;
