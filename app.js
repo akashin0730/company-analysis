@@ -716,6 +716,23 @@ const priceTxt = (x, cur) => cur === "JPY" ? Math.round(x).toLocaleString("ja-JP
 const capTxt = (x, cur) => moneyU(x, cur);
 
 // ================================================================ すぐ分かる基本（過去5年の利益・株主構成と買収されやすさ・配当性向）
+// 米国の大株主（Form 13F）。SEC の届出名は全部大文字なので、読みやすい形に直す
+const US_HOLD_SRC = "https://www.sec.gov/data-research/sec-markets-data/form-13f-data-sets";
+const US_HOLDER_JA = [[/^BLACKROCK/i, "ブラックロック"], [/^VANGUARD/i, "バンガード"], [/^STATE STREET/i, "ステート・ストリート"], [/^FMR\b/i, "フィデリティ（FMR）"], [/^BERKSHIRE HATHAWAY/i, "バークシャー・ハサウェイ"],
+  [/^JPMORGAN CHASE/i, "JPモルガン・チェース"], [/^(PRICE T ROWE|T\.? ROWE PRICE)/i, "ティー・ロウ・プライス"], [/^GOLDMAN SACHS/i, "ゴールドマン・サックス"], [/^MORGAN STANLEY/i, "モルガン・スタンレー"], [/^BANK OF AMERICA/i, "バンク・オブ・アメリカ"], [/^NORGES BANK/i, "ノルウェー中央銀行（政府年金基金）"]];
+const usHolder = s => { const ja = US_HOLDER_JA.find(([r]) => r.test(s)); s = s.replace(/&amp;/g, "&").replace(/\s*\/[A-Z]{2,3}\/?\s*$/i, "").trim();
+  if (ja && ja[1] !== "バンガード" && ja[1] !== "ティー・ロウ・プライス") return ja[1];
+  for (let k = 0; k < 2; k++) s = s.replace(/[,\s]+(INC|LLC|L\.L\.C|LP|L\.P|LTD|CORP|PLC|LLP|N\.A)\.?$/i, "");
+  return s.replace(/[A-Z][A-Z']+/g, w => /^(LSV|UBS|FMR|JP|AQR|BNP|HSBC|SEI|TIAA|RBC|BMO|CI|DFA|AXA|APG|ING|USA|US|II|III|IV|HG|ETF|FIL|PNC|TCW|GMO|EARNEST|CIBC)$/.test(w) ? w : w === "OF" ? "of" : w[0] + w.slice(1).toLowerCase()); };
+const usMoves = h => (h.moves || []).map(m => `<li>${esc(usHolder(m.name))}: ${pct(m.before)} → <b>${pct(m.after)}</b>（${m.before === 0 ? "新しく登場" : m.after === 0 ? "すべて手放した" : m.after > m.before ? "買い増し" : "減らした"}）</li>`).join("");
+const usHoldList = (h, k) => `<ol class="qhold">${h.shareholders.slice(0, k).map(x => `<li><span>${esc(usHolder(x.name))}${x.act ? `<em class="act">物言う株主</em>` : ""}</span><b>${pct(x.ratio)}</b></li>`).join("")}</ol>`;
+const usHoldNote = h => `<p class="note">${esc(h.period)}時点の、機関投資家の保有届出（<a href="${US_HOLD_SRC}" target="_blank" rel="noopener">SEC Form 13F</a>）から機械的に集計しました。創業者・役員・事業会社の持ち株は載らないため、買収されやすさの点数は出していません。${h.prev ? `増減は ${esc(h.prev)} との比較です。片方の時点にしか届出が無い運用会社や、届け出る範囲が変わった運用会社は比べていません。` : ""}</p>`;
+function usHoldersCard(h) {
+  const sum = h.shareholders.reduce((s, x) => s + x.ratio, 0);
+  $("#q-holders").innerHTML = `<h3>大株主（機関投資家）</h3>${h.acts?.length ? `<p class="qflags"><span class="hi">物言う株主あり</span></p>` : ""}
+    <p class="qsub">上位${h.shareholders.length}社で ${pct(sum)}、届け出た${h.n.toLocaleString()}社の合計で ${pct(h.total)}${h.total > 1 ? "（貸し株などで100%を超えることがあります）" : ""}</p>
+    ${h.total < 0.5 ? `<p class="qsub">機関投資家の合計が半分に届きません。創業者・親会社・海外の株主など、この届出に載らない株主が多く持っていると考えられます。</p>` : ""}${usHoldList(h, 5)}${h.acts?.length || h.moves?.length ? `<ul class="qwhy">${h.acts?.length ? `<li><b>物言う株主として知られるファンド</b>がいます（${h.acts.map(a => `${esc(a.label)} ${pct(a.ratio)}`).join("、")}）。</li>` : ""}${usMoves(h)}</ul>` : ""}${usHoldNote(h)}`;
+}
 // 2026-12-21 要望。数字は決算（v.annual）、株主は有報の「大株主の状況」「関係会社の状況」（data/u/rel/）から
 async function quickPanel(v, val, id) {
   const box = $("#co-quick"); if (!box) return;
@@ -763,6 +780,7 @@ async function quickPanel(v, val, id) {
 
   // 3) 株主構成と買収されやすさ（目安）。分類と点数は scripts/holders.py が一覧用の要約（data/u/sector/）に入れたもの
   const UI = await loadUni(), sec = UI?.companies.find(r => r[0] === id)?.[4];
+  if (v.market === "us") { const h = await getJSON(`data/u/holders/${encodeURIComponent(id)}.json`); if (h) usHoldersCard(h); }
   const [R, S] = v.market === "jp" ? await Promise.all([getJSON(`data/u/rel/${encodeURIComponent(id)}.json`), sec ? getJSON(`data/u/sector/${sec}.json`) : null]) : [null, null];
   const row = S?.companies.find(x => x.id === id) || {};
   const H = R?.shareholders || [], F = row.funds || [];
@@ -794,7 +812,7 @@ async function quickPanel(v, val, id) {
   const flags = [row.activist && `<span class="hi">物言う株主あり</span>`, row.fund >= 0.05 && !row.activist && `<span class="mid">ファンド ${pct(row.fund)}</span>`,
     row.dispersed && `<span class="mid">株主が散らばっている</span>`, row.low_payout && `<span class="mid">配当性向が低い</span>`].filter(Boolean);
   const top10 = row.top10 ?? H.reduce((a, h) => a + (h.ratio || 0), 0);
-  $("#q-holders").innerHTML = `<h3>株主構成と買収されやすさ</h3>${lvl ? `<p class="qbig">買収されやすさ <span class="qlvl ${lvl[1]}">${lvl[0]}</span><small>${sc}点／100</small></p>` : ""}
+  if (!(v.market === "us" && $("#q-holders .qhold"))) $("#q-holders").innerHTML = `<h3>株主構成と買収されやすさ</h3>${lvl ? `<p class="qbig">買収されやすさ <span class="qlvl ${lvl[1]}">${lvl[0]}</span><small>${sc}点／100</small></p>` : ""}
     ${flags.length ? `<p class="qflags">${flags.join("")}</p>` : ""}
     ${H.length ? `<div class="qstack" title="上位10名の大株主の持ち株の割合">${segs.map(([k, l, x]) => `<i class="k-${k}" style="width:${x * 100}%" title="${esc(l)} ${pct(x)}"></i>`).join("")}</div>
       <p class="qleg">${segs.map(([k, l, x]) => `<span><i class="k-${k}"></i>${esc(l)} ${pct(x)}</span>`).join("")}<span><i></i>上位10名の外 ${pct(Math.max(0, 1 - top10))}</span></p>

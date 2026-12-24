@@ -576,10 +576,9 @@
     },
     {
       "key": "activist",
-      "label": "物言う株主の持ち株（上位10名）",
+      "label": "物言う株主の持ち株",
       "field": "act",
       "fmt": "pct",
-      "jp_only": true,
       "words": [
         "物言う",
         "アクティビスト",

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       step:
-        description: "all / list / jp / us / jpold / ustext / prices / views / segments / segprobe / relations / relprobe / plans / plandump"
+        description: "all / list / jp / us / jpold / ustext / prices / views / segments / segprobe / relations / relprobe / usholders / plans / plandump"
         required: false
         default: "all"
       minutes:
@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: update-data   # 毎日の更新と同時に走らせない（push の衝突を避ける）
+  group: update-data-${{ github.ref }}   # 同じブランチでは毎日の更新と同時に走らせない（push の衝突を避ける）。作業ブランチの試し実行は main を待たせない
   cancel-in-progress: false
 
 jobs:
@@ -39,6 +39,9 @@ jobs:
         run: |
           pip install --quiet "xlrd==2.0.1"
           STEP="${{ github.event.inputs.step || 'all' }}"
+          # 米国の大株主（13F）。新しい四半期のデータが出たときだけ作り直す。一覧用の要約（universe.py）が読むので先に
+          if [ "$STEP" = "all" ]; then python scripts/us_holders.py || echo "::warning::米国の大株主を更新できなかった"; fi
+          if [ "$STEP" = "usholders" ]; then python scripts/us_holders.py --force; STEP=views; fi
           if [ "$STEP" != "segments" ] && [ "$STEP" != "segprobe" ] && [ "$STEP" != "plans" ] && [ "$STEP" != "plandump" ] && [ "$STEP" != "relations" ] && [ "$STEP" != "relprobe" ]; then python scripts/universe.py "$STEP"; fi
       - name: Segments
         # 事業セグメント（全業種、建設業が先）を年次報告書の XBRL から。読んだ書類は読み直さない。
