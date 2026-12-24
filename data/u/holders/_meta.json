@@ -1,0 +1,10 @@
+{
+ "v": 1,
+ "sets": [
+  "https://www.sec.gov/files/datastandardsinnovation/data/form-13f-data-sets/01sep2026-30nov2026_form13f.zip",
+  "https://www.sec.gov/files/datastandardsinnovation/data/form-13f-data-sets/01jun2026-31aug2026_form13f.zip"
+ ],
+ "period": "2026-09-30",
+ "prev": "2026-06-30",
+ "n": 3612
+}
