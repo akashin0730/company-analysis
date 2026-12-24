@@ -4,6 +4,8 @@
 - 必須の項目、会社IDと決算データの存在、出典URL、targets の形を見る。
 - 実績（actual）に書いた億円の数字が、決算データの最新期の売上・営業利益・純利益のどれかと
   ±1億円で一致するかを見る（ラベルに売上高・営業利益・純利益を含む行だけ）。
+- ma（M&A の歩み）の形と出典を見る。2026-12-26 以降に読んだ会社は ma か no_ma（無いときの説明）が必須。
+- --no-ma を付けると、ma（M&A の歩み）がまだ無い会社を並べるだけ。
 - --changed <「状態<TAB>ファイル名」の一覧> を付けると、一覧に無い会社の問題は「注意」に留める
   （決算データが新しい期になって古い深掘りが合わなくなっても、関係の無い PR の自動マージを止めないため）。
 """
@@ -29,7 +31,19 @@ def view_of(i):
     return None
 
 
+def no_ma():
+    """ma も no_ma もまだ無い作成済みの会社を、queue.txt の順に並べる"""
+    for line in open(os.path.join(DEEP, "queue.txt"), encoding="utf-8"):
+        i = (line.split() or ["#"])[0]
+        p = os.path.join(DEEP, f"{i}.json")
+        if not i.startswith("#") and os.path.exists(p):
+            d = json.load(open(p, encoding="utf-8"))
+            if not d.get("ma") and not d.get("no_ma"): print(i, d.get("name"))
+
+
 def main():
+    if sys.argv[1:] == ["--no-ma"]:
+        return no_ma()
     bad = 0
     changed = {x.split("\t", 1)[-1] for x in open(sys.argv[2], encoding="utf-8").read().splitlines()} if sys.argv[1:2] == ["--changed"] else None
     files = sorted(f for f in os.listdir(DEEP) if f.endswith(".json"))
@@ -56,6 +70,24 @@ def main():
             if not src: err.append(f"{part}.src（出典）が無い")
             for s in src:
                 if not str(s.get("url", "")).startswith("https://") or not s.get("label"): err.append(f"{part}.src の形がおかしい: {s}")
+        if d.get("read", "") >= "2026-12-26" and not d.get("ma") and not d.get("no_ma"):
+            err.append("ma（M&A の歩み）か no_ma（公表された M&A が見つからないときの説明）のどちらかが要る")
+        M = d.get("ma")
+        if M:
+            for k in ("read", "style"):
+                if not M.get(k): err.append(f"ma.{k} が無い")
+            if not M.get("deals") and not M.get("holders"): err.append("ma は deals か holders が1件以上要る（無ければ no_ma に）")
+            for part, need in (("deals", ("side", "target", "deal")), ("holders", ("who", "note"))):
+                L = M.get(part) or []
+                for x in L:
+                    for k in need:
+                        if not x.get(k): err.append(f"ma.{part} の {k} が無い: {x}")
+                    if not re.fullmatch(r"\d{4}(-(0[1-9]|1[0-2]))?", str(x.get("date", ""))): err.append(f"ma.{part} の date は 2026-05 の形で: {x.get('date')}")
+                    if not str(x.get("url", "")).startswith("https://") or not x.get("src"): err.append(f"ma.{part} の出典（url・src）が無い: {x.get('target') or x.get('who')}")
+                if [str(x.get("date")) for x in L] != sorted((str(x.get("date")) for x in L), reverse=True): err.append(f"ma.{part} は新しい順に並べる")
+            for x in M.get("deals") or []:
+                if x.get("side") not in ("買った", "売った", "買われた", "提携"): err.append(f"ma.deals の side は 買った・売った・買われた・提携: {x.get('side')}")
+                if x.get("target_id") and not view_of(x["target_id"]): err.append(f"ma.deals の target_id が名簿に無い: {x['target_id']}")
         last = (v or {}).get("annual", [{}])[-1] if v else {}
         acts = {k: (last.get(k) or 0) / 1e8 for k in ("revenue", "operating_income", "net_income")}
         for t in (d.get("plan") or {}).get("targets", []):

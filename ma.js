@@ -151,6 +151,19 @@ function maVerdict(d, p) {
 const maCaseHtml = cs => `<ol class="ma-cases">${cs.map(c => `<li><p class="ma-ct"><span>${esc(c.date.replace("-", "年") + "月")}</span><b>${c.buyer_id && MA?.byId[c.buyer_id] ? `<a href="#ma=${c.buyer_id}">${esc(c.buyer)}</a>` : esc(c.buyer)} → ${c.target_id && MA?.byId[c.target_id] ? `<a href="#ma=${c.target_id}">${esc(c.target)}</a>` : esc(c.target)}</b><em class="${c.status === "撤回" ? "hi" : ""}">${esc(c.status)}</em></p>
   <p>${esc(c.deal)}${c.premium != null ? `（前日の株価に${pct(c.premium)}上乗せ）` : ""}</p><p class="ma-les">${esc(c.lesson)}</p><p class="small muted">${c.how.map(h => MA_HOW[h]).filter(Boolean).join("・")}　<a href="${esc(c.url)}" target="_blank" rel="noopener">出典: ${esc(c.src)}</a></p></li>`).join("")}</ol>`;
 const MA_HOW = { parent: "親会社がからむ", block: "大株主から", step: "段階的に", tob: "TOB", stock: "自社の株で払う", mbo: "MBO", carve: "事業だけ", merger: "合併", hostile: "同意なき買収" };
+// 会社ごとの M&A の歩み（data/deep/<id>.json の ma。Claude が公表資料を読んで手で整理）。会社ページの「M&A」タブと #ma=ID で共通
+const maDeepOf = async id => (await getJSON(`data/deep/${encodeURIComponent(id)}.json`))?.ma || null;
+const maYm = d => { const [y, m] = d.split("-"); return y + "年" + (m ? +m + "月" : ""); };
+function maDeepHtml(m, max = Infinity) {
+  const src = x => `<a href="${esc(x.url)}" target="_blank" rel="noopener">出典: ${esc(x.src)}</a>`, co = (id, n) => id ? `<a href="#ma=${esc(id)}">${esc(n)}</a>` : esc(n);
+  let h = m.style ? `<p class="plan-head">${esc(m.style)}</p>` : "";
+  if (m.want?.length) h += `<h3>何を買いたがっていそう？</h3><ul class="points">${m.want.map(w => `<li><b>${esc(w.what)}</b><span>${esc(w.why)}${w.url ? `（${src(w)}）` : ""}</span></li>`).join("")}</ul>`;
+  if (m.budget?.length) h += `<h3>M&A に使うお金</h3><div class="facts">${m.budget.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}${f.url ? ` ${src(f)}` : ""}</em></div>`).join("")}</div>`;
+  if (m.deals?.length) h += `<h3>これまでの M&A</h3><ol class="ma-cases">${m.deals.slice(0, max).map(d => `<li><p class="ma-ct"><span>${esc(maYm(d.date))}</span><b>${co(d.target_id, d.target)}</b><em>${esc(d.side)}</em></p>
+    ${d.stake || d.price ? `<p><b>${[d.stake && (d.side === "買った" ? "持ち分 " : "") + d.stake, d.price].filter(Boolean).map(esc).join("・")}</b></p>` : ""}<p>${esc(d.deal)}</p>${d.aim ? `<p class="ma-les">狙い: ${esc(d.aim)}</p>` : ""}${d.after ? `<p>その後: ${esc(d.after)}</p>` : ""}<p class="small muted">${src(d)}</p></li>`).join("")}</ol>`;
+  if (m.holders?.length) h += `<h3>大株主の変化</h3><ul class="points">${m.holders.map(x => `<li><b>${esc(maYm(x.date))}　${esc(x.who)}</b><span>${x.before || x.after ? `${esc(x.before || "—")} → ${esc(x.after || "—")}。` : ""}${esc(x.note || "")}（${src(x)}）</span></li>`).join("")}</ul>`;
+  return h + `<p class="note">会社の発表・有価証券報告書・報道を Claude が ${esc(m.read)} に読んで手で整理しました。${esc(m.caveat || "")}</p>`;
+}
 const maNote = () => `<p class="note">直近の通期決算と株価（${esc(MA.updated)} 時点のデータ）から、決まった式で機械的に出した目安です。会社の意向、買収防衛策、借入の総額、簿外の債務などは見ていません。実際に買収の動きがあることを示すものではなく、投資や取引の判断にはお使いにならないでください。</p>`;
 
 // 会社名を入れて選ぶ欄
@@ -261,7 +274,7 @@ async function maPlanOf(c) { // 会社ページ・質問欄と同じ「買い方
 const maSimilar = keys => MA_CASES.cases.filter(c => c.how.some(h => keys.includes(h))).sort((a, b) => b.how.filter(h => keys.includes(h)).length - a.how.filter(h => keys.includes(h)).length).slice(0, 4);
 async function drawMACo(c) {
   const want = location.hash;
-  const [B, T, P] = await Promise.all([maBuyers(c.id), maTargets(c.id), maPlanOf(c)]);
+  const [B, T, P, H] = await Promise.all([maBuyers(c.id), maTargets(c.id), maPlanOf(c), maDeepOf(c.id)]);
   if (location.hash !== want) return;
   document.title = `${maName(c)}のM&A | ${SITE}`;
   const n = esc(maName(c)), place = MK === "all" ? "日米" : mkt(MK);
@@ -269,8 +282,9 @@ async function drawMACo(c) {
   let nb = 6, nt = 6;
   $("#app").innerHTML = `
     <nav class="crumb"><a href="#">← 入口</a><span>/ <a href="#ma">M&A</a> /</span><span>${n}</span></nav>
-    <section class="sim-hero"><h1>${n}のM&A</h1><p class="chips"><a class="chip" href="#ma=${c.id}" data-to="ma-b">買いそうな会社</a><a class="chip" href="#ma=${c.id}" data-to="ma-t">${n}が買うなら</a><a class="chip" href="#ma=${c.id}" data-to="ma-how">買い方</a><a class="chip" href="#co=${c.id}">会社ページ</a></p>${maLive(c)}${maKpis(c)}</section>
+    <section class="sim-hero"><h1>${n}のM&A</h1><p class="chips"><a class="chip" href="#ma=${c.id}" data-to="ma-b">買いそうな会社</a><a class="chip" href="#ma=${c.id}" data-to="ma-t">${n}が買うなら</a><a class="chip" href="#ma=${c.id}" data-to="ma-how">買い方</a>${H ? `<a class="chip" href="#ma=${c.id}" data-to="ma-hist">これまでのM&A</a>` : ""}<a class="chip" href="#co=${c.id}">会社ページ</a></p>${maLive(c)}${maKpis(c)}</section>
     <section class="panel ma-start"><div id="ma-p1"></div><div id="ma-p2"></div></section>
+    ${H ? `<section class="panel" id="ma-hist"><h2>${n}のM&Aの歩み</h2>${maDeepHtml(H)}</section>` : ""}
     <section class="panel" id="ma-b"><div class="panel-head"><div><h2>${n}を買いそうな会社</h2><p class="muted">${place}の上場会社から、事業の近さ・払えるか・すでにある出資を点数にして並べました。国は画面右上で切り替えられます。</p></div></div><div class="body"></div></section>
     <section class="panel" id="ma-t"><div class="panel-head"><div><h2>${n}が買うとよさそうな会社</h2><p class="muted">同じ見方に、相手の買いやすさ（株主の散らばり・ファンド・PBR）を足して並べました。</p></div></div><div class="body"></div></section>
     <section class="panel" id="ma-how"><h2>${n}を買うなら、この買い方</h2>${P ? maHtml(P) : '<p class="muted">データがありません。</p>'}</section>
@@ -377,17 +391,27 @@ function maPlanUS(v, val, seg) {
 }
 
 // ---------------------------------------------------------------- 質問欄（ask.js の answerQuestion から先に呼ばれる）。当てはまらなければ null
-const MA_WORDS = /買収|買い手|買いそう|買ってくれ|買うなら|買うとしたら|買ったら|m&a|エムアンドエー|合併|経営統合|売却先|売り先|傘下|子会社化/;
+const MA_WORDS = /いくらで買った|プレミアムの相場|tobの(相場|事例|実例)|買収|買い手|買いそう|買ってくれ|買うなら|買うとしたら|買ったら|m&a|エムアンドエー|合併|経営統合|売却先|売り先|傘下|子会社化/;
 const MA_BUYER_Q = /買い手|買いそう|買ってくれ|売却先|売り先|売るなら|(に|から)買収され|買収(する|しそう|できる)(会社|企業|の)(は|って|どこ|を)?|を(買収|買う)(するなら|なら|としたら|するとしたら)(どこ|どの|だれ|誰)/;
 const MA_TARGET_Q = /買収(先|候補)|(が|は)(買収|買う)(するなら|なら|としたら|するとしたら)|どこを買|何を買|買うべき会社|買うといい/;
 async function ansMA(q, P, scopes, base) {
   const s = qn(q);
   if (!MA_WORDS.test(s) || /積極的|買収に熱心/.test(s)) return null;
   // 「買収されやすい建設会社は？」などの順位は ask.js の指標（takeover）で答える
-  if (P.met.some(m => m.key === "takeover") && !P.cos.length) return null;
+  if (P.met.some(m => m.key === "takeover") && !P.cos.length && !/相場|プレミアム/.test(s)) return null;
   if (!await loadMA()) return null;
   const linkSrc = "決算と株価から、その場で計算した目安", note = `<p class="qa-note">機械的に出した目安で、実際の買収の動きを示すものではありません。</p>`;
-  if (/事例|実例|過去の|最近の|相場|プレミアム/.test(s) && P.cos.length < 2) {
+  // 「大和ハウスがフジタを買収した時の金額は？」— もう済んだ M&A は、試算ではなく実際の中身で答える
+  if (P.cos.length && /(買収|買っ|子会社化|売却|売っ|出資|提携)/.test(s) && !/したら|買ったら/.test(s)) for (const id of P.cos) {
+    const H = await maDeepOf(id), d = H?.deals?.find(d => { const t = qn(d.target.replace(/（.*/, "").trim()); return t.length > 1 && s.includes(t) && !qn(maName(MA.byId[id] || { name: "" })).includes(t); });
+    if (d) return { a: `**${maName(MA.byId[id] || { name: UMAP[id]?.[1] || "" })}と${d.target}（${maYm(d.date)}・${d.side}）**\n${[d.stake && `持ち分 ${d.stake}`, d.price && `金額 ${d.price}`].filter(Boolean).join("、") || "金額は、見つけた資料に書かれていません"}。${d.deal}。${d.after ? `その後: ${d.after}。` : ""}`,
+      html: maDeepHtml({ deals: [d], read: H.read }) + more(`#ma=${id}`, "ほかの M&A も見る"), src: d.src };
+  }
+  if (/事例|実例|実績|過去|これまで|最近|歩み|歴史|履歴|一覧|相場|プレミアム|(を|に)買収(した|してき)|買収した(会社|企業|先|の)|どんな(会社|企業)を買/.test(s) && P.cos.length < 2) {
+    const one = P.cos[0] || (!scopes.length && base.co) || null, H = one && !/相場|プレミアム/.test(s) ? await maDeepOf(one) : null;
+    if (H) { const bs = (H.deals || []).filter(d => d.side === "買った");
+      return { a: `**${maName(MA.byId[one] || UMAP[one] ? { name: MA.byId[one]?.name ?? UMAP[one][1] } : { name: "この会社" })}のM&Aの歩み**\n${H.style || ""}${bs.length ? `\n${bs.slice(0, 3).map(d => `- ${maYm(d.date)}: ${d.target}${d.price ? `（${d.price}）` : ""}`).join("\n")}` : ""}`,
+        html: maDeepHtml({ ...H, style: "" }, 6) + more(`#ma=${one}`, "M&A の画面で見る"), src: "会社の発表・有価証券報告書・報道（手で読み取り）" }; }
     const own = P.cos.length ? MA_CASES.cases.filter(c => c.buyer_id === P.cos[0] || c.target_id === P.cos[0]) : MA_CASES.cases;
     if (own.length) return { a: `**${P.cos.length ? maName(MA.byId[P.cos[0]] || { name: "" }) + "の" : ""}M&Aの実例**\n${MA_CASES.premium ? `株価への上乗せの相場: ${MA_CASES.premium.text}（大和総研）。` : ""}`, html: maCaseHtml(own.slice(0, 6)) + more("#ma=cases", "実例をすべて見る"), src: "各社の公表資料・報道（手で選んだもの）" };
     return { a: "この会社のM&Aの実例は、まだ集めていません。", html: more("#ma=cases", "ほかの会社の実例を見る"), src: "サイト内の実例集" };

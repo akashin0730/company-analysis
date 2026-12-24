@@ -481,7 +481,7 @@ async function renderCompany(id) {
   const up = deep ? null : await getJSON(`data/u/plan/${encodeURIComponent(id)}.json`);
   const upOk = !!(up && (up.targets?.length || up.name || up.period || up.indicator));
   const TABS0 = uni ? [["auto", "ひと目で"], ...(ex ? [["ex", "事業とDX（原文）"]] : []), ["num", "数字の流れ"], ["raw", "出典"]] : [...(ins?.facts ? [["sum", "ひと目で"]] : []), ["dx", "DX・デジタル"], ["biz", "事業の柱"], ["strat", "戦略・課題"], ["risk", "リスク"], ["num", "数字の流れ"], ["raw", "開示の原文"]];
-  const TABS1 = [TABS0[0], ...(deep || upOk ? [["plan", "中計・DX"]] : []), ...(deep?.tech ? [["tech", "重要技術"]] : []), ...(on ? [["rel", "つながり"]] : []), ...TABS0.slice(1)];
+  const TABS1 = [TABS0[0], ...(deep || upOk ? [["plan", "中計・DX"]] : []), ...(deep?.ma ? [["ma", "M&A"]] : []), ...(deep?.tech ? [["tech", "重要技術"]] : []), ...(on ? [["rel", "つながり"]] : []), ...TABS0.slice(1)];
   const TABS = [["fc", "未来予測"], ...TABS1];
   if (coState.want) { coState.tab = coState.want; coState.want = null; }
   else if (!TABS.some(([k]) => k === coState.tab) || coState.id !== id) coState.tab = TABS[0][0];
@@ -545,6 +545,7 @@ async function renderCompany(id) {
     if (t === "rel") { body.innerHTML = relTab(O, on, ins, txt?.sections?.business || ex?.business || "", topicCards, gc);
       $$("[data-jump]", body).forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); });
       $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
+    if (t === "ma") { body.innerHTML = maDeepHtml(deep.ma) + `<p class="qa-more"><a href="#ma=${esc(id)}">買い手候補・買収先候補と試算を見る →</a></p>`; return; }
     if (t === "tech") { body.innerHTML = techTab(deep, v); return; }
     if (t === "plan") { body.innerHTML = deep ? planTab(deep, v) : autoPlanTab(up, v, ex);
       $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
