@@ -96,6 +96,8 @@ def load():
     cos = []
     for f in sorted(glob.glob(os.path.join(ROOT, "data/u/view/*.json"))):
         v = json.load(open(f))
+        if v.get("unlisted"):  # 非上場企業は式作りにも予測にも入れない（scripts/unlisted.py）
+            continue
         a = sorted([r for r in v.get("annual", []) if r.get("revenue") and r["revenue"] > 0], key=lambda r: r["end"])
         # 決算期の変更などで間隔が 10〜14か月でない年は、そこで系列を切る
         keep = []

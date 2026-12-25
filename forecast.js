@@ -251,7 +251,7 @@ async function ansForecast(q, P, scopes, base) {
     const [R, M] = await Promise.all([fcRow(id), loadFcModel()]);
     const [c] = await rowsOf([id]);
     const name = c ? nm(c) : R?.n || "この会社";
-    if (!R) return { a: `${name}は、予測に使える通期の決算が3期分そろっていないため、まだ予測できません。` };
+    if (!R) return { a: c?.unlisted ? `${name}は上場していない会社なので、未来予測の対象に入れていません。` : `${name}は、予測に使える通期の決算が3期分そろっていないため、まだ予測できません。` };
     const P3 = fcPath(R), cur = R.c, BT = M?.backtest || {};
     const yrs = +((t.match(/([0-9])年後/) || [])[1] || 0);
     const focus = yrs >= 2 ? P3[Math.min(3, yrs) - 1] : null;
