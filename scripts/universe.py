@@ -557,7 +557,7 @@ def step_views():
         s = F._summary(view)
         s = _round({k: v for k, v in s.items() if v is not None and k != "name_en"})
         if c["market"] == "jp":  # 大株主から 安定株主・ファンドの持ち株・買収されやすさの目安（scripts/holders.py）
-            s.update(H.profile(F.read_json(U / "rel" / f"{c['id']}.json", None), s))
+            s.update(H.profile(H.refresh_rel(c["id"]), s))
         if c["market"] == "us":  # 機関投資家の大株主（13F。scripts/us_holders.py）
             s.update(H.profile_us(F.read_json(U / "holders" / f"{c['id']}.json", None)))
         if c["market"] == "us":  # 自動車メーカーなどの細かい絞り込み（SIC）と、米国上場の外国企業の国

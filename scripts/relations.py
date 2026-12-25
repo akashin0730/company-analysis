@@ -33,6 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import fetch as F  # noqa: E402
+import holders as H  # noqa: E402
 
 U = F.DATA / "u"
 REL = U / "rel"
@@ -282,6 +283,8 @@ def main(argv=None):
         if a.probe:
             log(f"[調査] {c['id']} → " + json.dumps(out, ensure_ascii=False)[:2500])
         F.write_json(p, out, compact=True)
+        if not a.probe:
+            H.refresh_rel(c["id"])  # 有報の後に大株主が変わっていれば重ねる
         if c["market"] == "jp":
             time.sleep(0.3)
         if n % 200 == 0:
