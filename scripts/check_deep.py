@@ -85,6 +85,9 @@ def main():
                     if not re.fullmatch(r"\d{4}(-(0[1-9]|1[0-2]))?", str(x.get("date", ""))): err.append(f"ma.{part} の date は 2026-05 の形で: {x.get('date')}")
                     if not str(x.get("url", "")).startswith("https://") or not x.get("src"): err.append(f"ma.{part} の出典（url・src）が無い: {x.get('target') or x.get('who')}")
                 if [str(x.get("date")) for x in L] != sorted((str(x.get("date")) for x in L), reverse=True): err.append(f"ma.{part} は新しい順に並べる")
+            for x in M.get("holders") or []:
+                if x.get("in_doc") and not re.fullmatch(r"[\d.]+%", str(x.get("after", ""))): err.append(f"ma.holders の in_doc を付けた行は after を 5.35% の形で: {x.get('who')}")
+                if x.get("in_doc") and not re.fullmatch(r"\d{4}-\d\d", str(x.get("date", ""))): err.append(f"ma.holders の in_doc を付けた行は date に月まで: {x.get('who')}")
             for x in M.get("deals") or []:
                 if x.get("side") not in ("買った", "売った", "買われた", "提携"): err.append(f"ma.deals の side は 買った・売った・買われた・提携: {x.get('side')}")
                 if x.get("target_id") and not view_of(x["target_id"]): err.append(f"ma.deals の target_id が名簿に無い: {x['target_id']}")

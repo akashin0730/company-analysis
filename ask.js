@@ -562,7 +562,7 @@ function tHoldersUs(c, h) {
     + `<p class="qa-note">割合の分母は、時価総額÷株価で出した発行済株式数です。</p>` + srcNote(US_HOLD_SRC, "SEC Form 13F データセット", "") };
 }
 function tHolders(c, F) {
-  const n = nm(c), L = F.onto?.links, H = L?.holders?.length ? L.holders : (F.rel?.shareholders || []);
+  const n = nm(c), L = F.onto?.links, ups = F.rel?.updates || [], H = L?.holders?.length && !ups.length ? L.holders : (F.rel?.shareholders || []);
   const src = L?.src?.url ? L.src : F.rel?.url ? F.rel : null;
   if (c.market === "us" && F.hold) return tHoldersUs(c, F.hold);
   if (!H.length) {
@@ -582,6 +582,7 @@ function tHolders(c, F) {
   else if (big) lines.push(`**${holderName(big.name)}** が ${pct(big.ratio)} を持つ大株主で、経営に大きな影響力があります${rel ? "（有報では「その他の関係会社」）" : ""}。`);
   else if (sumOf("trust") >= sum * 0.5) lines.push(`特定の親会社や支配的な株主はいません。上位には信託銀行の「信託口」などが並びます。信託口は年金や投資信託など国内外の機関投資家の持ち分をまとめて預かる名義なので、**機関投資家が中心の分散した株主構成**です。`);
   else lines.push(`筆頭株主は ${holderName(top.name)}（${pct(top.ratio)}）で、株は分散して持たれています。`);
+  ups.forEach(u => lines.push(`有報のあとの変化も反映しています: ${holderName(u.name)} ${pct(u.before)} → ${pct(u.after)}（${u.date.replace(/-0?/, "年")}月、${u.src}）。`));
   lines.push(`- 上位${H.length}名の合計: ${pct(sum)}`);
   if (of("trust").length) lines.push(`- 信託口・証券会社などの名義（機関投資家の持ち分）: ${pct(sumOf("trust"))}（${of("trust").length}名）`);
   if (of("company").length) lines.push(`- 事業会社・金融機関: ${of("company").map(h => `${holderName(h.name)} ${pct(h.ratio)}`).join("、")}`);
@@ -875,7 +876,7 @@ async function tDX(c, F, P) {
     if (top && nT(top) > nT(me || {})) lines.push(`- 触れているテーマが最も多いのは${short(top.name)}（${nT(top)}つ）。${n}は ${mine.length}つです。`);
   }
   const qs = typeof dxSentences === "function" ? dxSentences(F.text, 5) : [];
-  const html = (qs.length ? `<p class="ang-lbl">原文でデジタル・AI・システムなどに触れている文</p>${qs.map(x => `<blockquote class="tq">「${esc(x.t)}」<cite>${esc(x.sec)}</cite></blockquote>`).join("")}` : (F.text?.dx?.length ? `<p class="ang-lbl">年次報告書で DX・デジタルに触れた文</p>${F.text.dx.slice(0, 4).map(t => `<blockquote class="tq">「${esc(t.slice(0, 200))}」</blockquote>`).join("")}` : ""))
+  const html = (qs.length ? `<p class="ang-lbl">原文でデジタル・AI・システムなどに触れている文</p>${qs.map(x => `<blockquote class="tq">「${esc(x.t)}」<cite>${esc(`${c.market === "jp" ? "有価証券報告書" : `年次報告書（${/^20-F/.test(F.text?.desc || "") ? "20-F" : "10-K"}）`} ${x.sec}`)}</cite></blockquote>`).join("")}` : (F.text?.dx?.length ? `<p class="ang-lbl">年次報告書で DX・デジタルに触れた文</p>${F.text.dx.slice(0, 4).map(t => `<blockquote class="tq">「${esc(t.slice(0, 200))}」</blockquote>`).join("")}` : ""))
     + (peers.length >= 3 ? qaTable([me, ...peers].filter(Boolean).slice(0, 10), [{ h: "会社", l: 1, v: x => `<a href="#co=${x.id}">${esc(short(x.name))}</a>` }, { h: "テーマの数", v: x => nT(x) }, { h: "主なテーマ（言及の多い順）", l: 1, v: x => esc(Object.entries(x.t || {}).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => O.themes[k]).join("、") || "—") }]) : "")
     + (D?.src?.length ? `<p class="qa-note">DX戦略の出典: ${D.src.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a>`).join("、")}</p>` : "")
     + `<p class="qa-note">テーマは、年次報告書の DX に触れた文${c.market === "jp" ? "と「経営方針」" : ""}に決まった言葉が出てくるかで判定しています。書いていないことは、取り組んでいないという意味ではありません。</p>` + filingNote(c, F);

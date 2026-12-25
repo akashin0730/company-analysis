@@ -484,7 +484,7 @@ const ISSUE_RE = /金利|関税|減少|減益|低下|悪化|評価損|減損|在
 let TOPICS = null;
 const loadTopics = async () => TOPICS ||= (await getJSON("data/topic/index.json"))?.cards || [];
 const oku = v => v >= 1e4 ? `${Math.floor(v / 1e4)}兆${(v % 1e4).toLocaleString("ja-JP")}億円` : `${v.toLocaleString("ja-JP")}億円`;
-const quoteHTML = (name, text, quote, sec) => `<div class="tq"><p><b>${esc(name)}</b>　${esc(text)}</p>${quote ? `<blockquote>「${esc(quote)}」<cite>${esc(sec || "")}</cite></blockquote>` : ""}</div>`;
+const quoteHTML = (name, text, quote, sec, doc = "有価証券報告書") => `<div class="tq"><p><b>${esc(name)}</b>　${esc(text)}</p>${quote ? `<blockquote>「${esc(quote)}」<cite>${esc(`${doc} ${sec || ""}`)}</cite></blockquote>` : ""}</div>`;
 
 async function ansAbroad(P, scopes, cs) {
   const region = P.x.abroad, cards = await loadTopics();
@@ -540,7 +540,7 @@ async function ansTopic(card, P, cs) {
   const byTag = Object.keys(tags).map(t => ({ t, cs: L.filter(c => (c.issues || []).some(i => i.tag === t)) })).filter(x => x.cs.length).sort((a, b) => b.cs.length - a.cs.length);
   const issue = !byTag.length ? null : { key: "issue", title: card.issue_title || "何が課題か", score: 7,
     say: byTag.slice(0, 4).map(x => `**${tags[x.t]}**（${x.cs.map(c => c.name).join("・")}）`).join("、") + `が挙がっています。下は各社の${card.doc_word || "有価証券報告書"}の言葉です。`,
-    html: byTag.map(x => `<p class="tq-h">${esc(tags[x.t])}<small>${x.cs.length}社</small></p>` + x.cs.flatMap(c => (c.issues || []).filter(i => i.tag === x.t).map(i => quoteHTML(c.name, i.text, i.quote, i.sec))).join("")).join("") };
+    html: byTag.map(x => `<p class="tq-h">${esc(tags[x.t])}<small>${x.cs.length}社</small></p>` + x.cs.flatMap(c => (c.issues || []).filter(i => i.tag === x.t).map(i => quoteHTML(c.name, i.text, i.quote, i.sec, card.doc_word))).join("")).join("") };
   const subs = !L.some(c => c.subs?.length) ? null : { key: "subs", title: card.subs_title || "どんな子会社で稼いでいるか", score: 6,
     say: L.filter(c => c.subs?.length).map(c => `${c.name}は${listJa(c.subs.slice(0, 3).map(s => `**${s.name}**`))}${c.subs.length > 3 ? ` など${c.subs.length}社` : ""}`).join("、") + "。" + (card.subs_note ?? "現地の住宅会社を買収して広げています。"),
     html: qaTable(L.flatMap(c => (c.subs || []).map((s, i) => ({ c, s, i }))), [{ h: "親会社", l: 1, v: x => x.i ? "" : `<a href="#co=${x.c.id}">${esc(x.c.name)}</a>` }, { h: card.subs_label || `${card.region_label}の主な会社`, l: 1, v: x => esc(x.s.name) }, { h: "メモ", l: 1, v: x => esc(x.s.note || "") }]),
@@ -553,7 +553,7 @@ async function ansTopic(card, P, cs) {
     const d = await deepAbroad(L[0], card, P);
     if (d) return { ...(await ansTopicBody()), a: d.a + (sizeCmp ? `\n\n${sizeCmp.say}` : "") + (peers.length && hasMoney ? `\n${card.peer.label}の利益率の真ん中は ${pct(pm)}。${L[0].name}は ${pct(mg(L[0]))} です。` : ""), html: d.html + angleHTML([money, sizeCmp, peer, issue, subs].filter(Boolean), { note: `${esc(card.caveat || "")}出典: ${L.map(c => `<a href="${esc(c.src.url)}" target="_blank" rel="noopener">${esc(c.name)} ${esc(c.src.desc)}</a>`).join("、")}（読み取り ${esc(card.made)}）。` }) };
   }
-  function ansTopicBody() { return { chips: [`${L[0].name}の子会社・グループ会社は？`, `${L[0].name}の海外事業を進化させるには？`, card.peer ? `アメリカの${P.V.groups[card.peer.group]?.words?.[0] || "同業"}の決算状況は？` : null].filter(Boolean), src: "有価証券報告書の原文から読み取った課題と方針に、決算データの集計を組み合わせた回答" }; }
+  function ansTopicBody() { return { chips: [`${L[0].name}の子会社・グループ会社は？`, `${L[0].name}の海外事業を進化させるには？`, card.peer ? `アメリカの${P.V.groups[card.peer.group]?.words?.[0] || "同業"}の決算状況は？` : null].filter(Boolean), src: `${card.doc_word || "有価証券報告書"}の原文から読み取った課題と方針に、決算データの集計を組み合わせた回答` }; }
   const a = (only ? L.map(c => `**${c.name}の${card.focus || `海外（${card.region_label}が中心）の事業`}**: ${c.summary}`).join("\n") : card.lead)
     + (!hasMoney || !peers.length ? "" : L.length > 1 ? `\n儲けは${L.map(c => `${c.name}が ${oku(c.profit)}`).join("、")}で、利益率は${best.name}（${pct(mg(best))}）が最も高く、${card.peer.label}の真ん中は ${pct(pm)} です。` : `\n${card.peer.label}の利益率の真ん中は ${pct(pm)} です。`);
   const a2 = a + (only && sizeCmp ? `\n${sizeCmp.say}` : "");

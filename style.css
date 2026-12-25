@@ -451,7 +451,7 @@ small.orig { display: block; font-size: 11px; color: var(--text-2); font-weight:
 .tq-h { margin: 10px 0 4px !important; font-size: 13px; font-weight: 900; } .tq-h small { margin-left: 8px; font-weight: 400; color: var(--ink-muted); }
 .tq { margin: 0 0 8px; } .tq p { margin: 0 0 2px; font-size: 13px; }
 .tq blockquote { margin: 0; padding: 4px 0 4px 10px; border-left: 3px solid var(--ink-line); font-size: 12px; line-height: 1.7; color: var(--ink-muted); }
-.tq cite { display: block; font-style: normal; font-size: 11px; opacity: .8; } .tq cite::before { content: "— 有価証券報告書 "; }
+.tq cite { display: block; font-style: normal; font-size: 11px; opacity: .8; } .tq cite::before { content: "— "; }
 
 /* ================================================================ 未来予測 */
 .fc-lead { font-size: 17px; font-weight: 700; margin: 4px 0 14px; }

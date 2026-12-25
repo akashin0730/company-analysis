@@ -548,7 +548,7 @@ async function renderCompany(id) {
     if (t === "rel") { body.innerHTML = relTab(O, on, ins, txt?.sections?.business || ex?.business || "", topicCards, gc);
       $$("[data-jump]", body).forEach(a => a.onclick = e => { e.preventDefault(); document.getElementById(a.dataset.jump)?.scrollIntoView({ behavior: "smooth", block: "start" }); });
       $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
-    if (t === "ma") { body.innerHTML = maDeepHtml(deep.ma) + `<p class="qa-more"><a href="#ma=${esc(id)}">買い手候補・買収先候補と試算を見る →</a></p>`; return; }
+    if (t === "ma") { body.innerHTML = maDeepHtml(deep.ma, Infinity, v.market === "us") + `<p class="qa-more"><a href="#ma=${esc(id)}">買い手候補・買収先候補と試算を見る →</a></p>`; return; }
     if (t === "tech") { body.innerHTML = techTab(deep, v); return; }
     if (t === "plan") { body.innerHTML = deep ? planTab(deep, v) : autoPlanTab(up, v, ex);
       $$("[data-ask]", body).forEach(b => b.onclick = () => { const f = $("#co-ask .ask-form"); if (!f) return; f.q.value = b.dataset.ask; f.dataset.direct = "1"; f.requestSubmit(); f.scrollIntoView({ behavior: "smooth", block: "nearest" }); }); }
@@ -804,6 +804,7 @@ async function quickPanel(v, val, id) {
       : row.dispersed ? `安定株主が少なく（上位10名で ${pct(row.stable)}）、${row.top10 < 0.3 ? `上位10名を合わせても ${pct(row.top10)} しかない、` : ""}株主が散らばった会社です。まとまった株を買い集めれば発言力を持ちやすくなります。`
       : `上位10名のうち、安定株主は ${pct(row.stable)}、信託銀行など機関投資家の名義は ${pct(row.inst || 0)} です。`);
   }
+  if (R?.updates?.length) why.unshift(...R.updates.map(u => `有報のあとに大株主が変わりました: ${esc(hn(u.name))} ${pct(u.before)} → ${pct(u.after)}（${esc(u.date.replace(/-0?/, "年"))}月、<a href="${esc(u.url)}" target="_blank" rel="noopener">${esc(u.src)}</a>）。この変化を反映して計算しています。`));
   if (F.length) why.push(`${actR > 0 ? "<b>物言う株主として知られるファンド</b>" : "ファンド・投資会社"}が大株主にいます（${F.map(f => `${esc(hn(f[0]))} ${pct(f[1])}`).join("、")}）。${actR > 0 ? "増配・自社株買いや経営改革の提案、株の買い増しが起きやすい状態です。" : ""}`);
   if (po0 != null && row.low_payout) why.push(`配当性向が ${pct(po0)} と低く、利益を株主にあまり回していません。「株主に寄り添う」増配・自社株買いの提案でファンドが入り込む余地があります。`);
   if (pbr != null) why.push(pbr < 1 ? `PBR ${pbr.toFixed(2)}倍で、純資産より安く評価されています（買い手から見ると割安）。` : `PBR ${pbr.toFixed(2)}倍。`);
@@ -903,7 +904,7 @@ function techTab(d, v) {
   if (T.rnd?.length) h += `<h2>研究開発のお金</h2><div class="facts">${T.rnd.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>`;
   if (T.src?.length) h += `<p class="note">出典</p><ul class="src">${T.src.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.label)}</a></li>`).join("")}</ul>`;
   h += `<p class="chips lm-ask"><span class="muted small">質問欄で深掘り</span><button type="button" class="chip" data-ask="${esc(n)}の特許は？">重要技術と特許</button><button type="button" class="chip" data-ask="${esc(n)}の中計は？">中計の進み具合</button></p>`;
-  h += `<p class="note">特許公報・会社の発表・有価証券報告書・報道を Claude が ${esc(T.read || d.read || "")} に読んで手で整理しました。特許があることは、その技術が売上になっていることを意味しません。${esc(T.caveat || "")}</p>`;
+  h += `<p class="note">特許公報・会社の発表・${v.market === "us" ? "年次報告書（10-K）" : "有価証券報告書"}・報道を Claude が ${esc(T.read || d.read || "")} に読んで手で整理しました。特許があることは、その技術が売上になっていることを意味しません。${esc(T.caveat || "")}</p>`;
   return h;
 }
 
@@ -933,7 +934,7 @@ function planTab(d, v) {
   }
   if (d.takeaways?.length) h += `<h2>読みどころ</h2><ul>${d.takeaways.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
   h += `<p class="chips lm-ask"><span class="muted small">質問欄で深掘り</span><button type="button" class="chip" data-ask="${esc(n)}の中計は？">中計の進み具合</button><button type="button" class="chip" data-ask="${esc(n)}のDXは？">同業とDXを比べる</button></p>`;
-  h += `<p class="note">会社サイト・適時開示・有価証券報告書を Claude が ${esc(d.read || "")} に読んで手で整理しました。実績は決算の数字です。${esc(d.caveat || "")} 誤りを含むことがあるので、大事な判断には出典をご確認ください。</p>`;
+  h += `<p class="note">会社サイト・適時開示・${v.market === "us" ? "年次報告書（10-K）" : "有価証券報告書"}を Claude が ${esc(d.read || "")} に読んで手で整理しました。実績は決算の数字です。${esc(d.caveat || "")} 誤りを含むことがあるので、大事な判断には出典をご確認ください。</p>`;
   return h;
 }
 
