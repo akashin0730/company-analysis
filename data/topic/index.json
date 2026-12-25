@@ -21,6 +21,35 @@
    "kind": "abroad"
   },
   {
+   "id": "jp-home-au",
+   "kind": "theme",
+   "title": "日本のハウスメーカーの豪州事業",
+   "match": {
+    "groups": [
+     "home"
+    ],
+    "markets": [
+     "jp"
+    ],
+    "words": [
+     "豪州",
+     "オーストラリア",
+     "australia",
+     "シドニー",
+     "メルボルン",
+     "ブリスベン",
+     "metricon",
+     "メトリコン",
+     "re:[日米]豪"
+    ]
+   },
+   "companies": [
+    "JP_1911",
+    "JP_1928",
+    "JP_1925"
+   ]
+  },
+  {
    "id": "jp-gc-overseas",
    "kind": "abroad",
    "title": "日本のゼネコンの海外事業",
