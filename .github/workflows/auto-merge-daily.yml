@@ -1,8 +1,9 @@
-name: 深掘りの自動マージ
+name: 点検と自動マージ
 
-# 定期タスクが毎日足す深掘り（claude/deep-daily-*, claude/topic-daily-*）を、点検に通ったら自動で main に入れる。
-# 自動で入るのは「データの追加・更新だけ」のとき。画面のコードなどに手が入った PR は、これまでどおり人がマージする。
-# ほかの PR では点検だけ行い、マージはしない。
+# claude/ のブランチの PR を、点検に通ったら自動で main に入れる（＝サイトに公開される）。
+# 対象は、画面のコード・データ・説明の追加と更新。scripts/ や .github/ に手が入った PR は点検だけ行い、人がマージする
+# （線引きは scripts/auto_merge_scope.py）。点検に落ちた PR も人が見る。
+# 公開前に人に見てもらいたい PR は draft で作る。draft の間は何もしない。
 on:
   pull_request:
     branches: [main]
@@ -27,6 +28,7 @@ jobs:
       REPO: ${{ github.repository }}
       PR: ${{ github.event.pull_request.number }}
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      CHANGED: ${{ github.event.pull_request.changed_files }}
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v4   # main と合わせた後の姿を点検する
@@ -36,12 +38,12 @@ jobs:
         id: scope
         run: |
           gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | [.status, .filename] | @tsv' > /tmp/files.tsv
-          python3 scripts/auto_merge_scope.py "$HEAD_REF" /tmp/files.tsv
+          python3 scripts/auto_merge_scope.py "$HEAD_REF" /tmp/files.tsv "$CHANGED"
       - name: データの点検
         run: |
           python3 scripts/check_deep.py --changed /tmp/files.tsv
           python3 scripts/check_topics.py --changed /tmp/files.tsv
-      - name: 画面の点検（足した会社・カードを実際に開く）
+      - name: 画面の点検（主な画面と、足した会社・カードを実際に開く）
         run: |
           npm install --silent --no-save --no-package-lock --prefix /tmp/pw playwright-core@1
           NODE_PATH=/tmp/pw/node_modules CHROME_CHANNEL=chrome node scripts/smoke.js /tmp/files.tsv
