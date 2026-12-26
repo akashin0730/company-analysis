@@ -1,0 +1,593 @@
+{
+ "id": "us-home-land",
+ "kind": "theme",
+ "title": "米国のホームビルダーの土地の持ち方",
+ "made": "2026-12-27",
+ "by": "hand",
+ "about": "テーマ横断カード。米国10-Kの原文から Claude が手で読み取った数字と課題。数字はすべて原文（本文・XBRL）にあるもので、無いものは書かない。angles.js の ansTopic が読む。",
+ "focus": "土地の持ち方（オプション契約と自社所有）",
+ "money_title": "数字で見ると（オプションの割合とROE）",
+ "issue_title": "各社はどう考えているか",
+ "act_title": "会社はどう手を打っているか",
+ "doc_word": "年次報告書（10-K）",
+ "lead": "米国の分譲住宅会社では、土地を買わずに手付金だけ払って『買う権利』を押さえるオプション契約が広く使われています。家を建てる直前に区画を買えるので、少ない資金で済み、売れなくなれば手付金をあきらめてやめられます。押さえた区画のうちオプション等の割合は、レナー98%、NVR約94%、D.R.ホートン77%と高い会社から、メリテージの約28%まで大きく開いています。レナーは2025年に56億ドルの土地を新会社ミルローズに移し、1年で82%から98%に上げました。ただし、割合が高ければもうかるとは限りません。自己資本利益率（ROE、株主のお金でどれだけ稼いだか）はNVRが33.2%で飛び抜ける一方、レナーは8.3%で、57%のパルト（17.7%）を下回ります。市況が鈍った今は『やめる費用』も出ていて、D.R.ホートンは7,250万ドル、パルトは4,840万ドルを手付金などの放棄で失いました。",
+ "caveat": "オプションの割合は各社の10-Kの区画数によるもので、共同事業や建築中の区画を含むかなど、数え方は会社ごとに違います。KBホームの割合と、NVRの約94%（購入契約の分だけ。共同事業などは含まない）は原文の区画数から計算しました。M/Iホームズとドリーム・ファインダーズの割合は、手元の原文（各章の前半3万字まで）に無く、開示なしとしています。やめた費用も、手付金の放棄だけの会社と在庫の減損を含む会社があり、そのままは比べられません。ROE は XBRL の値で、土地の持ち方以外（借入の多さ、価格帯、値引き）にも左右されます。決算期は会社ごとに違い、D.R.ホートンは2026年9月期、トールは2026年10月期、ほかは2025年11〜12月期です。",
+ "issue_tags": {
+  "light": "土地を持たず、少ない資金で押さえる",
+  "walk": "合わない契約をやめる費用・手付金の損失",
+  "limit": "損は手付金までに限られる",
+  "fee": "オプションは割高・遅れると追加費用",
+  "partner": "土地銀行や開発会社に頼るリスク",
+  "own": "自分で持って造成する"
+ },
+ "companies": [
+  {
+   "id": "US_NVR",
+   "name": "NVR",
+   "biz": "米国の分譲住宅（東部中心）",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "オプション等の割合",
+     "value": "約94%",
+     "note": "約18万100区画のうち、宅地開発会社との購入契約（LPA）が約16万9,250区画"
+    },
+    {
+     "label": "ROE",
+     "value": "33.2%",
+     "note": "XBRL"
+    },
+    {
+     "label": "区画の数",
+     "value": "約18万100区画",
+     "note": "前年 16万2,400区画（11%増）"
+    },
+    {
+     "label": "手付金（現金）",
+     "value": "約9億2,010万ドル",
+     "note": "ほかに信用状が約460万ドル"
+    },
+    {
+     "label": "手付金の減損",
+     "value": "約7,590万ドル",
+     "note": "2025年"
+    }
+   ],
+   "summary": "土地を持たないやり方の本家。造成済みの区画だけを、手付金（購入額の最大10%ほど）を払って予約し、使う分だけ買う。直接持つ土地は簿価で約3,930万ドルしかない。",
+   "issues": [
+    {
+     "tag": "light",
+     "text": "土地を直接持つリスクと造成のリスクを避けることが、用地戦略の前提。",
+     "quote": "Our lot acquisition strategy is predicated upon avoiding the financial risks associated with direct land ownership and development.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "limit",
+     "text": "契約をやめたときの損は、払った手付金までに限られる。",
+     "quote": "Our sole legal obligation and economic loss for failure to perform under these LPAs is limited to the amount of the deposit",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "walk",
+     "text": "それでも、区画の値上がりと値下げ圧力に手付金の減損（約7,590万ドル。原文の表記は千ドル単位）が重なり、粗利率を押し下げた。",
+     "quote": "contract land deposit impairments totaling approximately $75,900 in 2025.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "造成済みの区画を固定価格の契約（LPA）で予約する従来のやり方を続ける",
+    "例外的に更地を買ったときも、多くは開発会社に売って区画だけ買い戻す",
+    "5年分の事業計画に足りる区画を押さえておく"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/906163/000090616326000018/nvr-20251231.htm"
+   }
+  },
+  {
+   "id": "US_LEN",
+   "name": "レナー",
+   "biz": "米国の分譲住宅",
+   "period": "2025年11月期",
+   "facts": [
+    {
+     "label": "オプション等の割合",
+     "value": "98%",
+     "note": "前年 82%。土地銀行・土地の売り主・共同事業との契約"
+    },
+    {
+     "label": "ROE",
+     "value": "8.3%",
+     "note": "XBRL"
+    },
+    {
+     "label": "分離した土地",
+     "value": "56億ドル",
+     "note": "2025年2月にミルローズへ。ほかに現金10億ドルも移し、そのうち5億8,400万ドルはオプション契約の手付金"
+    }
+   ],
+   "summary": "1年で最も大きく変わった会社。持っていた土地を新会社ミルローズ（Millrose）に移して株主に配り、自社は『土地を持たない住宅メーカー』に切り替えた。",
+   "issues": [
+    {
+     "tag": "light",
+     "text": "ミルローズの分離で、土地を持たない『純粋な住宅メーカー』への転換を早めた。",
+     "quote": "The Millrose Spin-Off transaction accelerated our longstanding strategy of becoming a pure-play, asset-light, new home manufacturing company.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "partner",
+     "text": "頼る土地銀行は少数に集中していて、どこかが資金難になると影響を受ける。",
+     "quote": "the majority of our land banking arrangements are concentrated in a limited number of land banks, including Millrose, which exposes our business to risks if one of our principal land banks were to face financial difficulties.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "fee",
+     "text": "造成や引き取りが遅れると、追加の費用がかかる契約が多い。",
+     "quote": "our land bank option contracts often include provisions under which delays in land development and/or longer land takedown periods cause us to incur additional cost.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "partner",
+     "text": "身軽になる戦略が、かえって本業の価値や利益を減らす可能性もあると認めている。",
+     "quote": "It is possible that the land-lighter or other strategies will reduce, rather than increase, the value and profitability of our core businesses.",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "2025年2月にミルローズを分離し、残していた約20%の株も11月に自社株との交換で手放した",
+    "土地の購入と造成の資金は土地銀行が出し、レナーは区画を順に引き取る",
+    "ミルローズだけでは足りないため、ほかの土地銀行も使う"
+   ],
+   "src": {
+    "desc": "10-K（2025年11月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/920760/000162828026003870/len-20251130.htm"
+   }
+  },
+  {
+   "id": "US_DHI",
+   "name": "D.R.ホートン",
+   "biz": "米国の分譲住宅（最大手）",
+   "period": "2026年9月期",
+   "facts": [
+    {
+     "label": "オプション等の割合",
+     "value": "77%",
+     "note": "前年 75%。契約 44万100区画、所有 13万500区画"
+    },
+    {
+     "label": "ROE",
+     "value": "12.2%",
+     "note": "XBRL"
+    },
+    {
+     "label": "他社造成の区画",
+     "value": "68%",
+     "note": "フォレスターや他社が造成した区画に建てた家の、引き渡しに占める割合。前年 65%"
+    },
+    {
+     "label": "契約をやめた損失",
+     "value": "7,250万ドル",
+     "note": "手付金などの放棄。前年 1億1,430万ドル"
+    }
+   ],
+   "summary": "区画の造成を専門にする上場子会社フォレスター（約62%保有）を持つのが特徴。造成済みの区画を子会社や他社から買い、自社で持つ区画は1年で14万7,000から13万500に減らした。",
+   "issues": [
+    {
+     "tag": "light",
+     "text": "少ない資金で区画を押さえられ、土地を持つリスクが大きく減ると説明。",
+     "quote": "This enables us to control land and lot positions with limited capital investment, which substantially reduces the risks associated with land ownership.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "walk",
+     "text": "やめた（やめる予定を含む）土地契約の手付金などを損失にした。前年よりは減った。",
+     "quote": "write-offs of earnest money and pre-acquisition costs for our homebuilding segment’s terminated land purchase contracts, including those we expect to terminate, were $72.5 million and $114.3 million, respectively.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "partner",
+     "text": "開発会社（子会社フォレスターを含む）が約束どおり区画を渡せないと、必要なときに土地が無くなる。",
+     "quote": "we may lose access to lots at the time we need them, incur additional costs, experience delays in home construction and home closings or forfeit deposits",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "造成済みの区画をフォレスターや他の開発会社から優先して買う",
+    "自社で持つ区画を減らす（13万500区画、前年 14万7,000区画）"
+   ],
+   "src": {
+    "desc": "10-K（2026年9月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/882184/000088218426000157/dhi-20260930.htm"
+   }
+  },
+  {
+   "id": "US_TOL",
+   "name": "トール・ブラザーズ",
+   "biz": "米国の高級分譲住宅",
+   "period": "2026年10月期",
+   "facts": [
+    {
+     "label": "オプション等の割合",
+     "value": "約59%",
+     "note": "前年 約57%。所有 約3万500区画、オプション 約4万3,400区画"
+    },
+    {
+     "label": "ROE",
+     "value": "13.4%",
+     "note": "XBRL"
+    },
+    {
+     "label": "契約済みの土地",
+     "value": "約79.8億ドル",
+     "note": "購入総額。うち支払い済み・手付金は7億9,160万ドル"
+    },
+    {
+     "label": "手放した区画",
+     "value": "3,000区画超",
+     "note": "計画の基準に合わなくなった契約。前年 5,900区画超"
+    }
+   ],
+   "summary": "まず少額のオプションで土地を押さえ、許認可を取ってから買う形を増やしている。新しい用地の確保は約1万2,700区画から約8,300区画（解約・売却を差し引き後）へ減った。",
+   "issues": [
+    {
+     "tag": "light",
+     "text": "早い段階で土地を丸ごと買うより、資金効率がよくリスクも低い。",
+     "quote": "These structures are generally more capital efficient and less risky than outright land purchases that occur earlier in the entitlement and development process.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "limit",
+     "text": "手付金の一部か全部をあきらめれば、契約は取りやめられる。",
+     "quote": "We generally have the right to cancel any of our agreements to purchase land by forfeiture of some or all of the deposits we have made pursuant to the agreement.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "walk",
+     "text": "基準に合わなくなった区画を手放した。",
+     "quote": "we forfeited control of over 3,000 and 5,900 lots, respectively, that were subject to land purchase agreements primarily because the planned community no longer met our development criteria.",
+     "sec": "事業の内容"
+    }
+   ],
+   "actions": [
+    "オプション契約などで、土地を買う時期を家の引き渡しに近づける",
+    "許認可を取ってから土地を買う",
+    "基準に合わない契約は手付金を捨ててでもやめる"
+   ],
+   "src": {
+    "desc": "10-K（2026年10月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/794170/000079417026000130/tol-20261031.htm"
+   }
+  },
+  {
+   "id": "US_PHM",
+   "name": "パルトグループ",
+   "biz": "米国の分譲住宅",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "オプション等の割合",
+     "value": "57%",
+     "note": "前年 56%。オプション 13万3,528区画、所有 10万1,104区画"
+    },
+    {
+     "label": "ROE",
+     "value": "17.7%",
+     "note": "XBRL"
+    },
+    {
+     "label": "残りの購入額",
+     "value": "100億ドル",
+     "note": "オプション契約で今後払う分"
+    },
+    {
+     "label": "契約をやめた損失",
+     "value": "4,840万ドル",
+     "note": "手付金と事前調査費の放棄、2025年"
+    }
+   ],
+   "summary": "所有とオプションがおよそ半々のバランス型。フロリダは34,345区画がオプションだが、西部は40,832区画のうち26,192区画が自社所有と、地域で差がある。",
+   "issues": [
+    {
+     "tag": "light",
+     "text": "使うかどうか決めるまで土地を買わずに済み、長く持つリスクが減る。",
+     "quote": "such contracts enable us to defer acquiring portions of properties owned by third parties or unconsolidated entities until we have determined whether and when to exercise our option, which reduces our financial risks associated with long-term land holdings.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "walk",
+     "text": "土地を買い足す前に採算を見直し、合わない契約から手を引いた。",
+     "quote": "have made decisions to walk away from a number of land option agreements, which resulted in write-offs of deposits and pre-acquisition costs totaling $48.4 million in 2025.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "walk",
+     "text": "地価が上がらない局面では、オプションや土地銀行の契約の魅力が薄れると認めている。",
+     "quote": "When market conditions are such that land values are not appreciating, land option or land banking arrangements previously entered into may become less desirable",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "オプションの割合を高く保つ",
+    "買う前に土地契約の採算を計算し直す"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/822416/000082241626000007/phm-20251231.htm"
+   }
+  },
+  {
+   "id": "US_CCS",
+   "name": "センチュリー・コミュニティーズ",
+   "biz": "米国の分譲住宅（手ごろな価格帯）",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "オプション等の割合",
+     "value": "42.9%",
+     "note": "所有は 57.1%"
+    },
+    {
+     "label": "ROE",
+     "value": "5.7%",
+     "note": "XBRL"
+    },
+    {
+     "label": "区画の数",
+     "value": "6万916区画",
+     "note": "前年 8万632区画（24%減）"
+    },
+    {
+     "label": "契約をやめた損失",
+     "value": "1,120万ドル",
+     "note": "2025年"
+    }
+   ],
+   "summary": "投資基準に合わない契約をやめ、押さえている区画を1年で約4分の1減らした。10-Kの本文で読める中では、減り方が最も大きい。",
+   "issues": [
+    {
+     "tag": "walk",
+     "text": "基準に合わなくなった土地契約をやめ、1,120万ドルの費用を計上。",
+     "quote": "we reduced our lot pipeline by terminating certain contracts in our markets that no longer met our investment criteria resulting in a charge of $11.2 million",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "limit",
+     "text": "決まった価格と日程で『買う権利はあるが義務はない』契約を使う。",
+     "quote": "Option contracts are generally structured where we have the right, but not the obligation, to buy land at predetermined prices on a defined schedule.",
+     "sec": "事業の内容"
+    }
+   ],
+   "actions": [
+    "所有とオプションのバランスを見ながら、市況に合わせて区画を増減させる",
+    "低価格ブランド（Century Complete）は、すぐ着工できる区画を買う"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1576940/000157694026000005/ccs-20251231x10k.htm"
+   }
+  },
+  {
+   "id": "US_KBH",
+   "name": "KBホーム",
+   "biz": "米国の分譲住宅（一次取得者が約半分）",
+   "period": "2025年11月期",
+   "facts": [
+    {
+     "label": "オプション等の割合",
+     "value": "約43%",
+     "note": "前年 約49%。区画数（2万7,475 ÷ 6万4,612）から計算"
+    },
+    {
+     "label": "ROE",
+     "value": "10.8%",
+     "note": "XBRL"
+    },
+    {
+     "label": "区画の数",
+     "value": "6万4,612区画",
+     "note": "前年 7万6,703区画（16%減）"
+    },
+    {
+     "label": "在庫関連の損失",
+     "value": "3,210万ドル",
+     "note": "土地オプションの放棄と在庫の減損の合計。前年 460万ドル"
+    }
+   ],
+   "summary": "オプションの区画を1万以上減らし、開発中の自社の土地は横ばい。その結果、土地を軽くする流れとは逆に、オプションの割合が約49%から約43%に下がった。",
+   "issues": [
+    {
+     "tag": "walk",
+     "text": "市況に合わせて、2025年は土地への投資をはっきり減らした。",
+     "quote": "In 2025, however, we measurably reduced our land acquisition spending from 2024 levels to align with prevailing market conditions.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "light",
+     "text": "土地を持つリスクと資金負担を抑えるため、支払いをできるだけ少なく、遅くする。",
+     "quote": "We generally seek to structure our land acquisition and land development activities to minimize, or defer the timing of, expenditures in order to reduce both the market risks associated with holding land and our working capital and financial commitments",
+     "sec": "事業の内容"
+    }
+   ],
+   "actions": [
+    "1つの商品につき1〜3年分の土地に絞って投資する",
+    "造成を小分けにし、着工のペースに合わせる"
+   ],
+   "src": {
+    "desc": "10-K（2025年11月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/795266/000079526626000017/kbh-20251130.htm"
+   }
+  },
+  {
+   "id": "US_MTH",
+   "name": "メリテージ・ホームズ",
+   "biz": "米国の分譲住宅（すべて建売）",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "オプション等の割合",
+     "value": "約28%",
+     "note": "所有が約72%（前年 約62%）"
+    },
+    {
+     "label": "ROE",
+     "value": "8.8%",
+     "note": "XBRL"
+    },
+    {
+     "label": "区画の数",
+     "value": "7万7,625区画",
+     "note": "前年 8万5,613区画（9%減）"
+    },
+    {
+     "label": "新しく確保した区画",
+     "value": "約5,500区画",
+     "note": "純増分。前年 3万7,000区画"
+    },
+    {
+     "label": "土地への投資",
+     "value": "約19億ドル",
+     "note": "取得と造成、2025年"
+    }
+   ],
+   "summary": "この中でいちばん『自分で持つ』寄り。造成前の土地を安く買って自分で造成する。新しい用地の確保を急に絞ったため、所有の割合が62%から72%に上がった。",
+   "issues": [
+    {
+     "tag": "own",
+     "text": "欲しい場所で造成済みの区画を買える機会が少ないので、造成前の土地を買っている。",
+     "quote": "We are currently purchasing undeveloped or partially developed land, as the opportunity to purchase substantially finished lots in desired locations is limited.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "fee",
+     "text": "オプションで土地を手に入れるほうが、まとめて買うより一般に高くつく。",
+     "quote": "The cost of obtaining land through such option contracts is generally higher than if we were to purchase land in bulk",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "limit",
+     "text": "オプションをやめたときの損は、手付金と事前の費用に限られるのが普通。",
+     "quote": "our losses are typically limited to the forfeiture of our option deposits and any associated capitalized pre-acquisition costs.",
+     "sec": "事業の内容"
+    }
+   ],
+   "actions": [
+    "受注ペースの4〜5年分の区画を持つのが目標",
+    "新しい用地の確保を絞る",
+    "使える場面では、手付金5〜20%のオプション契約も使う"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/833079/000083307926000010/mth-20251231.htm"
+   }
+  },
+  {
+   "id": "US_DFH",
+   "name": "ドリーム・ファインダーズ",
+   "biz": "米国の分譲住宅（フロリダ発祥）",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "オプションの区画",
+     "value": "6万3,121区画",
+     "note": "前年 5万4,698区画（15%増）。所有との割合は開示なし"
+    },
+    {
+     "label": "ROE",
+     "value": "16.3%",
+     "note": "XBRL"
+    },
+    {
+     "label": "区画の手付金",
+     "value": "5億4,500万ドル",
+     "note": "前年 4億5,800万ドル。土地価格の平均10%ほど"
+    }
+   ],
+   "summary": "区画を減らす会社が多い中で、オプションの区画を15%増やした。土地銀行の1つ、DFキャピタルには49%出資している。",
+   "issues": [
+    {
+     "tag": "light",
+     "text": "『必要なときに必要な分だけ』土地を買い、先に出すお金を減らす。",
+     "quote": "generally enables us to purchase land in a “just-in-time” manner in both new and existing markets with reduced up-front capital commitments",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "fee",
+     "text": "土地銀行に払う手数料は、土地銀行が立て替えている残高に応じて決まり、造成や引き取りが遅れるほど増える。",
+     "quote": "Lot option fees are based on the outstanding capital balance held by the land banker and often are reflective of provisions under which delays in land development and/or longer land takedown periods result in additional costs.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "walk",
+     "text": "市況が悪くなれば、手付金や手数料を失う可能性がある。",
+     "quote": "Such actions would result in our forfeiture of some or all of any deposits, fees or investments paid or made in respect of such arrangements.",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "造成済み区画のオプションと、土地銀行のオプションの2本立て",
+    "利益を分け合う共同事業からは離れ、オプション契約に切り替えた"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1825088/000162828026010837/dfh-20251231.htm"
+   }
+  },
+  {
+   "id": "US_MHO",
+   "name": "M/Iホームズ",
+   "biz": "米国の分譲住宅",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "区画の数",
+     "value": "約5万区画",
+     "note": "前年 約5万2,200区画（4%減）。所有とオプションの割合は手元の原文に無し"
+    },
+    {
+     "label": "ROE",
+     "value": "13.2%",
+     "note": "XBRL"
+    },
+    {
+     "label": "引き渡しの何年分か",
+     "value": "5.6年分",
+     "note": "目安としているのは約3〜5年分"
+    },
+    {
+     "label": "土地の取得",
+     "value": "5億2,370万ドル",
+     "note": "造成には 6億4,560万ドル"
+    }
+   ],
+   "summary": "区画は引き渡しの5.6年分と、自社の目安（約3〜5年分）を上回る。新しい土地を買うより、手持ちの土地の造成にお金を使った。",
+   "issues": [
+    {
+     "tag": "own",
+     "text": "家を着工し、新しい分譲地を開くため、土地の購入より造成にお金を使った。",
+     "quote": "We invested more in land development than in land acquisitions in order to finish lots needed to start homes and allow us to open new communities.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    },
+    {
+     "tag": "walk",
+     "text": "在庫の減損と、土地の手付金・事前費用の放棄を合わせて4,770万ドルを計上。",
+     "quote": "$47.7 million in inventory impairment charges and write-offs of land deposits and pre-acquisition costs taken during the period.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "土地への支出を売れ行きに合わせて見直す",
+    "約3〜5年分の区画を目安に持つ"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/799292/000079929226000006/mho-20251231.htm"
+   }
+  }
+ ],
+ "next": [
+  "米国のホームビルダーの金利と値引きは？",
+  "レナーの土地の持ち方は？",
+  "NVRの土地の持ち方は？",
+  "日本のハウスメーカーの米国事業は？"
+ ]
+}
