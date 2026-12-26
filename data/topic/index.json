@@ -198,6 +198,36 @@
    ]
   },
   {
+   "id": "us-home-land",
+   "kind": "theme",
+   "title": "米国のホームビルダーの土地の持ち方",
+   "match": {
+    "groups": [
+     "home"
+    ],
+    "markets": [
+     "us"
+    ],
+    "words": [
+     "re:(米国|アメリカ|米の|usa|ホートン|horton|レナー|lennar|パルト|pulte|nvr|トール|toll|kbホーム|kb ?home|メリテージ|meritage|m/i|ドリーム・?ファインダーズ|dream ?finders|センチュリー・?コミュニティ|century ?comm).*(土地|用地|区画|ロット|オプション契約|オプション取引|アセットライト|ランドライト|土地銀行|ランドバンク|手付金|asset-?light|land-?(light|bank)|(^|[^a-z])lots?([^a-z]|$))",
+     "re:(土地|用地|区画|ロット|オプション契約|オプション取引|アセットライト|ランドライト|土地銀行|ランドバンク|手付金|asset-?light|land-?(light|bank)|(^|[^a-z])lots?([^a-z]|$)).*(米国|アメリカ|米の|usa|ホートン|horton|レナー|lennar|パルト|pulte|nvr|トール|toll|kbホーム|kb ?home|メリテージ|meritage|m/i|ドリーム・?ファインダーズ|dream ?finders|センチュリー・?コミュニティ|century ?comm)",
+     "re:ミルローズ|millrose|フォレスター|forestar"
+    ]
+   },
+   "companies": [
+    "US_NVR",
+    "US_LEN",
+    "US_DHI",
+    "US_TOL",
+    "US_PHM",
+    "US_CCS",
+    "US_KBH",
+    "US_MTH",
+    "US_DFH",
+    "US_MHO"
+   ]
+  },
+  {
    "id": "us-home-rate",
    "kind": "theme",
    "title": "米国のホームビルダーの金利と値引き",
