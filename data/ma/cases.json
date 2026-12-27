@@ -10,6 +10,8 @@
    "deal": "株式交換。愛媛銀行1株に、いよぎんHD 0.87株を渡す", "lesson": "現金を使わず自社の株で払う経営統合。7月に基本合意、12月に契約、翌年4月に統合と、段階を踏んで進めている", "url": "https://www.nihon-ma.co.jp/news/20261215_5830-17/", "src": "日本M&Aセンター"},
   {"date": "2026-11", "buyer": "積水ハウス", "buyer_id": "JP_1928", "target": "岐阜造園", "target_id": "JP_1438", "how": ["step", "tob"], "premium": 0.3948, "live": "2027-01-13", "status": "TOB中",
    "deal": "1株2,770円、総額 約73億円。20.2%を持つ筆頭株主から完全子会社へ", "lesson": "先に2割を持って一緒に仕事をし、関係ができてから残りを買う、段階的な買い方の典型", "url": "https://maonline.jp/articles/pdf/20261113g.pdf", "src": "M&A Online"},
+  {"date": "2026-11", "buyer": "旭化成ホームズ（旭化成の子会社）", "buyer_id": "JP_3407", "target": "森組", "target_id": "JP_1853", "how": ["step", "tob"], "premium": 0.7905, "live": "2027-01-07", "status": "TOB中",
+   "deal": "1株564円、総額 最大 約129億円。30.26%を持つ筆頭株主から完全子会社へ。2位株主の長谷工（8.01%）も応募を約束", "lesson": "10年前に1株222円で約3割を買い、業務提携で一緒に仕事をしてから残りを買う形。最初の提示479円から4回引き上げ、8割近い上乗せで森組の賛同を得た。人手不足のなかで工事をする力を確保するねらい", "url": "https://www.asahi-kasei.com/jp/news/2026/ze261112-2pdf", "src": "旭化成の発表"},
   {"date": "2026-11", "buyer": "大日本塗料", "buyer_id": "JP_4611", "target": "神東塗料", "target_id": "JP_4615", "how": ["stock", "parent"], "live": "2027-02-25", "status": "手続き中",
    "deal": "株式交換。神東塗料1株に、大日本塗料 0.0824株", "lesson": "親子上場の解消。すでに親会社なら、現金を使わず自社の株で残りを取り込める", "url": "https://www.nihon-ma.co.jp/news/20261106_4611-12/", "src": "日本M&Aセンター"},
   {"date": "2026-05", "buyer": "大和ハウス工業", "buyer_id": "JP_1925", "target": "United Homes Group（米国）", "how": ["merger"], "status": "成立",
