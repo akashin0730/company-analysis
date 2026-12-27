@@ -148,7 +148,7 @@ async function parseQuestion(q) {
     CO_KEYS = buildCoKeys(U, V, N);
     // 非上場企業は正式名（法人の種類を除いた名前）だけで読む。上場企業の呼び名と同じなら上場企業を優先
     const has = new Set(CO_KEYS.map(k => k[0]));
-    for (const c of X.rows) { UMAP[c.id] ||= [c.id, c.name, c.name_en || "", "非上場", c.sector]; const k = qn(c.name); if (k.length >= 3 && !has.has(k)) CO_KEYS.push([k, c.id, /^[\u30a0-\u30ff]+$|^[a-z0-9&]+$/.test(k), false]); }
+    for (const c of X.rows) { UMAP[c.id] ||= [c.id, c.name, c.name_en || "", "非上場", c.sector]; const k = qn(c.name); if (k.length >= (c.kk ? 4 : 3) && !has.has(k)) has.add(k) && CO_KEYS.push([k, c.id, /^[\u30a0-\u30ff]+$|^[a-z0-9&]+$/.test(k), false]); }
   }
   if (!STOP_KANA.size) STOP_KANA = new Set((N?.not_company || []).map(qn));
   const t = qn(q), hits = [];
@@ -165,7 +165,8 @@ async function parseQuestion(q) {
   Object.entries(V.business_types).forEach(([k, ws]) => scan("biz", k, ws));
   Object.entries(O?.business_types || {}).forEach(([k, l]) => scan("biz", k, [l]));
   Object.entries(V.company_topics || {}).forEach(([k, ws]) => scan("topic", k, ws));
-  for (const [k, id, strict, alias] of CO_KEYS) for (let i = t.indexOf(k); i >= 0; i = t.indexOf(k, i + 1)) hits.push({ kind: "co", id, i, n: k.length, strict, alias });
+  for (const [k, id, strict, alias] of CO_KEYS) { const kk = id.startsWith("JP_C"); // 決算公告の会社は数が多く、ふつうの言葉と同じ名前もあるので、名前のすぐ後ろが助詞か文の切れ目のときだけ会社名と読む
+    for (let i = t.indexOf(k); i >= 0; i = t.indexOf(k, i + 1)) if (!kk || ((!i || /[がをにとはのや、,と]/.test(t[i - 1])) && /^($|[のはがをにとやっ、,?？])/.test(t.slice(i + k.length)))) hits.push({ kind: "co", id, i, n: k.length, strict, alias }); }
   // 長い言葉を優先し、重なる短い言葉は捨てる（「日米」の中の「米」、「住宅ローン」の中の「住宅」など）。同じ長さなら呼び名の辞書を優先
   hits.sort((a, b) => b.n - a.n || a.i - b.i || b.alias - a.alias);
   let kept = [], unknown = null; // unknown: 名簿に無い会社の名前
@@ -463,9 +464,11 @@ async function ansCompany(c, P) {
   }
   if (met) {
     if (met.jp_only && c.market === "us") lines.push(`米国の年次報告書（10-K）には${met.label}の開示がありません。`);
+    else if (c.kk && val(met, c) == null) lines.push(`${met.label}は、この会社の決算公告には載っていません（売上などの損益計算書を載せる義務があるのは、資本金5億円以上か負債200億円以上の大会社だけです）。`, kkLine(c));
     else lines.push(`- ${met.label}: **${fmtM(met, c)}**${pos(met)}`);
   }
-  if (!met || P.overview) {
+  if ((!met || P.overview) && c.kk && c.revenue == null) lines.push(kkLine(c));
+  else if (!met || P.overview) {
     lines.push(met?.key === "size" ? "" : `- 売上: ${fmtMx(SIZE, c, ["JPY", "USD"].includes(c.currency) ? null : "JPY")}（前期比 ${signPct(c.rev_growth)}）${pos(M("size"))}`,
       met?.key === "margin" ? "" : `- 利益率（税引前）: ${pct(margin(c))}${pos(M("margin"))}`, `- ROE ${pct(c.roe)}・自己資本比率 ${pct(c.equity_ratio)}`,
       c.latest_interim_yoy != null ? `- ${periodName(c)}（${ym(c.latest_interim_end)}まで）の売上: 前年同期比 ${signPct(c.latest_interim_yoy)}` : "",
@@ -571,6 +574,7 @@ function tHolders(c, F) {
       return { a: `**${n}の株主構成**\n米国の年次報告書（10-K）には、日本の有報のような「大株主の状況」の一覧がありません。5%以上を持つ株主は、株主総会の委任状説明書（DEF 14A）の「Security Ownership of Certain Beneficial Owners」や、大量保有の届出（Schedule 13D/13G）で開示されます。この会社は、機関投資家の届出（Form 13F）との突き合わせもできていないので、SEC の書類一覧からご確認ください。`,
         html: more(`https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${encodeURIComponent(tk)}&type=DEF+14A&dateb=&owner=include&count=40`, `SEC で ${tk} の委任状説明書（DEF 14A）を開く`) };
     }
+    if (c.kk) return { a: `**${n}の株主構成**\n官報の決算公告には株主が載らないため、分かりません。${c.parent ? `有報の子会社一覧では、**${c.parent}** のグループ会社として載っています。` : "上場企業などの有報の子会社一覧にも、同じ名前の会社は見つかりませんでした。"}`, html: filingNote(c, F) };
     return { a: `**${n}の株主構成**\n有価証券報告書の「大株主の状況」をうまく取り出せませんでした。原文の「株式等の状況」でご確認ください。`, html: filingNote(c, F) };
   }
   const sum = H.reduce((s, h) => s + (h.ratio || 0), 0), of = k => H.filter(h => h.kind === k), sumOf = k => of(k).reduce((s, h) => s + (h.ratio || 0), 0);
@@ -769,7 +773,7 @@ function tBusiness(c, F, P) {
     const sg = segOf(c, F);
     if (sg?.items?.length > 1) { const tot = sg.items.reduce((s, x) => s + x.sales, 0); lines.push(`- 事業別の売上: ${sg.items.slice().sort((a, b) => b.sales - a.sales).slice(0, 4).map(x => `${x.name} ${pct(x.sales / tot)}`).join("、")}`); }
   }
-  lines.push(`- 売上 ${moneyU(c.revenue, c.currency)}（前期比 ${signPct(c.rev_growth)}）・利益率 ${pct(margin(c))}・ROE ${pct(c.roe)}${c.employees ? `・従業員 ${FMT.people(c.employees)}` : ""}`);
+  lines.push(c.kk && c.revenue == null ? kkLine(c) : `- 売上 ${moneyU(c.revenue, c.currency)}（前期比 ${signPct(c.rev_growth)}）・利益率 ${pct(margin(c))}・ROE ${pct(c.roe)}${c.employees ? `・従業員 ${FMT.people(c.employees)}` : ""}`);
   return { a: lines.filter(Boolean).join("\n"), html: (F.text?.url ? srcNote(F.text.url, F.text.desc || docName(c), F.text.filed) : filingNote(c, F)) };
 }
 
@@ -836,11 +840,14 @@ async function tPeers(c, F, P) {
   return { a: lines.filter(x => x != null).join("\n"), html: r.html + more(`#co=${c.id}`, "会社ページの「同じ業種の中での位置」を見る") };
 }
 
+// 決算公告に売上が無い会社の、分かっている数字
+const kkLine = c => `- 総資産 ${moneyU(c.total_assets, "JPY")}・純資産 ${moneyU(c.equity, "JPY")}・純利益 ${moneyU(c.net_income, "JPY")}・自己資本比率 ${pct(c.equity_ratio)}（${ym(c.fy_end)}期の決算公告）${c.employees ? `・従業員 ${FMT.people(c.employees)}` : ""}`;
+
 function tProfile(c, F) {
   const v = F.view || {}, n = nm(c), s = filing(F);
   const fy = (c.fy_end || v.annual?.at(-1)?.end || "").slice(5, 7);
-  return { a: [`**${n}の基本情報**`, c.unlisted ? `- 日本の非上場企業（有価証券報告書を提出。EDINETコード ${v.edinet}）${v.place ? `・${v.place}` : ""}` : `- ${c.market === "jp" ? "証券コード" : "ティッカー"}: ${v.code || c.id.replace(/^(JP|US)_/, "")}（${place(c)}）`, `- 業種: ${v.sector_name || ""}`,
-    fy ? `- 決算期: ${+fy}月（直近の通期は ${ym(c.fy_end)}期）` : "", v.accounting ? `- 会計基準: ${v.accounting}` : "", c.employees ? `- 従業員: ${FMT.people(c.employees)}（連結）` : "",
+  return { a: [`**${n}の基本情報**`, c.unlisted ? `- 日本の非上場企業（${c.kk ? `官報の決算公告から。法人番号 ${v.corp}` : `有価証券報告書を提出。EDINETコード ${v.edinet}`}）${v.place ? `・${v.place}` : ""}` : `- ${c.market === "jp" ? "証券コード" : "ティッカー"}: ${v.code || c.id.replace(/^(JP|US)_/, "")}（${place(c)}）`, `- 業種: ${v.sector_name || ""}${c.kk && c.sector ? "（会社名などからの推定）" : ""}`, c.kk && v.about ? `- 事業: ${v.about.split("\n")[0]}` : "", c.kk && v.since ? `- 設立: ${v.since}` : "", c.kk && v.url ? `- 会社サイト: ${v.url}` : "",
+    fy ? `- 決算期: ${+fy}月（直近の通期は ${ym(c.fy_end)}期）` : "", v.accounting ? `- 会計基準: ${v.accounting}` : "", c.employees ? `- 従業員: ${FMT.people(c.employees)}${c.kk ? "" : "（連結）"}` : "",
     s ? `- 直近の年次報告書: ${s.desc || docName(c)}（提出 ${s.filed}）` : ""].filter(Boolean).join("\n"), html: filingNote(c, F) };
 }
 
