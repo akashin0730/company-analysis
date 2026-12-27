@@ -141,7 +141,7 @@ const SIM_WORDS = /進化|伸ばすには|伸ばせ|強化するには|成長さ
 // 会社名のすぐ後ろが「電設」「道路」のような会社名の続きで終わっていたら、その会社とは読まない
 const CO_TAIL = /^[一-龠々ァ-ー]{0,10}?(?:電設|建設|工務店|道路|造船|製作所|製鉄|製鋼|電機|電工|電子|電線|通信|化学|化成|製薬|薬品|生命|損保|海上|火災|証券|信託|銀行|倉庫|運輸|物流|商船|商会|商事|物産|石油|ガス|鉱業|鉱山|金属|重機|機械|自動車|工業|産業|不動産|地所|興業|開発|食品|製粉|製紙|ソリューションズ|テクノロジーズ|システムズ|サービス|エンジニアリング|ホーム|ハウス|ハウジング|リース|フーズ|モーターズ)(?![一-龠々ァ-ー])/;
 async function parseQuestion(q) {
-  const [V, U, O, N, X] = await Promise.all([loadVocab(), loadUni(), loadOnto(), loadNamesJa(), loadUnl()]);
+  const [V, U, O, N, X] = await Promise.all([loadVocab(), loadUni(), loadOnto(), loadNamesJa(), loadUnl(), loadTw()]);
   if (!V || !U) return null;
   UMAP ||= Object.fromEntries(U.companies.map(c => [c[0], c]));
   if (!CO_KEYS) {
@@ -149,6 +149,12 @@ async function parseQuestion(q) {
     // 非上場企業は正式名（法人の種類を除いた名前）だけで読む。上場企業の呼び名と同じなら上場企業を優先
     const has = new Set(CO_KEYS.map(k => k[0]));
     for (const c of X.rows) { UMAP[c.id] ||= [c.id, c.name, c.name_en || "", "非上場", c.sector]; const k = qn(c.name); if (k.length >= (c.kk ? 4 : 3) && !has.has(k)) has.add(k) && CO_KEYS.push([k, c.id, /^[\u30a0-\u30ff]+$|^[a-z0-9&]+$/.test(k), false]); }
+  }
+  // 台湾の会社。呼び名（ホンハイ）と「鴻海（ホンハイ）」はそのまま、漢字の社名は前後が文の切れ目のときだけ読む
+  if (!CO_KEYS.tw) {
+    CO_KEYS.tw = true; const has = new Set(CO_KEYS.map(k => k[0]));
+    for (const c of TW.rows) { UMAP[c.id] ||= [c.id, c.name, c.en, c.code, c.sector];
+      for (const w of [c.name, ...c.ja, c.zh]) { const k = qn(w); if (k.length >= 2 && !has.has(k)) has.add(k) && CO_KEYS.push([k, c.id, /^[\u30a0-\u30ff]+$|^[a-z0-9&]+$/.test(k), false]); } }
   }
   if (!STOP_KANA.size) STOP_KANA = new Set((N?.not_company || []).map(qn));
   const t = qn(q), hits = [];
@@ -165,7 +171,7 @@ async function parseQuestion(q) {
   Object.entries(V.business_types).forEach(([k, ws]) => scan("biz", k, ws));
   Object.entries(O?.business_types || {}).forEach(([k, l]) => scan("biz", k, [l]));
   Object.entries(V.company_topics || {}).forEach(([k, ws]) => scan("topic", k, ws));
-  for (const [k, id, strict, alias] of CO_KEYS) { const kk = id.startsWith("JP_C"); // 決算公告の会社は数が多く、ふつうの言葉と同じ名前もあるので、名前のすぐ後ろが助詞か文の切れ目のときだけ会社名と読む
+  for (const [k, id, strict, alias] of CO_KEYS) { const kk = id.startsWith("JP_C") || isTw(id); if (isTw(id) && k.length < 3 && !TW_SHORT.has(k) && !/台湾|台灣/.test(q)) continue; // 決算公告の会社は数が多く、ふつうの言葉と同じ名前もあるので、名前のすぐ後ろが助詞か文の切れ目のときだけ会社名と読む
     for (let i = t.indexOf(k); i >= 0; i = t.indexOf(k, i + 1)) if (!kk || ((!i || /[がをにとはのや、,と]/.test(t[i - 1])) && /^($|[のはがをにとやっ、,?？])/.test(t.slice(i + k.length)))) hits.push({ kind: "co", id, i, n: k.length, strict, alias }); }
   // 長い言葉を優先し、重なる短い言葉は捨てる（「日米」の中の「米」、「住宅ローン」の中の「住宅」など）。同じ長さなら呼び名の辞書を優先
   hits.sort((a, b) => b.n - a.n || a.i - b.i || b.alias - a.alias);
@@ -214,7 +220,7 @@ async function rowsOf(ids) {
   const need = [...new Set(ids.filter(id => !idx[id] && UMAP[id]).map(id => UMAP[id][4]))];
   const maps = await Promise.all(need.map(loadSect));
   const got = Object.assign({}, ...maps);
-  return ids.map(id => idx[id] || got[id] || UNL?.byId[id]).filter(Boolean);
+  return ids.map(id => idx[id] || got[id] || UNL?.byId[id] || TW?.byId[id]).filter(Boolean);
 }
 // 業種（つながりの細分類・東証33業種・重点38社・全社）の会社
 async function scopeRows(sc, P) {
@@ -240,7 +246,7 @@ const inGroup = (g, c) => (g.include || []).includes(c.id) || (c.market === "us"
 
 // ---------------------------------------------------------------- 部品（棒グラフ・表・おすすめの質問）
 // グラフから次の質問を作る。会社は「大林組（1802）」のようにコードを添えて、名前が似た会社と取り違えないように
-const coRef = c => `${nm(c)}（${c.id.replace(/^(JP|US)_/, "")}）`;
+const coRef = c => c.market === "tw" ? nm(c) : `${nm(c)}（${c.id.replace(/^(JP|US)_/, "")}）`;
 const coQ = (c, met) => met ? `${coRef(c)}の${met.label}は同業と比べてどう？` : `${coRef(c)}の決算は？`;
 const NEG_WORD = { growth: "減収", recent: "減収", cagr: "減収", margin: "赤字", net: "赤字", fcf: "マイナス" };
 // グラフの中で目立つ点（突出した1位、マイナス、ほかから離れた外れ値、話題の会社）に印をつける
@@ -1021,6 +1027,8 @@ async function ansUnknownCo(P) {
 async function answerQuestion(q, st = {}, base = {}) {
   const P = await parseQuestion(q);
   if (!P) return { a: "データを読み込めませんでした。時間をおいてもう一度お試しください。" };
+  const tw = await ansTw(q, P, base).catch(e => (console.error(e), null)); // 台湾の会社・台湾についての質問（tw.js）
+  if (tw) return { ...tw, st: {} };
   const gone = await ansUnknownCo(P);
   if (gone) return { ...gone, st: {} };
   // 文脈: 業界も会社も書かれていなければ、前の質問かページの対象を引き継ぐ
