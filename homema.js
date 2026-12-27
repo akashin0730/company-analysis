@@ -2,7 +2,7 @@
 // 入口（トップ画面）の M&A 部分 — 2社を選んでその場で試算 ＋ 買いやすくて元が取れる会社の地図 ＋ いま動いている買収。
 // 計算は ma.js（loadMA, maDeal, maTargets, maPayback など）と同じ式。国は画面右上の共通の切り替え（MK）に従う。
 
-const HOME_BUYER = { jp: "JP_1928", us: "US_LEN", all: "JP_1928" }; // 最初に出す買い手（積水ハウス / Lennar）
+const HOME_BUYER = { jp: "JP_1928", us: "US_LEN", tw: "TW_2317", all: "JP_1928" }; // 最初に出す買い手（積水ハウス / Lennar / 鴻海）
 const homeMA = { by: null, to: null, mine: false, prem: null, sec: "2050" }; // 画面を行き来しても選んだ会社を残す
 const HM_SECS = ["2050", "3200", "3600", "3650", "5250", "6050", "6100"]; // すぐ押せる業種。ほかは選択欄から
 const HM_YEARS = 40; // 地図の縦軸の端
@@ -64,7 +64,7 @@ async function renderHomeMA(dealEl, mapEl) {
   }
   const choose = async id => { if (id === S.by) return location.hash = "ma=" + id; await setTarget(id); $("#hm-deal")?.scrollIntoView({ behavior: "smooth", block: "center" }); };
 
-  // ---- 買収マップ。横は日本だけなら買収されやすさ、米国を含むときは大株主のデータが無いので PBR（右ほど割安）
+  // ---- 買収マップ。横は日本だけなら買収されやすさ、米国・台湾を含むときは大株主のデータが無いので PBR（右ほど割安）
   const jp = mk === "jp", XM = 5, O = MA.O;
   const drawMap = () => {
     const sec = S.sec, L = MA.rows.filter(c => mkOn(c.market) && (c.sec === sec || c.sub === sec) && c.ni > 0 && !c.parent && !c.live && c.capY >= 1e10 && (jp ? c.takeover != null : c.pbr != null))
@@ -82,7 +82,7 @@ async function renderHomeMA(dealEl, mapEl) {
       if (y < Y0 + 10 || hit(bx)) return ""; boxes.push(bx); return `<text class="lb" x="${x}" y="${y}" text-anchor="middle">${esc(t)}</text>`; }).join("");
     const chips = HM_SECS.filter(s => O.sectors[s]);
     mapEl.innerHTML = `<div class="hm-mapg"><section class="panel"><h2>買いやすくて、元が取れる会社を探す</h2>
-        <p class="muted small">${mkLabel()}の${esc(O.sectors[sec] || O.subs[sec])} ${L.length.toLocaleString("ja-JP")}社（黒字・${jp ? "親会社なし・" : ""}時価総額100億円以上）。丸の大きさ＝時価総額。押すと上の試算の相手になります</p>
+        <p class="muted small">${maPlace()}の${esc(O.sectors[sec] || O.subs[sec])} ${L.length.toLocaleString("ja-JP")}社（黒字・${jp ? "親会社なし・" : ""}時価総額100億円以上）。丸の大きさ＝時価総額。押すと上の試算の相手になります</p>
         <div class="chips hm-secs">${chips.map(s => `<button type="button" class="chip" data-s="${s}" aria-pressed="${s === sec}">${esc(O.sectors[s])}</button>`).join("")}
           <select aria-label="ほかの業種" id="hm-sec"><option value="">ほかの業種</option><optgroup label="建設を細かく">${Object.entries(O.subs).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</optgroup><optgroup label="東証33業種">${Object.entries(O.sectors).filter(([k]) => !chips.includes(k)).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</optgroup></select></div>
         ${L.length ? `<svg class="hm-map" viewBox="0 0 760 484" role="img" aria-label="買収マップ: 横は${jp ? "買収されやすさ" : "PBR"}、縦は元が取れるまでの年数">${g}${L.map(o => `<a href="#ma=${o.c.id}" data-to="${o.c.id}"><circle cx="${sx(o.x).toFixed(1)}" cy="${sy(o.y).toFixed(1)}" r="${rr(o.c).toFixed(1)}" fill="var(--${o.c.market}-soft)" stroke="var(--${o.c.market})"><title>${esc(maName(o.c))}: ${hmYears(o.y)}・${jp ? o.x + "点" : "PBR " + o.x.toFixed(2) + "倍"}・買う金額 ${bigYen(o.c.capY * (1 + MA_PREM))}</title></circle></a>`).join("")}${labels}</svg>` : `<p>当てはまる会社がありません。ほかの業種を選んでください。</p>`}</section>

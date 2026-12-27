@@ -11,7 +11,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="サクッとM&amp;A">
 <meta property="og:title" content="サクッとM&amp;A">
-<meta property="og:description" content="あの会社を買ったら、いくらで、何年で元が取れる？ 日米の上場企業から2社を選ぶだけで試算します">
+<meta property="og:description" content="あの会社を買ったら、いくらで、何年で元が取れる？ 日米台の上場企業から2社を選ぶだけで試算します">
 <meta property="og:url" content="https://akashin0730.github.io/company-analysis/">
 <meta property="og:image" content="https://akashin0730.github.io/company-analysis/og/og.png?v=2">
 <meta property="og:locale" content="ja_JP">
@@ -19,22 +19,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20261227a">
-<script src="config.js?v=20261227a"></script>
+<link rel="stylesheet" href="style.css?v=20261227b">
+<script src="config.js?v=20261227b"></script>
 <script src="vendor/chart.umd.js" defer></script>
-<script src="app.js?v=20261227a" defer></script>
-<script src="ask.js?v=20261227a" defer></script>
-<script src="angles.js?v=20261227a" defer></script>
-<script src="sim.js?v=20261227a" defer></script>
-<script src="forecast.js?v=20261227a" defer></script>
-<script src="ma.js?v=20261227a" defer></script>
-<script src="homema.js?v=20261227a" defer></script>
+<script src="app.js?v=20261227b" defer></script>
+<script src="ask.js?v=20261227b" defer></script>
+<script src="angles.js?v=20261227b" defer></script>
+<script src="sim.js?v=20261227b" defer></script>
+<script src="forecast.js?v=20261227b" defer></script>
+<script src="ma.js?v=20261227b" defer></script>
+<script src="homema.js?v=20261227b" defer></script>
+<script src="tw.js?v=20261227b" defer></script>
 </head>
 <body>
 <header class="top">
   <div class="wrap top-in">
-    <a class="logo" href="#" aria-label="サクッとM&amp;A トップへ"><svg class="logo-mark" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#1f2328"/><path d="M22 6 L11 23 h8 l-3 11 L29 16 h-8 z" fill="#ffd34d"/></svg><span class="logo-txt"><span class="logo-name">サクッと<em>M&amp;A</em></span><span class="logo-sub">日米の上場企業、買うならいくら？がすぐ分かる</span></span></a>
-    <div class="seg mk-switch" id="mk-switch" role="group" aria-label="国（日本・アメリカ・全体）"></div>
+    <a class="logo" href="#" aria-label="サクッとM&amp;A トップへ"><svg class="logo-mark" width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#1f2328"/><path d="M22 6 L11 23 h8 l-3 11 L29 16 h-8 z" fill="#ffd34d"/></svg><span class="logo-txt"><span class="logo-name">サクッと<em>M&amp;A</em></span><span class="logo-sub">日米台の上場企業、買うならいくら？がすぐ分かる</span></span></a>
+    <div class="seg mk-switch" id="mk-switch" role="group" aria-label="国（日本・アメリカ・台湾・全体）"></div>
     <nav class="top-nav"><a href="#ma">買収先を探す</a><a href="#ma=cases">買収の実例</a><a href="#fc">未来予測</a><a href="#all">全業種</a><a href="#rel=">つながり</a><a href="#map">業界マップ</a><a href="#list">一覧表</a><span class="nav-sub"><span class="muted small">建設を詳しく</span><a href="#ind=gc">ゼネコン</a><a href="#ind=home">ハウスメーカー</a><a href="#ind=plant">プラント</a></span><span class="muted" id="updated"></span></nav>
   </div>
 </header>
@@ -42,7 +43,7 @@
   <p class="muted">読み込み中…</p>
 </main>
 <footer class="wrap foot">
-  <p>出典: 金融庁 EDINET（有価証券報告書・半期報告書）、米国証券取引委員会 EDGAR（10-K・10-Q・20-F）、非上場企業の一部は<a href="https://info.gbiz.go.jp/" target="_blank" rel="noopener">Gビズインフォ</a>（経済産業省）の決算情報・法人基本情報を加工して作成。数値は各社の開示XBRLから機械的に取り出したもの、特徴カードと回答は AI（Claude）が開示から作ったもの、未来予測は過去の決算から作った決まった式による目安（会社の業績予想ではありません）で、誤りを含む可能性があります。投資判断は原文でご確認ください。</p>
+  <p>出典: 金融庁 EDINET（有価証券報告書・半期報告書）、米国証券取引委員会 EDGAR（10-K・10-Q・20-F）、非上場企業の一部は<a href="https://info.gbiz.go.jp/" target="_blank" rel="noopener">Gビズインフォ</a>（経済産業省）の決算情報・法人基本情報、台湾の企業は臺灣證券交易所と證券櫃檯買賣中心の公開データ（OpenAPI）を加工して作成。数値は各社の開示XBRLから機械的に取り出したもの、特徴カードと回答は AI（Claude）が開示から作ったもの、未来予測は過去の決算から作った決まった式による目安（会社の業績予想ではありません）で、誤りを含む可能性があります。投資判断は原文でご確認ください。</p>
 </footer>
 </body>
 </html>

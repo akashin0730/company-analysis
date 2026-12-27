@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       step:
-        description: "all / list / jp / us / jpold / ustext / prices / views / segments / segprobe / relations / relprobe / usholders / plans / plandump / unlisted / kessan"
+        description: "all / list / jp / us / jpold / ustext / prices / views / segments / segprobe / relations / relprobe / usholders / plans / plandump / unlisted / kessan / taiwan"
         required: false
         default: "all"
       minutes:
@@ -42,7 +42,7 @@ jobs:
           # 米国の大株主（13F）。新しい四半期のデータが出たときだけ作り直す。一覧用の要約（universe.py）が読むので先に
           if [ "$STEP" = "all" ]; then python scripts/us_holders.py || echo "::warning::米国の大株主を更新できなかった"; fi
           if [ "$STEP" = "usholders" ]; then python scripts/us_holders.py --force; STEP=views; fi
-          if [ "$STEP" != "segments" ] && [ "$STEP" != "segprobe" ] && [ "$STEP" != "plans" ] && [ "$STEP" != "plandump" ] && [ "$STEP" != "relations" ] && [ "$STEP" != "relprobe" ] && [ "$STEP" != "unlisted" ] && [ "$STEP" != "kessan" ]; then python scripts/universe.py "$STEP"; fi
+          if [ "$STEP" != "segments" ] && [ "$STEP" != "segprobe" ] && [ "$STEP" != "plans" ] && [ "$STEP" != "plandump" ] && [ "$STEP" != "relations" ] && [ "$STEP" != "relprobe" ] && [ "$STEP" != "unlisted" ] && [ "$STEP" != "kessan" ] && [ "$STEP" != "taiwan" ]; then python scripts/universe.py "$STEP"; fi
       - name: Segments
         # 事業セグメント（全業種、建設業が先）を年次報告書の XBRL から。読んだ書類は読み直さない。
         # step=segments で手動実行したときは minutes の時間まで、毎週の実行では60分ずつ進める
@@ -98,8 +98,15 @@ jobs:
           STEP="${{ github.event.inputs.step || 'all' }}"
           if [ "$STEP" = "kessan" ]; then python scripts/kessan.py; fi
           if [ "$STEP" = "all" ]; then python scripts/kessan.py || echo "::warning::決算公告を更新できなかった（前のデータのまま）"; fi
+      - name: Taiwan
+        # 台湾の上場企業（data/u/tw.json, data/u/tw_hist.json）。取引所の公開データでキーは要らない。取れなければ前のデータのまま
+        if: always()
+        run: |
+          STEP="${{ github.event.inputs.step || 'all' }}"
+          if [ "$STEP" = "taiwan" ]; then python scripts/taiwan.py; fi
+          if [ "$STEP" = "all" ]; then python scripts/taiwan.py || echo "::warning::台湾の会社を更新できなかった（前のデータのまま）"; fi
       - name: Ontology
-        if: ${{ always() && github.event.inputs.step != 'unlisted' && github.event.inputs.step != 'kessan' }}
+        if: ${{ always() && github.event.inputs.step != 'unlisted' && github.event.inputs.step != 'kessan' && github.event.inputs.step != 'taiwan' }}
         # 集めたデータから「つながり」（会社・業種・事業・テーマ・似ている会社）を組み立て直す。通信なし
         run: python scripts/onto.py
       - name: Commit

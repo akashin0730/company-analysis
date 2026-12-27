@@ -10,8 +10,8 @@ const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("ca:" + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("ca:" + k, JSON.stringify(v)); } catch {} },
 };
-// 国の切り替え（サイト共通）。日本／アメリカ／全体。初期は日本、選んだものはブラウザに残す
-const MKS = [["jp", "日本"], ["us", "アメリカ"], ["all", "全体"]];
+// 国の切り替え（サイト共通）。日本／アメリカ／台湾／全体。台湾は M&A・会社ページ・業種の一覧だけ（tw.js）。初期は日本、選んだものはブラウザに残す
+const MKS = [["jp", "日本"], ["us", "アメリカ"], ["tw", "台湾"], ["all", "全体"]];
 let MK = (v => MKS.some(([k]) => k === v) ? v : "jp")(store.get("mk", "jp"));
 const mkOn = m => MK === "all" || m === MK;           // その国を表示するか
 const mkList = () => MK === "all" ? ["jp", "us"] : [MK];
@@ -26,7 +26,8 @@ function drawMkSwitch() {
   el.innerHTML = MKS.map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${k === MK}">${l}</button>`).join("");
   el.onclick = e => { const b = e.target.closest("[data-v]"); if (b) setMK(b.dataset.v); };
 }
-const getJSON = url => { const k = url.match(/^data\/(.+)\/JP_C(\d{13})\.json$/); // 決算公告の会社は、会社ごとのファイルを持たない
+const getJSON = url => { if (/\/TW_\w+\.json$/.test(url)) return Promise.resolve(null); // 台湾の会社は data/u/tw.json だけ
+  const k = url.match(/^data\/(.+)\/JP_C(\d{13})\.json$/); // 決算公告の会社は、会社ごとのファイルを持たない
   return k ? kkJSON(k[1], k[2]) : fetch(url).then(r => r.ok ? r.json() : null).catch(() => null); };
 
 // ---------------------------------------------------------------- 書式
@@ -39,11 +40,11 @@ const unitName = cur => cur === "JPY" ? "億円" : "百万" + (cur || "USD");
 const dpsOf = r => r.dps_adj ?? r.dps ?? null;
 const payoutOf = r => dpsOf(r) != null && r.eps > 0 ? dpsOf(r) / r.eps : r.payout ?? null;
 const money = (v, cur) => v == null ? "—" : Math.round(v / scale(cur)).toLocaleString("ja-JP");
-const moneyU = (v, cur) => v == null ? "—" : cur === "JPY" ? bigYen(v) : cur === "USD" || !cur ? "$" + money(v, cur) + "M" : money(v, cur) + "百万" + cur;
+const moneyU = (v, cur) => v == null ? "—" : cur === "JPY" ? bigYen(v) : cur === "USD" || !cur ? "$" + money(v, cur) + "M" : cur === "TWD" ? (Math.abs(v) < 1e10 ? num(v / 1e8, 1) + "億台湾ドル" : bigYen(v).replace("円", "台湾ドル")) : money(v, cur) + "百万" + cur;
 const bigYen = v => { const oku = Math.round(v / 1e8); return oku >= 10000 ? `${Math.floor(oku / 10000)}兆${(oku % 10000).toLocaleString("ja-JP")}億円` : `${oku.toLocaleString("ja-JP")}億円`; };
 const num = (v, d = 2) => v == null ? "—" : v.toLocaleString("ja-JP", { maximumFractionDigits: d });
 const ym = s => s ? s.slice(0, 7) : "—";
-const mkt = m => m === "jp" ? "日本" : "米国";
+const mkt = m => m === "jp" ? "日本" : m === "tw" ? "台湾" : "米国";
 // 通貨をまたいで比べるときの円の目安（1通貨単位あたり）。本体は data/fx.json（起動時に読み込んで上書き）。表に無い通貨は換算しない
 const FX = { JPY: 1, USD: 150, EUR: 162, GBP: 190, CHF: 170, CAD: 108, AUD: 98, TWD: 4.7, CNY: 21, HKD: 19, KRW: 0.108, INR: 1.75, VND: 0.0058 };
 let FX_AS_OF = "目安", CUR_CTRY = {};
@@ -69,7 +70,7 @@ const CTRY_JA = { VN: "ベトナム", CN: "中国", HK: "香港", TW: "台湾", 
 const country = c => { if (c.market === "jp") return null; const k = c.country || c.ctry;
   if (k && k !== "US") return CTRY_JA[k] || CTRY_JA[String(k).toUpperCase()] || k;
   const cur = c.currency || c.cur; return cur && cur !== "USD" ? CUR_CTRY[cur] || cur + "圏" : null; };
-const place = c => c.market === "jp" ? "日本" : country(c) ? `${country(c)}・米国上場` : "米国";
+const place = c => c.market === "jp" ? "日本" : c.market === "tw" ? "台湾" : country(c) ? `${country(c)}・米国上場` : "米国";
 const margin = c => c.pretax_margin ?? c.op_margin;
 const median = a => { const s = a.filter(x => x != null).sort((x, y) => x - y); const n = s.length; return !n ? null : n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2; };
 
@@ -228,7 +229,7 @@ function renderHome() {
   $("#app").innerHTML = `
     <section class="hero home hm">
       <h1 class="home-h">あの会社を買ったら、<br class="sp"><span>いくらで、何年で元が取れる？</span></h1>
-      <p class="home-lead">買い手と相手を選ぶだけ。日米の上場企業と、有報か決算公告のある日本の非上場企業 <b id="home-n">約11,000</b>社の決算などから、その場で試算します。</p>
+      <p class="home-lead">買い手と相手を選ぶだけ。日本・米国・台湾の上場企業と、有報か決算公告のある日本の非上場企業 <b id="home-n">約13,000</b>社の決算などから、その場で試算します。</p>
     </section>
     <div id="home-deal"><section class="panel"><p class="muted">読み込み中…</p></section></div>
     <section class="panel hm-ask"><h2>会社名で探す・質問する</h2>
@@ -251,7 +252,7 @@ function renderHome() {
   // 全業種の名簿は、検索欄に触れたときに読み込んで候補に足す
   input.onfocus = async () => {
     if (items.uni) return; items.uni = true;
-    const [U, NJ, X] = await Promise.all([loadUni(), getJSON("data/onto/names_ja.json"), loadUnl()]); if (!U) return;
+    const [U, NJ, X, T] = await Promise.all([loadUni(), getJSON("data/onto/names_ja.json"), loadUnl(), loadTw()]); if (!U) return;
     const ja = NJ?.names || {}; // 米国企業のカタカナ名（「メリテージ」「KBホーム」）でも候補に出す
     items.forEach(it => it.type === "co" && ja[it.id] && it.keys.push(...ja[it.id]));
     const have = new Set(INDEX.companies.map(c => c.id));
@@ -259,6 +260,7 @@ function renderHome() {
     U.companies.forEach(([id, name, en, code, sec]) => have.has(id) || items.push({ type: "co", id, label: name,
       sub: `${id.startsWith("JP_") ? "日本" : "米国"}・${U.sectors[sec]}`, keys: [name, code, en, ...(ja[id] || [])] }));
     X.rows.forEach(c => items.push({ type: "co", id: c.id, label: c.name, sub: `日本・${c.delisted ? "最近まで上場" : "非上場"}・${U.sectors[c.sector] || "業種不明"}${c.kk && c.place ? `・${c.place}` : ""}`, keys: [c.name, c.name_en || ""] }));
+    T.rows.forEach(c => items.push({ type: "co", id: c.id, label: c.name, sub: `台湾・${U.sectors[c.sector] || "業種不明"}`, keys: [c.zh, c.code, c.en, c.full, ...c.ja].filter(Boolean) }));
     const O = await loadOnto();
     if (O) for (const kind of ["sub", "biz", "theme"]) {
       const src = kind === "sub" ? O.subs : kind === "biz" ? O.business_types : O.themes;
@@ -717,7 +719,7 @@ function splitFactor(x) {
   for (const f of SPLITS) if (x / f >= 0.8 && x / f <= 1.07) return f;
   return null;
 }
-const priceTxt = (x, cur) => cur === "JPY" ? Math.round(x).toLocaleString("ja-JP") + "円" : "$" + x.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const priceTxt = (x, cur) => cur === "JPY" ? Math.round(x).toLocaleString("ja-JP") + "円" : cur === "TWD" ? x.toLocaleString("ja-JP") + "台湾ドル" : "$" + x.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const capTxt = (x, cur) => moneyU(x, cur);
 
 // ================================================================ すぐ分かる基本（過去5年の利益・株主構成と買収されやすさ・配当性向）
@@ -1670,6 +1672,8 @@ async function renderRel(q) {
 function route() {
   const h = location.hash.slice(1);
   let m;
+  if ((m = h.match(/^co=(TW_\w+)/))) return renderTw(m[1]);
+  if (MK === "tw" && /^(fc|ind=|sec=|rel=|all$|list$|map$)/.test(h)) return renderTwList(h);
   if ((m = h.match(/^co=([\w.-]+)(?:&t=(\w+))?/))) { if (m[2]) coState.want = m[2]; renderCompany(m[1]); }
   else if ((m = h.match(/^fc(?:=(.*))?$/))) renderForecast(m[1] ? decodeURIComponent(m[1]) : "");
   else if ((m = h.match(/^ind=(\w+)/))) renderIndustry(m[1]);

@@ -61,7 +61,7 @@ const server = http.createServer((q, r) => {
   const open = async hash => { await page.goto("about:blank"); await page.goto(base + hash); await page.waitForFunction(() => typeof answerQuestion === "function"); return settle(); };
   async function wholeSite() {
     const unlisted = Object.values(read("data/u/unlisted.json")).flat().find(c => c?.id)?.id;
-    const cos = ["JP_1928", "JP_7203", "US_DHI", unlisted].filter(Boolean); // 重点・深掘りのある大手・米国・非上場
+    const cos = ["JP_1928", "JP_7203", "US_DHI", unlisted, "TW_2317"].filter(Boolean); // 重点・深掘りのある大手・米国・非上場・台湾
     const screens = ["", "#ma", "#ma=cases", "#fc", "#all", "#rel=", "#map", "#list", "#ind=gc", "#ind=home", "#sec=2050", "#sim=JP_1928"];
     for (const [label, width, height] of [["PC", 1280, 900], ["スマホ", 390, 844]]) {
       await page.setViewportSize({ width, height });
@@ -73,7 +73,7 @@ const server = http.createServer((q, r) => {
       }
     }
     await open("");
-    const qs = [...await page.evaluate(() => EXAMPLES), "トヨタ自動車の売上は？", "積水ハウスの大株主は？", "買収されやすい建設会社は？", "積水ハウスを買収するには？", "3年後に伸びそうな業界は？"];
+    const qs = [...await page.evaluate(() => EXAMPLES), "トヨタ自動車の売上は？", "積水ハウスの大株主は？", "買収されやすい建設会社は？", "積水ハウスを買収するには？", "3年後に伸びそうな業界は？", "台湾の半導体で利益率が高い会社は？", "鴻海の買い手候補は？"];
     for (const q of qs) await check(`質問「${q}」`, async () => {
       const r = await ask(q);
       return /^ごめんなさい|データを読み込めませんでした/.test(r.a) || !(r.a || r.html) ? `答えられない: ${r.a.slice(0, 40)}` : /undefined|NaN|\[object Object\]/.test(r.a) ? `おかしな答え: ${r.a.slice(0, 80)}` : "";

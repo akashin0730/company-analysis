@@ -8,7 +8,7 @@ const MA_FIN = new Set(["7050", "7100", "7150", "7200"]); // 銀行・証券・�
 let MA = null, MA_CASES = null;
 async function loadMA() {
   if (MA) return MA;
-  const [d, O, cs, N, , F, X] = await Promise.all([getJSON("data/u/ma.json"), loadOnto(), getJSON("data/ma/cases.json"), getJSON("data/onto/names_ja.json"), fxReady, loadFcAll(), loadUnl()]);
+  const [d, O, cs, N, , F, X] = await Promise.all([getJSON("data/u/ma.json"), loadOnto(), getJSON("data/ma/cases.json"), getJSON("data/onto/names_ja.json"), fxReady, loadFcAll(), loadUnl(), loadTw()]);
   if (!d) return null;
   MA_CASES = cs || { cases: [] };
   const today = new Date().toISOString().slice(0, 10);
@@ -27,6 +27,7 @@ async function loadMA() {
     return c;
   });
   for (const r of X.rows) if (r.est_cap > 0 && r.net_income != null) rows.push(maUnl(r));
+  for (const c of TW.rows) if (c.cap > 0 && c.ni != null) rows.push(twMaRow(c));
   return MA = { rows, byId: Object.fromEntries(rows.map(c => [c.id, c])), O, updated: d.updated };
 }
 // 非上場企業の1行。株価が無いので cap は見積もり（est: true）。PBR・PER・買収されやすさは、株価があって初めて意味を持つので出さない
@@ -100,6 +101,7 @@ async function maHeld(id) {
   const L = (await ontoDetail(id))?.links || {}, by = {}, of = {}; // by: 株主 → 割合, of: 出資先 → 割合
   const put = (o, x) => { const r = x.ratio ?? (x.vote != null ? x.vote / 100 : null); if (x.id && r > 0 && r <= 1) o[x.id] = Math.max(o[x.id] || 0, r); };
   (L.holders || []).forEach(x => put(by, x)); (L.up || []).forEach(x => put(by, x)); (L.down || []).forEach(x => put(of, x));
+  for (const [o, t, r] of TW?.d.links || []) { if (t === id) by[o] = Math.max(by[o] || 0, r); if (o === id) of[t] = Math.max(of[t] || 0, r); } // 台湾の会社との持ち株
   if (MA.byId[id]?.est) Object.assign(by, MA.byId[id].owners);
   else for (const t of MA.rows) if (t.est && t.owners[id]) of[t.id] = t.owners[id];
   return { by, of };
@@ -125,8 +127,9 @@ async function maTargets(id, mkOk = mkOn) {
 }
 
 // ---------------------------------------------------------------- 試算
-const maTax = c => c.market === "jp" ? 0.3 : 0.25;
-const maDefaults = (b, t) => ({ prem: maPrem(t) * 100, stake: 100, stock: 0, cash: b.fin ? 0 : 50, rate: b.cur === "JPY" ? 2.5 : 6, syn: 0, years: b.amort ? 10 : 0, want: b.cur === "JPY" ? 6 : 8 });
+const maTax = c => c.market === "jp" ? 0.3 : c.market === "tw" ? 0.2 : 0.25; // 台湾の法人税率は20%
+const maPlace = () => MK === "all" ? "日米台" : mkt(MK);
+const maDefaults = (b, t) => ({ prem: maPrem(t) * 100, stake: 100, stock: 0, cash: b.fin ? 0 : 50, rate: b.cur === "JPY" ? 2.5 : b.cur === "TWD" ? 3 : 6, syn: 0, years: b.amort ? 10 : 0, want: b.cur === "JPY" ? 6 : b.cur === "TWD" ? 7 : 8 });
 // 金額はすべて買い手の通貨。効果が1年分そろった姿を出す
 function maDeal(b, t, held, p) {
   const k = (FX[t.cur] ?? 1) / (FX[b.cur] ?? 1), tax = maTax(t), had = held > 0.5; // すでに子会社なら売上と営業利益は入っている
@@ -225,7 +228,8 @@ async function renderMA(arg) {
   if (!ok[0]) { $("#app").innerHTML = '<p>M&A のデータはまだありません。次のデータ更新までお待ちください。 <a href="#">入口へ戻る</a></p>'; return; }
   const [id, qs = ""] = arg.split("&"), by = qs.match(/^by=([\w.-]+)/)?.[1];
   if (/^find:/.test(id)) maPreset(id.slice(5));
-  if (/^(JP|US)_/.test(id) && !MA.byId[id]) { $("#app").innerHTML = `<p>${isUnl(id) ? esc(UNL?.byId[id]?.no_price || "データが足りません") + "。" : "この会社は株価か株式数のデータが足りず、買収の試算ができません。"} <a href="#co=${esc(id)}">会社ページへ</a>・<a href="#ma">M&A の入口へ</a></p>`; return; }
+  if (!MA.byId[id] && MA.byId[TW_ADR[id]]) return location.replace("#ma=" + TW_ADR[id] + (qs ? "&" + qs : "")); // 米国にも上場する台湾の会社は、台湾の株価で試算する
+  if (/^(JP|US|TW)_/.test(id) && !MA.byId[id]) { $("#app").innerHTML = `<p>${isUnl(id) ? esc(UNL?.byId[id]?.no_price || "データが足りません") + "。" : "この会社は株価か株式数のデータが足りず、買収の試算ができません。"} <a href="#co=${esc(id)}">会社ページへ</a>・<a href="#ma">M&A の入口へ</a></p>`; return; }
   if (MA.byId[id] && MA.byId[by] && by !== id) await drawDeal(MA.byId[by], MA.byId[id]);
   else if (MA.byId[id]) await drawMACo(MA.byId[id]);
   else drawFinder(id === "cases");
@@ -251,7 +255,8 @@ function maFind() {
 }
 function drawFinder(toCases) {
   const S = maState, O = MA.O;
-  if (MK === "us") Object.keys(MA_COND).forEach(k => MA_COND[k][2] === "jp" && S.on.delete(k));
+  const noJp = MK === "us" || MK === "tw"; // 株主に関する条件は日本の会社だけ
+  if (noJp) Object.keys(MA_COND).forEach(k => MA_COND[k][2] === "jp" && S.on.delete(k));
   const P = MA_CASES.premium;
   $("#app").innerHTML = `
     <nav class="crumb"><a href="#">← 入口</a><span>/ M&A</span></nav>
@@ -260,16 +265,17 @@ function drawFinder(toCases) {
     <section class="panel ma-start"><div id="ma-p1"></div><p class="muted small">例: ${["JP_1928", "JP_6770", "JP_5703", "JP_6330"].filter(i => MA.byId[i]).map(i => `<a href="#ma=${i}">${esc(maName(MA.byId[i]))}</a>`).join("　")}</p></section>
     <section class="panel">
       <div class="panel-head"><div><h2>条件で探す</h2><p class="muted">押した条件をすべて満たす会社だけが残ります。</p></div></div>
-      <div class="chips" id="ma-conds">${Object.entries(MA_COND).filter(([, x]) => MK !== "us" || x[2] !== "jp").map(([k, [l]]) => `<button type="button" class="chip" data-c="${k}" aria-pressed="${S.on.has(k)}">${esc(l)}</button>`).join("")}</div>
+      <div class="chips" id="ma-conds">${Object.entries(MA_COND).filter(([k, x]) => !(noJp && x[2] === "jp") && !(MK === "tw" && k === "cash")).map(([k, [l]]) => `<button type="button" class="chip" data-c="${k}" aria-pressed="${S.on.has(k)}">${esc(l)}</button>`).join("")}</div>
       <div class="ma-sel"><label>業種<select id="ma-sec"><option value="all">すべて</option><optgroup label="建設を細かく">${Object.entries(O.subs).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</optgroup><optgroup label="東証33業種">${Object.entries(O.sectors).map(([k, l]) => `<option value="${k}">${esc(l)}</option>`).join("")}</optgroup></select></label>
         <label>時価総額<select id="ma-size">${Object.entries(MA_SIZE).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join("")}</select></label>
-        <label>並べ方<select id="ma-sort">${Object.entries(MA_SORT).filter(([k]) => MK !== "us" || k !== "takeover").map(([k, [l]]) => `<option value="${k}">${l}</option>`).join("")}</select></label></div>
+        <label>並べ方<select id="ma-sort">${Object.entries(MA_SORT).filter(([k]) => !(noJp && k === "takeover") && !(MK === "tw" && k === "cash")).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join("")}</select></label></div>
       <p id="ma-n" aria-live="polite"></p><div class="tbl-wrap"><table id="ma-tbl"></table></div><div id="ma-more"></div>
-      <p class="note">「買う金額」は時価総額に3割上乗せして全株を買う場合の目安。非上場の会社は株価が無いため、純資産に同業の上場企業のPBR中央値を掛けた推定額（上乗せなし）で、買収されやすさとPBRは出していません。非上場の多くは官報の決算公告の数字で、業種は会社名などからの推定です。現金は時価総額に対する割合（金融業は対象外）。${MK === "jp" ? "" : "米国の会社は大株主の一覧が開示されていないため、株主に関する条件を押すと日本の会社だけになります。"}「安定株主が少ない」は、大株主の上位10名のうち事業会社・創業家・持株会などの持ち分が合わせて20%未満か、上位10名を合わせても30%未満の会社です。買収されやすさは株主構成・PBRなどからの目安（0〜100点）です。</p>
+      <p class="note">「買う金額」は時価総額に3割上乗せして全株を買う場合の目安。非上場の会社は株価が無いため、純資産に同業の上場企業のPBR中央値を掛けた推定額（上乗せなし）で、買収されやすさとPBRは出していません。非上場の多くは官報の決算公告の数字で、業種は会社名などからの推定です。現金は時価総額に対する割合（金融業は対象外）。${MK === "jp" ? "" : "米国と台湾の会社は大株主の持ち分が分からないため、株主に関する条件を押すと日本の会社だけになります。"}${MK === "jp" || MK === "us" ? "" : `台湾の会社の${twBasis()}、伸びは3年平均ではなく今年の前年同期比、現金はデータなしです。`}「安定株主が少ない」は、大株主の上位10名のうち事業会社・創業家・持株会などの持ち分が合わせて20%未満か、上位10名を合わせても30%未満の会社です。買収されやすさは株主構成・PBRなどからの目安（0〜100点）です。</p>
     </section>
     <section class="panel" id="ma-cases"><div class="panel-head"><div><h2>最近の実例に学ぶ</h2><p class="muted">事業会社が買い手になった例。建設・住宅を中心に選んでいます。${P ? `上乗せの相場: ${esc(P.text)}（<a href="${esc(P.url)}" target="_blank" rel="noopener">${esc(P.src)}</a>）。` : ""}</p></div></div>${maCaseHtml(MA_CASES.cases)}</section>
     ${maNote()}`;
-  if (MK === "us" && S.sort === "takeover") S.sort = "pbr";
+  if (noJp && S.sort === "takeover") S.sort = "pbr";
+  if (MK === "tw") { S.on.delete("cash"); if (S.sort === "cash") S.sort = "pbr"; }
   maPick($("#ma-p1"), { label: "会社を選ぶ", placeholder: "会社名か証券コード（例: 積水ハウス）", onpick: c => location.hash = "ma=" + c.id });
   const draw = () => {
     const L = maFind();
@@ -293,11 +299,12 @@ function drawFinder(toCases) {
 const maKpis = c => `<div class="sim-base">${c.est ? `<div><span>全株を買う目安（推定）</span><b>${maYen(c.cap, c.cur)}</b></div><div><span>純資産</span><b>${maYen(c.eq, c.cur)}</b></div>` : `<div><span>時価総額</span><b>${maYen(c.cap, c.cur)}</b></div><div><span>全株を買う目安${c.live ? "" : "（3割上乗せ）"}</span><b>${maYen(c.cap * (1 + maPrem(c)), c.cur)}</b></div>`}
   <div><span>売上</span><b>${c.rev == null ? "公告に無し" : maYen(c.rev, c.cur)}</b></div><div><span>純利益</span><b class="${c.ni < 0 ? "neg" : ""}">${maYen(c.ni, c.cur)}</b></div>${c.est ? "" : `<div><span>PBR・PER</span><b>${c.pbr != null ? c.pbr.toFixed(2) : "—"}・${c.per != null ? c.per.toFixed(1) : "—"}倍</b></div>`}
   ${c.takeover != null ? `<div><span>買収されやすさ</span><b>${c.takeover}点</b></div>` : ""}</div>`;
-const maLive = c => c.est ? `<p class="ma-live">${esc(maName(c))}は上場していないため、株価がありません。値段は「純資産 × 同じ業種の上場企業のPBR中央値（${c.estPbr.toFixed(2)}倍）」で見積もった推定で、実際の交渉では大きく変わります。</p>` : c.live ? `<p class="ma-live">この会社は、${esc(c.live.buyer)}による買収の手続きが進んでいます（${esc(c.live.deal)}）。株価がすでに買収の条件に引っぱられているため、上乗せなしで計算しています。<a href="${esc(c.live.url)}" target="_blank" rel="noopener">出典</a></p>` : "";
+const maLive = c => c.market === "tw" ? `<p class="ma-live">${esc(maName(c))}の${esc(twBasis())}です。手元の現金は公開データに無いため、買い手になるときは全額を借りる計算にしています。</p>` : c.est ? `<p class="ma-live">${esc(maName(c))}は上場していないため、株価がありません。値段は「純資産 × 同じ業種の上場企業のPBR中央値（${c.estPbr.toFixed(2)}倍）」で見積もった推定で、実際の交渉では大きく変わります。</p>` : c.live ? `<p class="ma-live">この会社は、${esc(c.live.buyer)}による買収の手続きが進んでいます（${esc(c.live.deal)}）。株価がすでに買収の条件に引っぱられているため、上乗せなしで計算しています。<a href="${esc(c.live.url)}" target="_blank" rel="noopener">出典</a></p>` : "";
 const maCand = (fs, side, me) => fs.length ? `<ol class="ma-cand">${fs.map(f => { const c = f[side]; return `<li><div class="ma-ch"><a href="#ma=${c.id}"><i class="dot ${c.market}"></i><b>${esc(maName(c))}</b></a><span class="ma-s" title="相性の目安（100点満点）">${f.s}<small>点</small></span></div>
     <p class="small muted">${c.est ? "非上場・推定額" : "時価総額"} ${maYen(c.cap, c.cur)}${c.rev != null ? `・売上 ${maYen(c.rev, c.cur)}` : `・純利益 ${maYen(c.ni, c.cur)}`}</p><ul>${f.why.slice(0, 4).map(w => `<li>${esc(w)}</li>`).join("")}${f.care.slice(0, 2).map(w => `<li class="care">${w}</li>`).join("")}</ul>
-    <a class="ma-go" href="#ma=${f.t.id}&by=${f.b.id}">この組み合わせを試算 →</a></li>`; }).join("")}</ol>` : `<p class="muted">条件に合う会社が見つかりませんでした。${MK === "all" ? "" : "右上の国の切り替えを「全体」にすると、もう一方の国の会社も候補に入ります。"}</p>`;
+    <a class="ma-go" href="#ma=${f.t.id}&by=${f.b.id}">この組み合わせを試算 →</a></li>`; }).join("")}</ol>` : `<p class="muted">条件に合う会社が見つかりませんでした。${MK === "all" ? "" : "右上の国の切り替えを「全体」にすると、ほかの国の会社も候補に入ります。"}</p>`;
 async function maPlanOf(c) { // 会社ページ・質問欄と同じ「買い方」
+  if (c.market === "tw") return maPlanTw(c);
   const id = encodeURIComponent(c.id);
   const [v, R, seg, sect] = await Promise.all([getJSON(`data/u/view/${id}.json`), c.market === "jp" ? getJSON(`data/u/rel/${id}.json`) : null, getJSON(`data/u/seg/${id}.json`), loadSect(c.sec), loadPrices()]);
   return v ? maPlan(v, c.est ? (await loadUnl()).byId[c.id] : sect?.[c.id], R, valuation(v, PRICES), seg) : null;
@@ -308,7 +315,7 @@ async function drawMACo(c) {
   const [B, T, P, H, W] = await Promise.all([maBuyers(c.id), maTargets(c.id), maPlanOf(c), maDeepOf(c.id), c.market === "us" ? getJSON(`data/u/holders/${encodeURIComponent(c.id)}.json`) : null]);
   if (location.hash !== want) return;
   document.title = `${maName(c)}のM&A | ${SITE}`;
-  const n = esc(maName(c)), place = MK === "all" ? "日米" : mkt(MK);
+  const n = esc(maName(c)), place = maPlace();
   const keys = P ? P.methods.slice(0, 2).map(m => m.key) : [];
   let nb = 6, nt = 6;
   $("#app").innerHTML = `
@@ -347,8 +354,12 @@ function maCautions(b, t, d, held, p) {
     if (b.revY > 2e10 && t.revY > 5e9 && ((held <= 0.2 && to > 0.2) || (held <= 0.5 && to > 0.5))) out.push("売上の規模から、公正取引委員会への事前の届出が必要になりそうです（国内売上が買い手のグループで200億円超、相手で50億円超のとき。ここでは連結の売上で見ています）。");
     if (t.est) out.push("値段は、純資産と上場同業のPBRから見積もった推定です。非上場の株は売りにくいぶん安く、支配権がつくぶん高くなることがあり、決まるのは交渉です。", t.kk ? "決算公告は要旨だけで、借入の内訳・土地の含み損益・簿外の債務は分かりません。買う前の調査（デューデリジェンス）が上場企業より重くなります。" : "非上場でも有価証券報告書を出している会社なので、株をまとめて買うときは公開買付け（TOB）が必要になることがあります。");
     else if (to > 0.3 && held < 0.5) out.push("持ち株が30%を超える買い方なので、原則として公開買付け（TOB）が必要です。");
+  } else if (t.market === "tw") {
+    if (to >= 0.2 && held < 0.2) out.push("50日以内に台湾の上場会社の株を20%以上取得するときは、公開買付けが必要です。");
+    if (b.market !== "tw") out.push("海外の会社が台湾の上場会社の株を10%以上取得するときは、経済部の投資審議司の許可が前もって必要です。為替でも買う金額が変わります。");
   } else if (b.market === "jp") out.push("米国の会社を買うときは、独占禁止法（HSR法）の届出に加え、事業の内容によっては対米外国投資委員会（CFIUS）の審査があります。為替でも買う金額が変わります。");
   else if (t.market === "jp") out.push("海外の会社が日本の会社を買うときは、業種によって外為法の事前届出が必要です。");
+  if (b.market === "tw" || t.market === "tw") out.push(`台湾の会社の${twBasis()}です。季節で売上が大きく動く会社では、実際の1年分とずれます。`);
   if (b.sec === t.sec && b.market === t.market) {
     const all = MA.rows.filter(c => !c.est && c.sec === b.sec && c.market === b.market).reduce((s, c) => s + c.revY, 0), sh = (b.revY + t.revY) / all;
     if (sh >= 0.25) out.push(`2社を合わせると、${mkt(b.market)}の上場${MA.O.sectors[b.sec]}の売上の${Math.round(sh * 100)}%になります。独占禁止法の審査が長引くおそれがあります。`);
@@ -365,7 +376,7 @@ async function drawDeal(b, t) {
   const held = by[b.id] || 0, p = maDefaults(b, t), nb = maName(b), nt = maName(t);
   document.title = `${nb}が${nt}を買収したら | ${SITE}`;
   const F = [["prem", t.est ? "推定額への上乗せ" : "株価への上乗せ", "%", 0, 100, 5], ["stake", "買った後の持ち株", "%", 34, 100, 1], ["syn", "相乗効果（相手の売上に対する利益の増加）", "%", 0, 15, 0.5], ["stock", "自社の株で払う割合", "%", 0, 100, 5],
-    ["cash", "手元の現金を使う割合", "%", 0, 100, 5], ["rate", "借入の金利", "%", 0, 10, 0.1], ["years", "のれんの償却年数（0＝償却しない）", "年", 0, 20, 1], ["want", "求める利回り", "%", 1, 15, 0.5]].filter(f => !(b.fin && f[0] === "cash") && !(b.est && f[0] === "stock") && !(t.rev == null && f[0] === "syn"));
+    ["cash", "手元の現金を使う割合", "%", 0, 100, 5], ["rate", "借入の金利", "%", 0, 10, 0.1], ["years", "のれんの償却年数（0＝償却しない）", "年", 0, 20, 1], ["want", "求める利回り", "%", 1, 15, 0.5]].filter(f => !((b.fin || b.cash == null) && f[0] === "cash") && !(b.est && f[0] === "stock") && !(t.rev == null && f[0] === "syn"));
   $("#app").innerHTML = `
     <nav class="crumb"><a href="#">← 入口</a><span>/ <a href="#ma">M&A</a> / <a href="#ma=${t.id}">${esc(nt)}</a> /</span><span>試算</span></nav>
     <section class="sim-hero"><h1>${esc(nb)}が${esc(nt)}を買収したら</h1>${held >= 0.005 ? `<p class="muted">${esc(nb)}はすでに${esc(nt)}の${pct(held)}を持っています。残りを買う計算です。</p>` : ""}${maLive(t)}<div id="ma-v" aria-live="polite"></div></section>
@@ -376,7 +387,7 @@ async function drawDeal(b, t) {
     <section class="panel"><h2>気をつけたいこと</h2><ul class="points" id="ma-care"></ul></section>
     <section class="panel ma-start"><div id="ma-p1"></div><div id="ma-p2"></div><p class="chips"><a class="chip" href="#ma=${b.id}&by=${t.id}">買い手と相手を入れ替える</a><a class="chip" href="#ma=${t.id}">${esc(nt)}の買い手候補と買い方</a><a class="chip" href="#co=${b.id}">${esc(nb)}の会社ページ</a><a class="chip" href="#co=${t.id}">${esc(nt)}の会社ページ</a></p></section>
     <p class="note">買った効果が1年分そろったときの姿です。相手の利益は直近の通期のまま続くとし（「元が取れるまで」だけは、3年後までの利益の予測を入れ、4年目からは3年後の利益が続くとしています）、${b.cur !== t.cur ? `通貨は1${esc(b.cur === "JPY" ? t.cur : b.cur)}＝${FX[b.cur === "JPY" ? t.cur : b.cur]}円の目安で換算し、` : ""}金利は期間中一定、のれんは「払う金額−相手の純資産」で計算しています。${b.amort ? "日本基準の会社は、のれんを20年以内で毎年費用にします（ここでは初め10年）。" : "買い手は国際基準か米国基準なので、のれんは毎年の費用にせず、価値が下がったときに損失を出します。"}特別損益で直近の純利益がぶれている会社は、結果も大きくぶれます。</p>${maNote()}`;
-  const M = v => moneyU(v, b.cur), eps = v => v == null ? "—" : b.cur === "JPY" ? v.toFixed(1) + "円" : "$" + v.toFixed(2);
+  const M = v => moneyU(v, b.cur), eps = v => v == null ? "—" : b.cur === "JPY" ? v.toFixed(1) + "円" : b.cur === "TWD" ? v.toFixed(2) + "台湾ドル" : "$" + v.toFixed(2);
   const draw = () => {
     const d = maDeal(b, t, held, p), [ttl, lv, msg] = maVerdict(d, p), rk = maRank(b, t, d.rev, d.had);
     F.forEach(([k, , u]) => $("#o-" + k).textContent = (k === "years" && !p[k] ? "償却しない" : p[k] + u));
@@ -388,7 +399,7 @@ async function drawDeal(b, t) {
       ${kp("払う金額", M(d.price), `買い手の${b.est ? "推定額" : "時価総額"}の${Math.round(d.price / b.cap * 100)}%`)}
       ${kp("元が取れるまで", d.payback == null ? "取れない" : d.payback > 99 ? "99年超" : d.payback.toFixed(1) + "年", `今の利益での利回り ${pct(d.yld)}（求める利回り ${p.want}%）`)}
       ${kp("1株利益の変化", d.epsUp == null ? "—" : `<i class="${cls(d.epsUp)}">${signPct(d.epsUp)}</i>`, `${eps(d.eps0)} → ${eps(d.eps1)}`)}
-      ${kp("新しい借入", M(d.debt), d.debt > 0 ? `返すのに約${isFinite(d.debtYears) ? d.debtYears.toFixed(1) : "—"}年分の営業CF${d.de != null ? `・自己資本の${d.de.toFixed(2)}倍` : ""}` : "借入なし")}</div>
+      ${kp("新しい借入", M(d.debt), d.debt > 0 ? `${isFinite(d.debtYears) && b.ocf != null ? `返すのに約${d.debtYears.toFixed(1)}年分の営業CF` : "返す力は営業CFのデータが無く不明"}${d.de != null ? `・自己資本の${d.de.toFixed(2)}倍` : ""}` : "借入なし")}</div>
       <div class="ma-pay" aria-hidden="true">${parts.map(([, v, k]) => `<i class="p-${k}" style="width:${v / d.price * 100}%"></i>`).join("")}</div><p class="qleg ma-leg">${parts.map(([l, v, k]) => `<span><i class="p-${k}"></i>${l} ${M(v)}</span>`).join("")}</p>
       <ul class="points"><li><b>払ってよい上限</b><span>${d.maxPrem == null || d.earn <= 0 ? "相手が利益を出していないため、今の条件では求める利回りに届く価格がありません。" : d.maxPrem < 0 ? `求める利回り${p.want}%なら、${t.est ? "推定額" : "今の株価"}より${pct(-d.maxPrem)}安くないと見合いません。` : `求める利回り${p.want}%なら、${t.est ? "推定額" : "株価"}への上乗せは${Math.round(d.maxPrem * 100)}%までです。`}</span></li>
       <li><b>必要な相乗効果</b><span>${d.needSyn > 0 ? `この金額に見合うには、年${M(d.needSyn)}${d.synPct != null ? `（相手の売上の${pct(d.synPct)}）` : ""}の利益の上積みが要ります。` : "相手の今の利益だけで、求める利回りに届きます。"}</span></li>

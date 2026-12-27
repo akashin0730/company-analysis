@@ -4,6 +4,7 @@
   --text: #1f2328; --text-2: #5b6270; --accent: #2f5bd3; --accent-soft: #eef2fc; --grid: #ece8de;
   --jp: #2f5bd3; --jp-soft: rgba(47, 91, 211, .5); --jp-text: #2f5bd3;
   --us: #e07a3a; --us-soft: rgba(224, 122, 58, .5); --us-text: #b4541a;
+  --tw: #14907a; --tw-soft: rgba(20, 144, 122, .5); --tw-text: #0c6b5a;
   --warm: #fff4e8; --warm-b: #e8b98f;
   --ink: #1f2328; --ink-2: #2c313a; --ink-text: #f7f5f0; --ink-muted: #bfc4cc; --ink-line: #4a505b;
   --s1: #2f5bd3; --s2: #e07a3a; --s3: #00a888;
@@ -16,6 +17,7 @@
     --text: #eceae4; --text-2: #a3a9b4; --accent: #7d9df0; --accent-soft: #232c44; --grid: #2a2e34;
     --jp: #5b82ee; --jp-soft: rgba(91, 130, 238, .55); --jp-text: #8aa6f3;
     --us: #ec8a4c; --us-soft: rgba(236, 138, 76, .55); --us-text: #f0a06e;
+    --tw: #3dbfa5; --tw-soft: rgba(61, 191, 165, .55); --tw-text: #6fd6c1;
     --warm: #33281e; --warm-b: #6d4d33;
     --ink: #0e1013; --ink-2: #1c1f24; --ink-text: #eceae4; --ink-muted: #a3a9b4; --ink-line: #3a3f47;
     --s1: #5b82ee; --s2: #ec8a4c; --s3: #2cc4a2;
@@ -28,6 +30,7 @@
   --text: #eceae4; --text-2: #a3a9b4; --accent: #7d9df0; --accent-soft: #232c44; --grid: #2a2e34;
   --jp: #5b82ee; --jp-soft: rgba(91, 130, 238, .55); --jp-text: #8aa6f3;
   --us: #ec8a4c; --us-soft: rgba(236, 138, 76, .55); --us-text: #f0a06e;
+  --tw: #3dbfa5; --tw-soft: rgba(61, 191, 165, .55); --tw-text: #6fd6c1;
   --warm: #33281e; --warm-b: #6d4d33;
   --ink: #0e1013; --ink-2: #1c1f24; --ink-text: #eceae4; --ink-muted: #a3a9b4; --ink-line: #3a3f47;
   --s1: #5b82ee; --s2: #ec8a4c; --s3: #2cc4a2;
@@ -75,7 +78,7 @@ main { padding-bottom: 40px; display: flex; flex-direction: column; gap: 24px; }
 .chip[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); }
 .chip.warm { background: var(--warm); border-color: var(--warm-b); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px; vertical-align: middle; }
-.dot.jp { background: var(--jp); } .dot.us { background: var(--us); }
+.dot.jp { background: var(--jp); } .dot.us { background: var(--us); } .dot.tw { background: var(--tw); }
 .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); margin-bottom: 10px; }
 .crumb { display: flex; gap: 8px; flex-wrap: wrap; font-size: 14px; color: var(--text-2); }
 .crumb a { text-decoration: none; }
@@ -141,7 +144,7 @@ br.sp { display: none; }
 .co-main h1 { font-size: clamp(32px, 5vw, 46px); font-weight: 900; margin: 0; line-height: 1.2; }
 .co-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .badge { font-size: 13px; font-weight: 600; border-radius: 6px; padding: 3px 8px; }
-.badge.jp { background: var(--accent-soft); color: var(--jp-text); } .badge.us { background: var(--warm); color: var(--us-text); }
+.badge.jp { background: var(--accent-soft); color: var(--jp-text); } .badge.us { background: var(--warm); color: var(--us-text); } .badge.tw { background: var(--soft); border: 1px solid var(--tw); color: var(--tw-text); }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; }
 .tags span { font-size: 13px; border: 1px solid var(--chip); border-radius: 999px; padding: 5px 12px; background: var(--surface); }
 .kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; flex: 0 1 340px; min-width: 260px; }
