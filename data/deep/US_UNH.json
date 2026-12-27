@@ -1,0 +1,239 @@
+{
+ "id": "US_UNH",
+ "name": "ユナイテッドヘルス・グループ（UnitedHealth）",
+ "by": "hand",
+ "read": "2026-12-28",
+ "headline": "買収で巨大になった米国の医療保険の最大手が、南米と英国から撤退中。国内の在宅医療と医療の金融に絞り、2027年は1株利益13%増をねらう",
+ "one_liner": "米国最大の医療保険会社。保険に加え、診療所・薬の管理・医療データの「オプタム」も持つ。",
+ "pillars": [
+  {
+   "name": "ユナイテッドヘルスケア（保険）",
+   "detail": "2026年7〜9月の売上863億ドル。加入者は4,830万人"
+  },
+  {
+   "name": "オプタム・ヘルス",
+   "detail": "診療所や在宅医療。売上229億ドル。もうけの率は3.2%で立て直し中"
+  },
+  {
+   "name": "オプタムRx",
+   "detail": "薬の給付の管理。売上399億ドル"
+  },
+  {
+   "name": "オプタム・インサイト",
+   "detail": "医療データと事務の代行。売上55億ドルと小さいが、営業利益は13億ドルと大きい"
+  }
+ ],
+ "plan": {
+  "name": "2027年の見通しと長期目標（2026年12月発表）",
+  "period": "2027年〜（長期目標は期限なし）",
+  "status": "立て直しの途中",
+  "summary": "2025年に利益が大きく落ち込み、立て直しの途中です。2027年は加入者を減らしてでも、もうけの出る契約に絞ります。長い目では1株利益を年13〜16%伸ばすとしています。中期経営計画という形ではなく、2026年12月に出した翌年の見通しと、説明会で話した長期の目標です。",
+  "targets": [
+   {
+    "label": "売上高（2027年）",
+    "target": "4,570億ドル超",
+    "actual": "4,476億ドル",
+    "actual_when": "2025年",
+    "status": "",
+    "note": "加入者を減らすので、伸びは小さい"
+   },
+   {
+    "label": "調整後の1株利益（2027年）",
+    "target": "23.50ドル超",
+    "actual": "約20.75ドル",
+    "actual_when": "2026年の見通し",
+    "status": "13%超の増加",
+    "note": "長期の目標は年13〜16%の伸び"
+   },
+   {
+    "label": "営業キャッシュフロー（2027年）",
+    "target": "250億ドル超",
+    "actual": "197億ドル",
+    "actual_when": "2025年",
+    "status": "",
+    "note": "2026年は1〜9月だけで251億ドル"
+   },
+   {
+    "label": "オプタム・ヘルスの利益率",
+    "target": "6〜8%（従来の事業は2028年までに）",
+    "actual": "3.2%",
+    "actual_when": "2026年7〜9月",
+    "status": "立て直し中",
+    "note": "2027年は4%超を見込む"
+   },
+   {
+    "label": "負債の割合（負債÷負債と資本の合計）",
+    "target": "約40%（2026年末）",
+    "actual": "41.7%",
+    "actual_when": "2026年9月末",
+    "status": "あと1.7ポイント",
+    "note": ""
+   }
+  ],
+  "policies": [
+   {
+    "title": "もうからない契約を減らす",
+    "detail": "2027年は、企業向けの加入者が120万〜150万人、低所得者向けが約51万5,000〜68万5,000人減る見込み。"
+   },
+   {
+    "title": "オプタムの組み替え",
+    "detail": "薬の配達や点滴などの事業を、2027年1月にオプタムRxからオプタム・ヘルスに移す。"
+   },
+   {
+    "title": "米国に集中",
+    "detail": "英国の事業を売り、南米に残る事業も売却中。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "AIへの投資（2026〜27年）",
+    "value": "約36億ドル",
+    "note": "2028年以降までに約80億ドルの効果を見込む"
+   }
+  ],
+  "returns": "2026年は9月までに自社株買い50億ドルと配当62億ドル。",
+  "src": [
+   {
+    "label": "8-K 2027年の見通し（2026年12月15日）",
+    "url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000288/unh-20261215.htm"
+   },
+   {
+    "label": "2026年7〜9月期 決算発表",
+    "url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000255/earningsrelease3q26unh.htm"
+   },
+   {
+    "label": "MarketBeat 説明会の要約（2026年12月）",
+    "url": "https://www.marketbeat.com/instant-alerts/event-unitedhealth-group-targets-457-billion-in-revenue-as-optum-reshuffle-and-ai-spending-take-shape-2026-12-16/"
+   }
+  ]
+ },
+ "dx": {
+  "name": "AIへの投資",
+  "summary": "2026〜27年に約36億ドルを使い、保険の事務を減らします。",
+  "points": [
+   {
+    "title": "事前承認をその場で",
+    "detail": "治療の前に保険会社の許可を取る手続きの8割を、2027年末までに即時に判断する目標。"
+   },
+   {
+    "title": "手続きそのものも減らす",
+    "detail": "事前承認が必要な項目は、すでに約3割減らした。"
+   }
+  ],
+  "src": [
+   {
+    "label": "MarketBeat 説明会の要約（2026年12月）",
+    "url": "https://www.marketbeat.com/instant-alerts/event-unitedhealth-group-targets-457-billion-in-revenue-as-optum-reshuffle-and-ai-spending-take-shape-2026-12-16/"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-28",
+  "style": "医療の会社を次々に買ってオプタムを作ってきた。今は海外を手放し、米国内の買収に絞っている",
+  "want": [
+   {
+    "what": "日帰り手術の施設、点滴、専門の診療、医療の金融",
+    "why": "2026年12月の説明会で、オプタム・ヘルスとオプタム・インサイトの買収を積極的に進めると財務の責任者が話した",
+    "url": "https://www.marketbeat.com/instant-alerts/event-unitedhealth-group-targets-457-billion-in-revenue-as-optum-reshuffle-and-ai-spending-take-shape-2026-12-16/",
+    "src": "MarketBeat"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-07",
+    "side": "買った",
+    "target": "アレジアス（米国、医療費の積立口座の仕組み）",
+    "price": "非公表",
+    "deal": "オプタムの金融部門が買収",
+    "aim": "医療費の積立や支払いの仕組みを、ほかの保険会社や金融機関にも売る",
+    "url": "https://www.healthcarefinancenews.com/news/optum-financial-closes-acquisition-alegeus-technologies",
+    "src": "Healthcare Finance News"
+   },
+   {
+    "date": "2026-03",
+    "side": "売った",
+    "target": "オプタムUK（旧EMIS、英国の診療所向けソフト）",
+    "price": "12億〜14億ポンド（報道）",
+    "deal": "投資会社TPGに売却",
+    "aim": "海外をたたみ、米国に集中",
+    "after": "2023年10月に約12億ポンドで買ったばかりだった。手取りの4億ドルは自社の財団に寄付",
+    "url": "https://www.beckershospitalreview.com/hospital-transactions-and-valuation/unitedhealth-completes-sale-of-uk-business-to-tpg/",
+    "src": "Becker's"
+   },
+   {
+    "date": "2025-12",
+    "side": "売った",
+    "target": "バンメディカ（チリ・コロンビアの保険と病院）",
+    "price": "10億ドル",
+    "deal": "ブラジルの投資会社パトリアに売却で合意（報道の月）",
+    "aim": "南米から完全に撤退",
+    "after": "2018年に買った会社。2026年9月末の時点では、まだ手続き中。南米の損失は、2023年に撤退したブラジルと合わせて83億ドル",
+    "url": "https://www.benzinga.com/m-a/25/12/49134379/unitedhealth-unwinds-last-south-america-asset-in-1-billion-banmedica-sale",
+    "src": "Benzinga"
+   },
+   {
+    "date": "2025-08",
+    "side": "買った",
+    "target": "アメディシス（米国、在宅医療・ホスピス）",
+    "stake": "100%",
+    "price": "33億ドル",
+    "deal": "合併",
+    "aim": "LHCに続き、在宅医療を広げる",
+    "after": "司法省に訴えられ、164の拠点を売ることを条件に和解",
+    "url": "https://www.healthcaredive.com/news/unitedhealth-amedisys-deal-closes-doj/757742/",
+    "src": "Healthcare Dive"
+   },
+   {
+    "date": "2023-10",
+    "side": "買った",
+    "target": "EMIS（英国、診療所向けソフト）",
+    "price": "約12億ポンド",
+    "deal": "全体を買収",
+    "after": "2026年3月に売却",
+    "url": "https://www.beckershospitalreview.com/hospital-transactions-and-valuation/unitedhealth-completes-sale-of-uk-business-to-tpg/",
+    "src": "Becker's"
+   },
+   {
+    "date": "2023-02",
+    "side": "買った",
+    "target": "LHCグループ（米国、在宅医療）",
+    "stake": "100%",
+    "price": "54億ドル",
+    "deal": "合併",
+    "aim": "病院より安くすむ在宅の医療を、オプタムに加える",
+    "url": "https://fiercehealthcare.com/payers/unitedhealth-lhc-group-close-54b-merger-deal",
+    "src": "Fierce Healthcare"
+   },
+   {
+    "date": "2022-10",
+    "side": "買った",
+    "target": "チェンジ・ヘルスケア（米国、医療費の請求と支払いの仕組み）",
+    "stake": "100%",
+    "price": "138億ドル",
+    "deal": "合併",
+    "aim": "医療のお金の流れをデータでつかむ",
+    "after": "司法省が止めようと訴えたが、裁判で勝って完了。請求の点検ソフトは22億ドルでTPGに売る条件だった",
+    "url": "https://www.stblaw.com/about-us/news/view/2022/10/03/change-healthcare-unitedhealth-combination-closes-after-antitrust-win-against-doj",
+    "src": "Simpson Thacher（法律事務所）"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2026-03",
+    "who": "バークシャー・ハサウェイ（バフェットの投資会社）",
+    "before": "約0.56%",
+    "after": "0%",
+    "note": "2025年春に買った約504万株を、2026年1〜3月に全部売った。売却額は約15億ドル（推定）",
+    "url": "https://fourweekmba.com/berkshire-unitedhealth-unh-exit-estimated-1-5-billion-then-1-75-billion-now/",
+    "src": "FourWeekMBA（13Fの集計）"
+   }
+  ],
+  "caveat": "診療所などの小さな買収は、件数が多く拾えていません。バンメディカの売却が完了したという発表は見つかりませんでした。"
+ },
+ "takeaways": [
+  "買収は当局とのたたかいになりがちです。チェンジは裁判で勝って完了、アメディシスは164拠点の売却が条件でした。大きすぎて、次の大型買収も簡単ではありません（Claudeの読み）。",
+  "海外での買収はうまくいきませんでした。南米だけで83億ドルの損失。英国の会社も2年半で手放しました。",
+  "2025年の営業利益は190億ドルと、前の年の323億ドルから4割減りました。2027年の見通しは295億ドル超で、まだ元の水準には戻りません。"
+ ],
+ "caveat": "2027年の見通しは、一部を説明会の要約記事で読みました。会社の発表と記事で数字の食い違いは見つかっていません。"
+}

@@ -1,0 +1,158 @@
+{
+ "id": "US_AAPL",
+ "name": "アップル（Apple）",
+ "by": "hand",
+ "read": "2026-12-28",
+ "headline": "大きな買収はしない会社。2026年1月に約20億ドルで買ったQ.aiが、史上2番目の大きさ。同じ年度の自社株買いは864億ドルで、その40倍を超える",
+ "one_liner": "iPhoneを中心に、Mac・iPad・イヤホンと、アプリや音楽などのサービスを世界で売る会社。",
+ "pillars": [
+  {
+   "name": "iPhone",
+   "detail": "2026年7〜9月の売上576億ドル（17%増）。全社の半分"
+  },
+  {
+   "name": "サービス",
+   "detail": "アプリ販売・音楽・動画・クラウドなど。売上316億ドル（10%増）。粗利の率は76%と、製品（37.2%）の2倍"
+  },
+  {
+   "name": "Mac・iPad・身につける機器",
+   "detail": "Mac 108億ドル、iPad 62億ドル、時計やイヤホンなど83億ドル"
+  }
+ ],
+ "no_plan": "中期の数値目標は公表していない（決算発表と説明会で確認）。3カ月先の見通しだけを出している。2026年10〜12月は売上高7〜10%増、粗利の率は45〜46%。部品のメモリの値上がりと、Siri AIの立ち上げの費用で、7〜9月の47.9%から下がる見込み。",
+ "dx": {
+  "name": "AI（Apple IntelligenceとSiri AI）",
+  "summary": "AIの機能を強くするため、研究開発費を大きく増やしています。",
+  "points": [
+   {
+    "title": "研究開発費が3割増",
+    "detail": "2026年9月期は458億ドル（前の年度は346億ドル）。"
+   },
+   {
+    "title": "25億台の土台",
+    "detail": "使われている機器は25億台を超える。ここにAIの機能を配れるのが強み。"
+   }
+  ],
+  "src": [
+   {
+    "label": "2026年7〜9月期 決算説明会の書き起こし（Motley Fool）",
+    "url": "https://www.fool.com/earnings/call-transcripts/2026/11/02/apple-aapl-q4-2026-earnings-call-transcript/"
+   },
+   {
+    "label": "年次報告書 10-K（2026年9月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/aapl-20260926.htm"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-28",
+  "style": "小さな会社を「技術と人」のために静かに買い、自社の製品に溶かし込む。価格もほとんど明かさない",
+  "want": [
+   {
+    "what": "AI、音声、センサーなどの小さな技術会社",
+    "why": "2026年に明らかになった買収はAI・音声・データ・センサーに集中している。研究開発を増やし、AIの強化を急いでいる（Claudeの読み）",
+    "url": "https://www.macrumors.com/guide/apple-acquisition/",
+    "src": "MacRumors"
+   }
+  ],
+  "budget": [
+   {
+    "label": "自社株買いの枠（2026年4月に追加）",
+    "value": "最大1,000億ドル",
+    "note": "買収の枠は公表していない。余ったお金は株主に返すのが基本",
+    "url": "https://apple.com/newsroom/2026/04/apple-reports-second-quarter-results/",
+    "src": "アップルの発表"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-10",
+    "side": "買った",
+    "target": "アセンド（Ascend.io、データ処理のAI）",
+    "price": "非公表",
+    "deal": "EUへの届け出で明らかに（公表の月）。社員を迎え、技術を使う権利を得る形",
+    "aim": "AIの技術者の確保",
+    "url": "https://9to5mac.com/2026/10/30/apple-acquires-ascend%E2%80%A4io-an-agentic-ai-engineering-startup/",
+    "src": "9to5Mac"
+   },
+   {
+    "date": "2026-09",
+    "side": "買った",
+    "target": "ソネラ（米国、体から出る磁気を測るセンサー）",
+    "price": "非公表",
+    "deal": "EUへの届け出で明らかに（公表の月）",
+    "aim": "身につける機器の健康機能に使えそう（Claudeの読み）",
+    "url": "https://www.macrumors.com/guide/apple-acquisition/",
+    "src": "MacRumors"
+   },
+   {
+    "date": "2026-03",
+    "side": "買った",
+    "target": "MotionVFX（ポーランド、動画編集の部品）",
+    "price": "非公表",
+    "deal": "買収",
+    "url": "https://aventis-advisors.com/apple-acquisitions/",
+    "src": "Aventis Advisors"
+   },
+   {
+    "date": "2026-01",
+    "side": "買った",
+    "target": "Q.ai（イスラエル、音声のAI）",
+    "price": "約20億ドル（報道）",
+    "deal": "創業者らもアップルに移る",
+    "aim": "顔のわずかな動きから、声に出さない言葉を読み取る技術。イヤホンや眼鏡で使える可能性がある",
+    "after": "トップは、Face IDのもとになったプライムセンスの創業者。会社を2度アップルに売ったことになる",
+    "url": "https://www.macrumors.com/2026/01/29/apple-second-biggest-acquisition-ever/",
+    "src": "MacRumors"
+   },
+   {
+    "date": "2025-02",
+    "side": "買った",
+    "target": "ピクセルメーター（写真編集アプリ）",
+    "price": "非公表",
+    "deal": "2024年11月に発表",
+    "after": "アプリは続ける方針と発表していた",
+    "url": "https://aventis-advisors.com/apple-acquisitions/",
+    "src": "Aventis Advisors"
+   },
+   {
+    "date": "2019-12",
+    "side": "買った",
+    "target": "インテルのスマホ用モデム事業",
+    "price": "10億ドル",
+    "deal": "社員約2,200人と、通信の特許をまとめて取得",
+    "aim": "通信用の半導体を自分たちで作る",
+    "url": "https://www.macrumors.com/2019/12/02/apple-intel-modem-deal-completed/",
+    "src": "MacRumors"
+   },
+   {
+    "date": "2014-05",
+    "side": "買った",
+    "target": "ビーツ（米国、ヘッドホンと音楽配信）",
+    "price": "30億ドル",
+    "deal": "買収額26億ドルと、時間をかけて渡す4億ドル（発表の月）",
+    "aim": "音楽配信とイヤホンを強くする",
+    "after": "今も過去最大の買収",
+    "url": "https://apple.com/newsroom/2014/05/28Apple-to-Acquire-Beats-Music-Beats-Electronics",
+    "src": "アップルの発表"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2025-12",
+    "who": "バークシャー・ハサウェイ（バフェットの投資会社）",
+    "after": "約1.6%",
+    "note": "2023年9月の9億1,560万株から売り続け、2億2,790万株に。4分の1まで減ったが、2026年9月まではそのまま持っている",
+    "url": "https://fourweekmba.com/berkshire-sold-apple-aapl-for-about-134-billion-its-235-billion-now/",
+    "src": "FourWeekMBA（13Fの集計）"
+   }
+  ],
+  "caveat": "価格が明かされない買収が多く、ここにあるのは一部です。2026年の案件は、買った時期より公表が何カ月も遅れることがあります。"
+ },
+ "takeaways": [
+  "9月に社長がティム・クックからジョン・ターナスに替わりました。同じころ、現金と借金をつり合わせる方針もやめ、別々に管理すると説明しています。大きな買収に動ける余地は広がりました（Claudeの読み）。",
+  "現金と有価証券は1,370億ドル、借金は800億ドル。買う力は世界でも指折りですが、使い道はほとんど自社株買いです。",
+  "2026年9月期は売上15%増と好調でした。次の3カ月は、メモリの値上がりなどで粗利の率が2ポイントほど下がる見込みです。"
+ ],
+ "caveat": "年次報告書は後半（財務の章）を読めなかったため、年間の数字は決算データ、7〜9月期の数字は報道と説明会の書き起こしを使いました。"
+}
