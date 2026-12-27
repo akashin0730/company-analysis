@@ -1,0 +1,184 @@
+{
+ "id": "US_AMZN",
+ "name": "アマゾン（Amazon.com）",
+ "by": "hand",
+ "read": "2026-12-28",
+ "headline": "AIに会社の形が変わるほど投資中。2026年の設備投資は約2,200億ドル、OpenAIには500億ドルを出資し、衛星通信のグローバルスターも約109億ドルで買収中",
+ "one_liner": "ネット通販の世界最大手。もうけの多くは、企業にコンピューターを貸すクラウド「AWS」で稼ぐ。",
+ "pillars": [
+  {
+   "name": "AWS（クラウド）",
+   "detail": "2026年7〜9月の売上460億ドル（39%増）、営業利益178億ドル。全社の営業利益の6割強"
+  },
+  {
+   "name": "北米の通販など",
+   "detail": "売上1,129億ドル、営業利益87億ドル。通販、有料会員、広告、食品スーパーのホールフーズなど"
+  },
+  {
+   "name": "海外の通販など",
+   "detail": "売上431億ドル、営業利益16億ドル。日本もここ"
+  }
+ ],
+ "no_plan": "中期の数値目標は公表していない（決算発表と四半期報告書で確認）。3カ月先の予想と、設備投資の見通しだけを出している。2026年10〜12月は売上高2,400億〜2,470億ドル（12〜16%増）、営業利益285億〜335億ドル。2026年の設備投資は約2,200億ドルで、ジャシーCEOは2027年は「かなり増える」と話している。",
+ "dx": {
+  "name": "AIへの投資",
+  "summary": "自社の効率化より、AIを使う会社にコンピューターを貸す側として投資しています。",
+  "points": [
+   {
+    "title": "データセンターと自前の半導体",
+    "detail": "2026年の設備投資は約2,200億ドル。自社で設計したAI用の半導体「Trainium」も使う。"
+   },
+   {
+    "title": "受注残は5,780億ドル",
+    "detail": "AWSの、契約したがまだ売上になっていない金額。1年前の2倍を超えた。"
+   }
+  ],
+  "src": [
+   {
+    "label": "2026年7〜9月期 決算発表",
+    "url": "https://ir.aboutamazon.com/news-release/news-release-details/2026/Amazon-com-Announces-Third-Quarter-Results/"
+   },
+   {
+    "label": "AI Polix 決算の解説（2026年10月）",
+    "url": "https://aipolix.com/en-us/news/amazon-q3-2026-aws-39-percent-220-billion-capex-trainium"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-28",
+  "style": "新しい市場への入口を、会社ごと買う。最近は丸ごと買うより、AIの会社に巨額を出資してAWSの客にするやり方が目立つ",
+  "want": [
+   {
+    "what": "衛星通信、AIの開発会社や道具",
+    "why": "低軌道衛星の通信「Amazon Leo」を始めるところで、グローバルスターの電波の権利と衛星が役に立つ。AIではOpenAIとアンソロピックの両方に出資している（Claudeの読み）",
+    "url": "https://ir.aboutamazon.com/news-release/news-release-details/2026/Amazon-com-Announces-Third-Quarter-Results/",
+    "src": "アマゾンの決算発表"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-10",
+    "side": "買った",
+    "target": "DuckLabs（データ分析ソフト「DuckDB」の会社）",
+    "deal": "7〜9月期の決算で買収を公表（発表の月）",
+    "url": "https://ir.aboutamazon.com/news-release/news-release-details/2026/Amazon-com-Announces-Third-Quarter-Results/",
+    "src": "アマゾンの決算発表"
+   },
+   {
+    "date": "2026-04",
+    "side": "買った",
+    "target": "グローバルスター（米国、衛星通信）",
+    "target_id": "US_GSAT",
+    "stake": "100%（予定）",
+    "price": "約109億ドル（借金を含む）",
+    "deal": "1株につき現金90ドルか、アマゾン株0.3210株（90ドルが上限）を選ぶ。現金は全体の40%まで。上乗せは約23%",
+    "aim": "スマホと衛星を直接つなぐ通信に入る。大口客のアップルへのサービスも引き継ぐ",
+    "after": "手続き中。独禁法の待機期間が終わり、米通信当局も10月に承認。衛星の入れ替えなどの条件が残り、完了は2027年の予定",
+    "url": "https://www.stocktitan.net/sec-filings/AMZN/10-q-amazon-com-inc-quarterly-earnings-report-0886894d9c78.html",
+    "src": "四半期報告書（StockTitan）"
+   },
+   {
+    "date": "2026",
+    "side": "提携",
+    "target": "OpenAI",
+    "price": "500億ドル（1〜9月）",
+    "deal": "優先株に出資。AWSを使う契約も、今ある380億ドルに、8年で1,000億ドルを追加",
+    "aim": "AI開発の最大手をAWSの大口客にする（Claudeの読み）",
+    "url": "https://www.stocktitan.net/sec-filings/AMZN/10-q-amazon-com-inc-quarterly-earnings-report-0886894d9c78.html",
+    "src": "四半期報告書（StockTitan）"
+   },
+   {
+    "date": "2026",
+    "side": "提携",
+    "target": "アンソロピック（Claudeの開発元）",
+    "price": "合計180億ドル",
+    "deal": "2023〜25年に80億ドルを投じ、2026年1〜9月に議決権のない優先株で100億ドルを追加",
+    "after": "持ち分の値上がりが利益を大きく動かす。2025年7〜9月は税引き前で95億ドルの利益が出て、2026年7〜9月はその反動で純利益が減った",
+    "url": "https://www.stocktitan.net/sec-filings/AMZN/10-q-amazon-com-inc-quarterly-earnings-report-0886894d9c78.html",
+    "src": "四半期報告書（StockTitan）"
+   },
+   {
+    "date": "2023-02",
+    "side": "買った",
+    "target": "ワンメディカル（米国、会員制の診療所）",
+    "stake": "100%",
+    "price": "39億ドル",
+    "deal": "全株式を取得",
+    "aim": "薬局に続き、診療にも入る",
+    "url": "https://fortune.com/2023/02/22/amazon-closes-one-medical-deal-3-9-billion-andy-jassy-health-care-play/",
+    "src": "Fortune"
+   },
+   {
+    "date": "2022-03",
+    "side": "買った",
+    "target": "MGM（米国、映画会社）",
+    "stake": "100%",
+    "price": "85億ドル",
+    "deal": "全株式を取得",
+    "aim": "動画配信のプライム・ビデオを、ネットフリックスなどに負けない品ぞろえにする",
+    "url": "https://fortune.com/2022/03/17/amazon-closes-deal-to-acquire-mgm-studios",
+    "src": "Fortune"
+   },
+   {
+    "date": "2020-06",
+    "side": "買った",
+    "target": "ズークス（米国、自動運転）",
+    "price": "12億ドル（報道）",
+    "deal": "買収を発表した月",
+    "aim": "自動運転の配車サービス",
+    "url": "https://www.itpro.com/business-strategy/acquisition/356241/amazon-snaps-up-driverless-car-startup-zoox-for-12bn",
+    "src": "ITPro"
+   },
+   {
+    "date": "2018-06",
+    "side": "買った",
+    "target": "ピルパック（米国、ネット薬局）",
+    "price": "7億5,300万ドル",
+    "deal": "買収を発表した月",
+    "aim": "薬の通販に入る",
+    "url": "https://wikiwand.com/en/articles/List_of_mergers_and_acquisitions_by_Amazon",
+    "src": "Wikipedia（Wikiwand）"
+   },
+   {
+    "date": "2018-02",
+    "side": "買った",
+    "target": "リング（米国、カメラ付きドアホン）",
+    "price": "8億3,900万ドル",
+    "deal": "買収を発表した月",
+    "aim": "家の中のIT機器を広げる",
+    "url": "https://wikiwand.com/en/articles/List_of_mergers_and_acquisitions_by_Amazon",
+    "src": "Wikipedia（Wikiwand）"
+   },
+   {
+    "date": "2017",
+    "side": "買った",
+    "target": "ホールフーズ・マーケット（米国、食品スーパー）",
+    "stake": "100%",
+    "price": "約137億ドル（借金を含む）",
+    "deal": "1株42ドルの現金",
+    "aim": "食品と実店舗に入る",
+    "after": "この一覧の中では、今も最大の買収",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000865436/000117184317004337/exh_991.htm",
+    "src": "ホールフーズの発表（SEC）"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2026-11",
+    "who": "ジェフ・ベゾス（創業者）",
+    "before": "8.8%",
+    "after": "8.1%",
+    "note": "2月の8.8%は、投票の権利だけを持つ6,820万株も含む数字。11月に株を寄付した。2024年からの売却は合計約196億ドル",
+    "url": "https://sec-api.io/insights/who-holds-amazon-com-inc-amzn-top-13f-holders-at-q3-2026-bezos-8-1-vanguard-7-9-sec-filing-analysis",
+    "src": "sec-api.io（SEC提出書類の集計）"
+   }
+  ],
+  "caveat": "買収の金額は、会社の発表と報道で差があるものがあります（グローバルスターは報道では約116億ドル）。グローバルスターの上乗せ率と手続きの進み具合は報道とまとめサイト、OpenAIとの契約額とアンソロピックへの80億ドルは2026年1〜3月期の四半期報告書の数字です。ロボット掃除機のアイロボットは17億ドルで合意したものの、EUの承認が見込めず2024年1月に取りやめ、9,400万ドルの違約金を払いました。"
+ },
+ "takeaways": [
+  "稼いだお金より投資が大きく、直近12カ月のフリーキャッシュフローは424億ドルの赤字（1年前は148億ドルの黒字）。AIの需要が続くことに大きく賭けています。",
+  "お金の使い道は「買収」から「出資」へ。OpenAIへの500億ドルは、過去最大級の買収だったホールフーズの3倍を超えます。",
+  "大きな買収は当局に止められることもあります。アイロボットはEUの反対で断念しました。グローバルスターも、完了まで1年以上かかる見通しです。"
+ ],
+ "caveat": "年次報告書（10-K）の全文は読めておらず、決算発表と四半期報告書、報道をもとにしています。DXは、自社の業務よりAI事業への投資を中心に書きました。"
+}
