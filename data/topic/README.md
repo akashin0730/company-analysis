@@ -31,9 +31,8 @@
 
 優先: 日米の建設・ハウスメーカー → プラント → 不動産は後回し。
 
-1. `jp-gc-ma` 日本のゼネコンの買収・出資（海外の会社、子会社化）。theme / groups gc / markets jp / 言葉: 買収, M&A, 子会社化, のれん
-2. `us-gc-ma` 米国の設備・電気工事会社の買収。theme / groups mep, civil / markets us / 国名か会社名を必須にした `re:` で書く（`us-gc-labor` と同じ形）
-3. `jp-home-ma` 日本のハウスメーカーの買収（米国の住宅会社、国内の建設会社）。theme / groups home / markets jp / 言葉: 買収, M&A, 子会社化, のれん
+1. `us-gc-ma` 米国の設備・電気工事会社の買収。theme / groups mep, civil / markets us / 国名か会社名を必須にした `re:` で書く（`us-gc-labor` と同じ形）
+2. `jp-home-ma` 日本のハウスメーカーの買収（米国の住宅会社、国内の建設会社）。theme / groups home / markets jp / 言葉: 買収, M&A, 子会社化, のれん
 
 順番が尽きたら、このリストに次のテーマを 3 つ足してから 1 つ作る（建設・住宅・プラントの範囲で。不動産はユーザーに聞いてから）。
 
@@ -57,3 +56,4 @@
 - `jp-home-au` 日本のハウスメーカーの豪州事業（2026-12-26）
 - `us-home-land` 米国のホームビルダーの土地の持ち方（2026-12-27）
 - `jp-gc-realestate` 日本のゼネコンの不動産開発（2026-12-28）
+- `jp-gc-ma` 日本のゼネコンの買収・出資（2026-12-29）
