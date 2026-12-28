@@ -1,0 +1,181 @@
+{
+ "id": "US_GOOGL",
+ "name": "アルファベット（Google）",
+ "by": "hand",
+ "read": "2026-12-29",
+ "headline": "過去最大の295億ドルでWizを買い、AI設備に年2,000億ドル。現金が足りなくなり、自社株買いを止めて株まで売り始めた",
+ "one_liner": "Google検索とYouTubeの広告が柱。クラウドとAIが急成長し、データセンターに巨額を投じている。",
+ "pillars": [
+  {
+   "name": "Google検索など",
+   "detail": "2026年7〜9月の売上634億ドル、12%増。会社の稼ぎ頭"
+  },
+  {
+   "name": "Google Cloud",
+   "detail": "企業向けのクラウドとAI。売上307億ドルで前年の約2倍。営業利益率36.2%"
+  },
+  {
+   "name": "YouTubeなどの広告とサービス",
+   "detail": "動画の広告、有料会員、アプリ、端末"
+  },
+  {
+   "name": "その他の挑戦",
+   "detail": "自動運転のウェイモなど。米国の15の大都市で走っている"
+  }
+ ],
+ "no_plan": "中期経営計画も、売上や利益の数値目標も公表していない。示しているのは設備投資の見通しだけで、2026年は1,950億〜2,050億ドル、2027年はさらに大きく増える（3,000億ドル超と伝える記事もある）。2026年9月末のクラウドの受注残は5,610億ドルで、その55%強が2年以内に売上になる見込み（2026年10月の決算を伝える記事で確認）",
+ "dx": {
+  "name": "AIを自社と顧客に",
+  "summary": "AIを売る側の会社です。自社の開発にも使っています。",
+  "points": [
+   {
+    "title": "Geminiの利用者が10億人超",
+    "detail": "対話AIのアプリで、会社によるとGoogleの歴史でいちばん速く伸びた製品。"
+   },
+   {
+    "title": "自社の開発も速く",
+    "detail": "社内の開発用AIで、Chromeや広告のチームは送り出すプログラムが35%増え、誤りは30%減った。"
+   },
+   {
+    "title": "計算能力も売る",
+    "detail": "自社製のAI用の半導体を、クラウド経由でアンソロピックなどに提供している。"
+   }
+  ],
+  "src": [
+   {
+    "label": "ピチャイCEOの決算コメント（2026年10月）",
+    "url": "https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q3-2026/"
+   },
+   {
+    "label": "Let's Data Science（決算の解説）",
+    "url": "https://letsdatascience.com/blog/google-cloud-doubled-alphabet-burned-9-billion-cash"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-29",
+  "style": "数年に一度、大きな会社を丸ごと買う。YouTubeのように主役に育った例もあれば、モトローラのように売った例もある。最近はAIとクラウドに集中",
+  "want": [
+   {
+    "what": "電力とデータセンター、AI、クラウドの安全対策",
+    "why": "2026年の買収はWizとインターセクトで、出資先はアンソロピック。設備投資の急増とも重なる（Claudeの読み）",
+    "url": "https://fourweekmba.com/ai-alphabets-8-big-deals-cost-63-0b-wiz-alone-was-47/",
+    "src": "FourWeekMBA（会社の開示の集計）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-04",
+    "side": "提携",
+    "target": "アンソロピック（米国、対話AI「Claude」の会社）",
+    "price": "最大400億ドル",
+    "deal": "まず100億ドルを現金で出資し、業績などの条件を満たせば300億ドルを追加する計画（報道の月）",
+    "aim": "AIで競う相手であり、クラウドの大口客でもある",
+    "after": "会社の評価額は3,500億ドル。あわせて、5年で5ギガワット分の計算能力を提供する",
+    "url": "https://www.techrepublic.com/article/news-google-anthropic-40b-investment/",
+    "src": "TechRepublic（ブルームバーグの報道より）"
+   },
+   {
+    "date": "2026-03",
+    "side": "買った",
+    "target": "Wiz（クラウドの安全対策）",
+    "price": "295億ドル（調整後）",
+    "deal": "全体を買収。Googleで過去最大の買収",
+    "aim": "クラウドを安全対策で選んでもらう",
+    "after": "2026年7〜9月のクラウドの売上は前年の約2倍。このうちWizの分は読めた資料に無い",
+    "url": "https://fourweekmba.com/ai-alphabets-8-big-deals-cost-63-0b-wiz-alone-was-47/",
+    "src": "FourWeekMBA（会社の開示の集計）"
+   },
+   {
+    "date": "2026-03",
+    "side": "買った",
+    "target": "インターセクト（米国、電力とデータセンター）",
+    "price": "59億ドル",
+    "deal": "全体を買収",
+    "aim": "AIに要る電力を自前で確保する（Claudeの読み）",
+    "url": "https://fourweekmba.com/ai-alphabets-8-big-deals-cost-63-0b-wiz-alone-was-47/",
+    "src": "FourWeekMBA（会社の開示の集計）"
+   },
+   {
+    "date": "2022-09",
+    "side": "買った",
+    "target": "マンディアント（米国、サイバー攻撃の調査）",
+    "price": "61億ドル",
+    "deal": "全体を買収",
+    "aim": "クラウドの安全対策を強くする",
+    "after": "Wizの買収につながる最初の一手になった（Claudeの読み）",
+    "url": "https://fourweekmba.com/ai-alphabets-8-big-deals-cost-63-0b-wiz-alone-was-47/",
+    "src": "FourWeekMBA（会社の開示の集計）"
+   },
+   {
+    "date": "2021-01",
+    "side": "買った",
+    "target": "フィットビット（米国、腕につける健康端末）",
+    "price": "21億ドル",
+    "deal": "全体を買収",
+    "aim": "腕時計型の端末と健康の分野に入る",
+    "url": "https://fourweekmba.com/ai-alphabets-8-big-deals-cost-63-0b-wiz-alone-was-47/",
+    "src": "FourWeekMBA（会社の開示の集計）"
+   },
+   {
+    "date": "2014-10",
+    "side": "売った",
+    "target": "モトローラの携帯電話",
+    "price": "約29億ドル",
+    "deal": "中国のレノボに売却",
+    "after": "約124億ドルで買った会社の携帯電話の部分を手放した",
+    "url": "https://fourweekmba.com/ai-alphabets-8-big-deals-cost-63-0b-wiz-alone-was-47/",
+    "src": "FourWeekMBA（会社の開示の集計）"
+   },
+   {
+    "date": "2014-02",
+    "side": "買った",
+    "target": "ネスト（米国、家庭用の温度調節器など）",
+    "price": "26億ドル",
+    "deal": "全体を買収",
+    "aim": "家の中の機器に入る",
+    "url": "https://fourweekmba.com/ai-alphabets-8-big-deals-cost-63-0b-wiz-alone-was-47/",
+    "src": "FourWeekMBA（会社の開示の集計）"
+   },
+   {
+    "date": "2008-03",
+    "side": "買った",
+    "target": "ダブルクリック（米国、ネット広告の配信）",
+    "price": "32億ドル",
+    "deal": "現金で買収",
+    "aim": "ほかのサイトに広告を出す仕組みを手に入れる",
+    "url": "https://fourweekmba.com/ai-alphabets-8-big-deals-cost-63-0b-wiz-alone-was-47/",
+    "src": "FourWeekMBA（会社の開示の集計）"
+   },
+   {
+    "date": "2006-11",
+    "side": "買った",
+    "target": "YouTube（動画）",
+    "price": "11.9億ドル（発表時は16.5億ドル）",
+    "deal": "株式交換で買収",
+    "aim": "動画に入る",
+    "after": "今では広告の柱の一つ",
+    "url": "https://fourweekmba.com/ai-alphabets-8-big-deals-cost-63-0b-wiz-alone-was-47/",
+    "src": "FourWeekMBA（会社の開示の集計）"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2026-09",
+    "who": "バークシャー・ハサウェイ（バフェットが育てた投資会社）",
+    "before": "49億ドル分（2025年9月末）",
+    "after": "364億ドル分・約1億598万株（2026年9月末）",
+    "note": "2025年に初めて買い、1年で大きく積み増した。株全体の約0.9%にあたる（計算はClaude）。バークシャーが持つ株の中で3番目に大きい",
+    "url": "https://fourweekmba.com/ai-berkshire-ranks-apple-1st-of-27-stocks-alphabet-is-3rd/",
+    "src": "FourWeekMBA（13Fの集計。2025年の額はブルームバーグ）"
+   }
+  ],
+  "caveat": "金額は会社の年次報告などを集めた記事の数字です。小さな買収や、技術だけを使わせてもらう契約は拾っていません。"
+ },
+ "takeaways": [
+  "2026年7〜9月は、設備投資514億ドルが事業で得た現金423億ドルを上回り、91億ドルの持ち出しでした。自社株買いは前年の115億ドルからゼロになりました。",
+  "足りない分は借金と新しい株で集めています。社債で287億ドル、市場での株の売り出しで約124億ドル。長期の借金は1,251億ドルと、2025年末の465億ドルから大きく増えました。",
+  "クラウドは売上が2倍になっても利益率が36.2%に上がりました。投資が売上に変わっている証拠ですが、受注残にはAI企業の大口契約が含まれるとみられ、相手の体力にも左右されます（Claudeの読み）。"
+ ],
+ "caveat": "決算の数字は、会社の資料を伝える記事3本で読みました。2026年の設備投資の見通しは、引き上げと書く記事と据え置きと書く記事があります（金額は同じ）。"
+}
