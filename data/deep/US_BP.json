@@ -1,0 +1,214 @@
+{
+ "id": "US_BP",
+ "name": "BP",
+ "by": "hand",
+ "read": "2026-12-29",
+ "headline": "60年続けた北海の油田まで売り、借金を減らす。2026年12月の新しい計画は、石油とガスへの回帰と2030年までの立て直し",
+ "one_liner": "英国の大手石油・ガス会社。再生可能エネルギーに広げすぎた反省から、事業を売って借金を減らし、石油とガスに戻っている。",
+ "pillars": [
+  {
+   "name": "石油・ガスの採掘",
+   "detail": "稼ぎの柱。英国の北海を手放し、米国などの利益の厚い油田に絞る"
+  },
+  {
+   "name": "製油所・給油所",
+   "detail": "ドイツの製油所を売り、オーストリアの給油所も売却で合意"
+  },
+  {
+   "name": "潤滑油のカストロール",
+   "detail": "2026年11月に65%を売り、残りは35%"
+  },
+  {
+   "name": "低炭素",
+   "detail": "埋め立て地のガスを売るアーキアを売り出し中"
+  }
+ ],
+ "plan": {
+  "name": "戦略と見通しの更新（2026年12月15日発表）",
+  "period": "2025〜2030年",
+  "status": "発表したばかり",
+  "summary": "借金を減らしてから株主への還元を増やす、という順番の計画です。2027年末までに自社株買いを再開する考えです。",
+  "targets": [
+   {
+    "label": "調整後の負債の割合",
+    "target": "15〜25%",
+    "actual": "50%",
+    "actual_when": "2025年末",
+    "status": "まだ遠い",
+    "note": "優先株に近い債券など、借金に近いものも含めた会社独自の計算"
+   },
+   {
+    "label": "もうけの効率（使った資本に対する利益、2030年）",
+    "target": "15%超",
+    "actual": "11%",
+    "actual_when": "2025年",
+    "status": "あと4ポイント超",
+    "note": "ROACEと呼ぶ指標"
+   },
+   {
+    "label": "事業の運営費（2030年）",
+    "target": "約160億ドル",
+    "actual": "220億ドル",
+    "actual_when": "2025年",
+    "status": "あと約60億ドル",
+    "note": "35億ドル超の節約を含む。残りは事業の売却などによるとみられる（Claudeの読み）"
+   },
+   {
+    "label": "調整後の1株利益の伸び（2025〜2030年）",
+    "target": "年10%超",
+    "actual": "",
+    "actual_when": "",
+    "status": "",
+    "note": ""
+   },
+   {
+    "label": "石油・ガスの生産の伸び（2027〜2030年）",
+    "target": "年2%",
+    "actual": "",
+    "actual_when": "",
+    "status": "",
+    "note": "2027年までは年1%ほど減る"
+   },
+   {
+    "label": "借金などの合計（2026年末）",
+    "target": "約340億〜360億ドル",
+    "actual": "578億ドル",
+    "actual_when": "2025年末",
+    "status": "大きく減る見込み",
+    "note": ""
+   }
+  ],
+  "policies": [
+   {
+    "title": "利益の薄い油田を、厚い油田に入れ替える",
+    "detail": "1バレルあたり平均4ドルしか稼げない油田を売り、約17ドルを見込む油田に替える。"
+   },
+   {
+    "title": "投資を絞る",
+    "detail": "今の事業を保つ投資は年約120億ドル。成長への投資は年10億〜30億ドルで、15%以上の利回りを条件にする。"
+   },
+   {
+    "title": "再エネから離れる",
+    "detail": "アーキアの売却を進めている。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "今の事業を保つ投資",
+    "value": "年約120億ドル",
+    "note": ""
+   },
+   {
+    "label": "成長への投資",
+    "value": "年10億〜30億ドル",
+    "note": "利回り15%以上が条件"
+   }
+  ],
+  "returns": "配当は1株あたり年4%以上増やす見込み。自社株買いは2026年2月に止めた。負債の割合が15〜25%に入れば、年20億ドル以上で再開する。",
+  "src": [
+   {
+    "label": "戦略と見通しの更新（2026年12月）",
+    "url": "https://www.bp.com/press-and-publications/press-releases/bp-strategy-and-outlook-update-december-2026"
+   },
+   {
+    "label": "2026年7〜9月期 決算発表",
+    "url": "https://www.bp.com/press-and-publications/press-releases/third-quarter-2026-results"
+   },
+   {
+    "label": "Upstream（自社株買いの再開）",
+    "url": "https://www.upstreamonline.com/finance/bp-targets-end-of-2027-to-restart-share-buybacks/2-1-2089238"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-29",
+  "style": "2022〜24年に再エネや給油所を買い集めたが、今はほとんど売る側。買った会社を4年で売りに出した例もある",
+  "deals": [
+   {
+    "date": "2026-12",
+    "side": "売った",
+    "target": "英国の北海の石油・ガス事業",
+    "price": "最大36億ドル",
+    "deal": "英国のセリカ・エナジーに売却で合意。24.5億ドルに、今後の生産などに応じて最大11.5億ドルを足す",
+    "aim": "借金を減らし、利益の厚い油田に絞る",
+    "after": "手続き中。2027年末までに完了の予定。日量約8万バレル分の生産を手放す",
+    "url": "https://bp.com/press-and-publications/press-releases/bp-agrees-sale-of-north-sea-business-to-serica-energy",
+    "src": "BPの発表"
+   },
+   {
+    "date": "2026-11",
+    "side": "売った",
+    "target": "カストロール（潤滑油）",
+    "stake": "売った分は65%（35%は残す）",
+    "price": "手取り約60億ドル（税引き後）",
+    "deal": "投資会社ストーンピークに65%を売却。会社全体の価値は約100億ドル",
+    "aim": "借金の返済",
+    "after": "残る35%も、2年たてば売れる",
+    "url": "https://www.bp.com/press-and-publications/press-releases/bp-completes-castrol-transaction",
+    "src": "BPの発表"
+   },
+   {
+    "date": "2026-08",
+    "side": "売った",
+    "target": "ゲルゼンキルヘン製油所（ドイツ）",
+    "price": "非公表",
+    "deal": "クレッシュ・グループに売却",
+    "aim": "運営費を年約10億ドル減らす",
+    "url": "https://www.bp.com/press-and-publications/press-releases/bp-completes-sale-of-gelsenkirchen-refinery-to-klesch-group",
+    "src": "BPの発表"
+   },
+   {
+    "date": "2024-10",
+    "side": "買った",
+    "target": "ライトソースbp（太陽光発電）",
+    "stake": "100%",
+    "price": "4億ポンド",
+    "deal": "残りの50.03%を取得",
+    "aim": "再エネの開発力を持つ",
+    "after": "買った時から、後で別の出資者を入れる考えだった",
+    "url": "https://www.bp.com/press-and-publications/press-releases/bp-completes-acquisition-of-lightsource-bp",
+    "src": "BPの発表"
+   },
+   {
+    "date": "2023-05",
+    "side": "買った",
+    "target": "トラベルセンターズ・オブ・アメリカ（高速道路の休憩所）",
+    "stake": "100%",
+    "price": "13億ドル",
+    "deal": "1株86ドルで買収",
+    "aim": "米国の幹線道路の約280か所を手に入れる",
+    "url": "https://www.bp.com/press-and-publications/press-releases/bp-expands-mobility-and-convenience-network-completing-the-purchase-of-leading-travel-center-operator-travelcenters-of-america",
+    "src": "BPの発表"
+   },
+   {
+    "date": "2022-12",
+    "side": "買った",
+    "target": "アーキア・エナジー（米国、埋め立て地などから出るガス）",
+    "stake": "100%",
+    "price": "41億ドル",
+    "deal": "全体を買収",
+    "aim": "低炭素のガスに広げる",
+    "after": "価値を大きく引き下げたうえ、2026年8月に売却の方針を発表",
+    "url": "https://www.axios.com/2026/08/04/bp-archaea-biogas",
+    "src": "Axios"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2025-04",
+    "who": "エリオット・マネジメント（物言う株主）",
+    "after": "5.006%",
+    "note": "2025年2月に株を買ったと報じられ、4月に5%超を開示。BPが事業の売却と借金の返済を急ぐ背景の一つとされる。今の割合は確かめられていない",
+    "url": "https://www.nbcphiladelphia.com/news/business/money-report/bp-shares-jump-as-activist-investor-elliott-discloses-5-stake-build/4166803/",
+    "src": "NBC"
+   }
+  ],
+  "caveat": "米国の陸上風力やオーストリアの給油所の売却は、金額を確かめていないため一覧に入れていません。2026年12月には、米国ルイジアナ州のガス田の一部をアゼルバイジャンの国営石油会社側に譲る契約も結びました（金額は不明）。"
+ },
+ "takeaways": [
+  "2026年7〜9月は原油高で利益が85億ドルに増え、純負債は3か月で84億ドル減って139億ドルになりました。純負債の目標は早くも達成しましたが、12月の計画では、借金に近いものまで含めた、より厳しい物差しに替えました。",
+  "再エネの買収はうまくいっていません。41億ドルで買ったアーキアは、4年後に価値を大きく下げたうえで売りに出ました。",
+  "BP自身も買われる側として見られてきました。シェルは2025年6月に買収の検討を否定し、英国の決まりで6か月は提案できなくなりました。借金が減るほど、買い手にとっては手を出しやすくなります（Claudeの読み）。"
+ ],
+ "caveat": "2026年12月の計画は会社の発表で読みました。DXのまとまった記述は見つからなかったので省いています。シェルの否定は米フォーチュン誌（2025年6月）によります。"
+}

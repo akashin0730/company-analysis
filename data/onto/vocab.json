@@ -1433,6 +1433,11 @@
     "DPS"
   ],
   "aliases": {
+    "マッケソン": "US_MCK",
+    "マケッソン": "US_MCK",
+    "シェル": "US_SHEL",
+    "ブリッシュ": "US_BLSH",
+    "BP": "US_BP",
     "Apple": "US_AAPL",
     "Umios": "JP_1333",
     "ウミオス": "JP_1333",

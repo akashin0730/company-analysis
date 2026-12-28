@@ -1,0 +1,232 @@
+{
+ "id": "US_SHEL",
+ "name": "シェル（Shell）",
+ "by": "hand",
+ "read": "2026-12-29",
+ "headline": "カナダのガス会社ARCを約164億ドルで買い、伸び悩んでいた生産を増やす道へ。古い油田や売店は次々に売る",
+ "one_liner": "英国に本社を置く世界有数の石油・ガス会社。液化天然ガス（LNG）と給油所の網に強い。",
+ "pillars": [
+  {
+   "name": "ガス（LNG）",
+   "detail": "2026年7〜9月の調整後利益30億ドル。世界最大級のLNGの売り手"
+  },
+  {
+   "name": "石油・ガスの採掘",
+   "detail": "調整後利益32億ドル。メキシコ湾などの深い海の油田が柱"
+  },
+  {
+   "name": "給油所・潤滑油など",
+   "detail": "調整後利益12億ドル"
+  },
+  {
+   "name": "石油製品・化学",
+   "detail": "調整後利益39億ドル。製油のもうけが急に膨らみ、今回いちばん稼いだ"
+  },
+  {
+   "name": "再生可能エネルギー",
+   "detail": "調整後利益3億ドル。電力の事業は良いものだけに絞っている"
+  }
+ ],
+ "plan": {
+  "name": "2025年の投資家説明会で示した目標",
+  "period": "2025〜2028年（一部は2030年まで）",
+  "status": "コスト削減は目標の範囲に到達",
+  "summary": "LNGを伸ばし、コストを下げ、稼いだ現金の4〜5割を株主に返す計画です。コスト削減は2028年までの目標の範囲に、もう入りました。",
+  "targets": [
+   {
+    "label": "コスト削減（2022年からの累計、2028年まで）",
+    "target": "50億〜70億ドル",
+    "actual": "58億ドル",
+    "actual_when": "2026年6月末",
+    "status": "目標の範囲に到達",
+    "note": ""
+   },
+   {
+    "label": "株主への還元（事業で得た現金に対する割合）",
+    "target": "40〜50%",
+    "actual": "44%",
+    "actual_when": "2026年6月までの1年",
+    "status": "達成",
+    "note": ""
+   },
+   {
+    "label": "設備投資（2025〜2028年、年間）",
+    "target": "200億〜220億ドル",
+    "actual": "230億〜250億ドル",
+    "actual_when": "2026年の見通し",
+    "status": "目標を上回る",
+    "note": "ARCの買収を含むため増えた"
+   },
+   {
+    "label": "石油・ガスの生産の伸び（2030年まで）",
+    "target": "年1%",
+    "actual": "年4%",
+    "actual_when": "ARC買収後の見通し",
+    "status": "引き上げ",
+    "note": "目標の一部を買収で上積みした"
+   },
+   {
+    "label": "LNGの販売量の伸び（2030年まで）",
+    "target": "年4〜5%",
+    "actual": "",
+    "actual_when": "",
+    "status": "",
+    "note": ""
+   },
+   {
+    "label": "1株あたりのフリーキャッシュフロー（2030年まで）",
+    "target": "年10%超の伸び",
+    "actual": "",
+    "actual_when": "",
+    "status": "",
+    "note": "原油1バレル70ドルが前提"
+   }
+  ],
+  "policies": [
+   {
+    "title": "ガスを伸ばす",
+    "detail": "カナダのLNG基地を大きくする投資を2026年に決めた。買ったARCのガスとつながる。"
+   },
+   {
+    "title": "もうからないものは売る",
+    "detail": "自動車の整備店、古い油田、インドの再エネ、南アフリカの給油所などを手放している。"
+   },
+   {
+    "title": "米国の給油所は増やす",
+    "detail": "直営の店は約550か所になった。"
+   }
+  ],
+  "returns": "配当は年4%ずつ増やす方針。2026年10月には、3か月で50億ドルの自社株買いを発表した。",
+  "src": [
+   {
+    "label": "2026年7〜9月期 決算発表",
+    "url": "https://www.morningstar.com/news/globe-newswire/1001280565/shell-plc-publishes-third-quarter-2026-press-release"
+   },
+   {
+    "label": "2026年4〜6月期 決算発表",
+    "url": "https://finviz.com/news/374650/shell-plc-publishes-second-quarter-2026-press-release"
+   },
+   {
+    "label": "2025年の投資家説明会の要約（Quartr）",
+    "url": "https://quartr.com/events/shell-shel-cmd-2025_3gUtObNo"
+   }
+  ]
+ },
+ "dx": {
+  "name": "設備の故障をAIで予測",
+  "summary": "2018年からC3 AIと組み、設備の点検にAIを使っています。",
+  "points": [
+   {
+    "title": "1万3,000台超を見張る",
+    "detail": "設備のデータから故障の前ぶれを見つける。2026年6月に契約を世界の拠点へ広げた。"
+   },
+   {
+    "title": "効果",
+    "detail": "C3 AIは、数億ドル規模の価値を生んだと説明している（シェルの発表ではない）。"
+   }
+  ],
+  "src": [
+   {
+    "label": "IT Brief（2026年6月）",
+    "url": "https://itbrief.co.uk/story/shell-expands-c3-ai-reliability-deal-across-global-assets"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-29",
+  "style": "ガスと米国の給油所は買い、古い油田や本業から遠い店は売る。ARCは現金を抑え、代金の4分の3を自社の株で払った",
+  "want": [
+   {
+    "what": "LNGにつながるガス田、米国の給油所と売店",
+    "why": "2026年に実際に買ったのがこの2つ。カナダのLNG基地の拡張も決めた（Claudeの読み）",
+    "url": "https://www.morningstar.com/news/globe-newswire/1001280565/shell-plc-publishes-third-quarter-2026-press-release",
+    "src": "2026年7〜9月期 決算発表"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-12",
+    "side": "買った",
+    "target": "トライスター・エナジー（米国テネシー州などの給油所）",
+    "stake": "100%",
+    "price": "非公表",
+    "deal": "33%の持ち分を100%に引き上げ",
+    "aim": "米国の直営店を2倍以上にする",
+    "after": "320の直営店と、552の販売店への供給契約が加わった",
+    "url": "https://www.webull.com/news/16020397250388992",
+    "src": "シェルの発表（Webull転載）"
+   },
+   {
+    "date": "2026-09",
+    "side": "買った",
+    "target": "ARCリソーシズ（カナダのガス・石油会社）",
+    "stake": "100%",
+    "price": "約164億ドル（借金の引き受けを含む）",
+    "deal": "1株につき現金8.20カナダドルとシェル株0.40247株。直前の株価に27%の上乗せ",
+    "aim": "日量約37万バレル分の生産を加え、カナダのLNGの原料を確保する",
+    "after": "9月2日に完了。シェルは2027年から1株あたりの現金の稼ぎが増えると見込む",
+    "url": "https://finance.yahoo.com/sectors/energy/articles/shell-acquires-arc-resources-16-123726910.html",
+    "src": "Yahoo Finance"
+   },
+   {
+    "date": "2026-09",
+    "side": "売った",
+    "target": "ナキカ（米国メキシコ湾の油田の設備）",
+    "price": "17億ドル（調整前。受け取った現金は約8.4億ドル）",
+    "deal": "50%の持ち分をタロス・エナジーなどに売却",
+    "aim": "終わりの近い油田を手放す",
+    "url": "https://www.manilatimes.net/2026/09/23/tmt-newswire/pr-newswire/shell-completes-sale-of-interest-in-gulf-of-america-platform/2430855",
+    "src": "シェルの発表（Manila Times転載）"
+   },
+   {
+    "date": "2026-07",
+    "side": "売った",
+    "target": "BGキプロス（海底ガス田の権利35%）",
+    "price": "最大7.2億ドル",
+    "deal": "ハンガリーのMOLに売却で合意",
+    "aim": "LNGに集中する",
+    "after": "手続き中。2027年に完了の予定",
+    "url": "https://www.shell.com/news-and-insights/newsroom/news-and-media-releases/2026/shell-agrees-to-sell-bg-cyprus-limited.html",
+    "src": "シェルの発表"
+   },
+   {
+    "date": "2026-07",
+    "side": "売った",
+    "target": "ジフィー・ルーブ（米国の自動車のオイル交換店）",
+    "price": "13億ドル",
+    "deal": "投資会社モノモイに売却",
+    "aim": "本業から遠い店を手放す",
+    "url": "https://www.shell.com/news-and-insights/newsroom/news-and-media-releases/2026/shell-completes-sale-of-jiffy-lube-international-and-premium-velocity-auto-to-monomoy-capital-partners.html",
+    "src": "シェルの発表"
+   },
+   {
+    "date": "2025-03",
+    "side": "買った",
+    "target": "パビリオン・エナジー（シンガポールのLNG会社）",
+    "stake": "100%",
+    "price": "発表に記載なし",
+    "deal": "全株を取得",
+    "aim": "アジアのLNGの売り先を増やす",
+    "url": "https://www.shell.com/news-and-insights/newsroom/news-and-media-releases/2025/shell-completes-acquisition-of-pavilion-energy.html",
+    "src": "シェルの発表"
+   },
+   {
+    "date": "2025-03",
+    "side": "売った",
+    "target": "SPDC（ナイジェリアの陸上の油田）",
+    "price": "24億ドル",
+    "deal": "現地企業などの連合ルネサンスに売却",
+    "aim": "陸上から離れ、海の油田とガスに絞る（Claudeの読み）",
+    "url": "https://www.enerdata.net/publications/daily-energy-news/shell-completes-sale-oil-and-gas-assets-nigeria-renaissance-us24bn.html",
+    "src": "Enerdata"
+   }
+  ],
+  "caveat": "2016年のBGグループの買収など、古い大型の買収は拾っていません。インドの再エネと南アフリカの給油所の売却は、金額を確かめていないため一覧に入れていません。"
+ },
+ "takeaways": [
+  "7〜9月の調整後利益は108億ドルで、前年の約2倍です。製油のもうけが急に膨らんだためで、来年も続くとは限りません。",
+  "生産の伸びは、買収で年1%から年4%へ上がりました。自力で掘るより、買って増やす道を選んだ形です。",
+  "2025年6月にはBPの買収を検討していると報じられましたが、シェルは否定しました。その後に選んだのは、大きな競争相手ではなくカナダのガスでした。"
+ ],
+ "caveat": "2025年の目標は説明会の要約サイトで読みました。シェルの会社サイトは本文を読めないページが多く、発表の転載で補っています。"
+}
