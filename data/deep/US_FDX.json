@@ -1,0 +1,230 @@
+{
+ "id": "US_FDX",
+ "name": "フェデックス（FedEx）",
+ "by": "hand",
+ "read": "2026-12-30",
+ "headline": "トラック部門を切り離し、欧州の宅配ロッカー大手に37%出資。2029年に営業利益80億ドルを目指す",
+ "one_liner": "世界中に荷物を運ぶ米国の宅配大手。2026年6月に大口トラック輸送を別会社にし、宅配と航空貨物に絞った。",
+ "pillars": [
+  {
+   "name": "米国内の宅配",
+   "detail": "家庭と企業への配達。2026年7〜9月の売上は10%増、調整後のもうけは7%増"
+  },
+  {
+   "name": "国際輸送",
+   "detail": "国をまたぐ宅配と航空貨物。売上17%増、調整後のもうけは52%増"
+  }
+ ],
+ "plan": {
+  "name": "2029年までの目標（投資家説明会 2026）",
+  "period": "2026年〜2029年",
+  "status": "1年目",
+  "summary": "2029年に売上約980億ドル、営業利益約80億ドルを目指します。大口トラック部門は含みません。もうけの厚い企業向けの荷物を増やし、航空便と陸送の網を一つにまとめて費用を減らします。",
+  "targets": [
+   {
+    "label": "営業利益（2029年）",
+    "target": "約80億ドル",
+    "actual": "約59億ドル（調整後）",
+    "actual_when": "2026年の見通し",
+    "status": "あと約21億ドル",
+    "note": "大口トラック部門を除く"
+   },
+   {
+    "label": "売上（2029年）",
+    "target": "約980億ドル",
+    "actual": "947億ドル",
+    "actual_when": "2026年5月期",
+    "status": "単純には比べられない",
+    "note": "実績は切り離した大口トラック部門を含む"
+   },
+   {
+    "label": "調整後のフリーキャッシュフロー（2029年）",
+    "target": "約60億ドル",
+    "actual": "約40億ドル",
+    "actual_when": "2026年の見通し",
+    "status": "あと約20億ドル",
+    "note": "事業で得た現金から設備投資を引いたもの"
+   },
+   {
+    "label": "調整後の1株利益（2026年）",
+    "target": "18.00〜18.60ドル",
+    "actual": "3.74ドル",
+    "actual_when": "2026年7〜9月の3か月",
+    "status": "見通しを引き上げ",
+    "note": "1〜3月は3.25ドル、4〜6月は4.98ドル"
+   },
+   {
+    "label": "網の統合などで減らす費用（累計）",
+    "target": "2027年末までに20億ドル",
+    "actual": "約10億ドル",
+    "actual_when": "2026年末の見通し",
+    "status": "半分",
+    "note": ""
+   }
+  ],
+  "policies": [
+   {
+    "title": "もうけの厚い荷物を狙う",
+    "detail": "医療、自動車、航空、データセンター向けを増やす。"
+   },
+   {
+    "title": "航空便と陸送を一つに",
+    "detail": "別々だった集配の網をまとめる。260を超える拠点を閉じた。"
+   },
+   {
+    "title": "欧州を立て直す",
+    "detail": "欧州の利益を2029年までに6.5億ドル良くする。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "設備投資（2026年）",
+    "value": "39億ドル",
+    "note": "2029年までに売上の4%に抑える"
+   },
+   {
+    "label": "航空機への支出",
+    "value": "年10億ドル以下",
+    "note": "2029年まで"
+   }
+  ],
+  "returns": "2026年6月から20億ドルの自社株を買った。残りの枠は43億ドル。",
+  "src": [
+   {
+    "label": "フェデックスの発表（2026年2月、投資家説明会）",
+    "url": "https://newsroom.fedex.com/newsroom/global-english/fedex-corporation-hosts-2026-investor-day"
+   },
+   {
+    "label": "2026年7〜9月期 説明会の書き起こし（Stock Analysis）",
+    "url": "https://stockanalysis.com/stocks/fdx/transcripts/659987-q1-2027/"
+   }
+  ]
+ },
+ "dx": {
+  "name": "データとAIで網を動かす",
+  "summary": "1日2ペタバイトのデータを使い、荷物の量の予測や配達の道順、飛行機の割り当てを良くします。",
+  "points": [
+   {
+    "title": "荷積みロボット",
+    "detail": "メリーランド州の拠点で、トラックに荷物を積むロボットを試している。"
+   },
+   {
+    "title": "データセンター向けが伸びる",
+    "detail": "AI用のデータセンターに運ぶ荷物が、いちばん伸びている分野になった。"
+   }
+  ],
+  "src": [
+   {
+    "label": "フェデックスの発表（2026年2月、投資家説明会）",
+    "url": "https://newsroom.fedex.com/newsroom/global-english/fedex-corporation-hosts-2026-investor-day"
+   },
+   {
+    "label": "2026年7〜9月期 説明会の書き起こし（Stock Analysis）",
+    "url": "https://stockanalysis.com/stocks/fdx/transcripts/659987-q1-2027/"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-30",
+  "style": "国ごとの宅配会社を買って世界の網を作ってきた。いまは丸ごと買わず、投資会社と組んで少数を持つ",
+  "want": [
+   {
+    "what": "インポストの残りの株（いずれ）",
+    "why": "欧州の家庭向け配達を安くする鍵になる。まず37%を持って商売で組み、将来は買い増す余地があると見る（Claudeの読み。会社は買い増しの計画を示していない）",
+    "url": "https://notesfrompoland.com/2026/11/20/fedex-led-consortium-completes-e7-8bn-takeover-of-polish-delivery-giant-inpost/",
+    "src": "Notes from Poland"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-11",
+    "side": "買った",
+    "target": "インポスト（ポーランド、宅配ロッカー大手）",
+    "stake": "37%",
+    "price": "全体で約78億ユーロ（フェデックス分は約26億ドルと報道）",
+    "deal": "投資会社アドベント（37%）、創業者（16%）、PPF（10%）と組んで買収。1株15.60ユーロ",
+    "aim": "欧州の家庭向けの配達網を使う",
+    "after": "上場は廃止。インポストは独立して経営を続ける",
+    "url": "https://notesfrompoland.com/2026/11/20/fedex-led-consortium-completes-e7-8bn-takeover-of-polish-delivery-giant-inpost/",
+    "src": "Notes from Poland"
+   },
+   {
+    "date": "2026-06",
+    "side": "売った",
+    "target": "フェデックス・フレイト（大口トラック輸送）",
+    "target_id": "US_FDXF",
+    "stake": "19.9%",
+    "deal": "株主に、フェデックス2株につき1株を配って別会社にした",
+    "aim": "宅配と航空貨物に集中",
+    "after": "残る19.9%も24か月以内に手放す予定",
+    "url": "https://newsroom.fedex.com/newsroom/global-english/fedex-completes-spin-off-of-fedex-freight",
+    "src": "フェデックスの発表（2026年6月1日）"
+   },
+   {
+    "date": "2025",
+    "side": "買った",
+    "target": "ルートスマート（米国、配達の道順を決めるソフト）",
+    "deal": "会社を取得（金額は載っていない）",
+    "aim": "配達の道順を自前のソフトで良くする（Claudeの読み）",
+    "url": "https://investors.fedex.com/company-overview/Acquisition-History/",
+    "src": "フェデックスの買収の年表"
+   },
+   {
+    "date": "2020",
+    "side": "買った",
+    "target": "ショップランナー（米国、通販の会員サービス）",
+    "deal": "会社を取得（金額は載っていない）",
+    "aim": "通販の店と買い物客をつなぐ",
+    "url": "https://investors.fedex.com/company-overview/Acquisition-History/",
+    "src": "フェデックスの買収の年表"
+   },
+   {
+    "date": "2016",
+    "side": "買った",
+    "target": "TNTエクスプレス（オランダ、欧州の宅配大手）",
+    "price": "44億ユーロ",
+    "deal": "会社を取得",
+    "aim": "欧州の陸送の網を得る",
+    "after": "10年たった今も欧州の立て直しが続き、2029年までに6.5億ドルの改善を目指している",
+    "url": "https://investors.fedex.com/company-overview/Acquisition-History/",
+    "src": "フェデックスの買収の年表"
+   },
+   {
+    "date": "2006",
+    "side": "買った",
+    "target": "ワトキンス・モーター・ラインズ（米国、長距離トラック）",
+    "price": "7.8億ドル",
+    "deal": "会社を取得",
+    "after": "大口トラック部門の一部になり、2026年に切り離した（Claudeの読み）",
+    "url": "https://investors.fedex.com/company-overview/Acquisition-History/",
+    "src": "フェデックスの買収の年表"
+   },
+   {
+    "date": "2004",
+    "side": "買った",
+    "target": "キンコーズ（米国、コピー店）",
+    "deal": "会社を取得（金額は載っていない）",
+    "aim": "街なかの受付の店を増やす（Claudeの読み）",
+    "url": "https://investors.fedex.com/company-overview/Acquisition-History/",
+    "src": "フェデックスの買収の年表"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2022-06",
+    "who": "D.E.ショー（物言う株主）",
+    "after": "1%未満",
+    "note": "会社と合意し、取締役2人が加わった。同時に四半期の配当を5割超増やした",
+    "url": "https://www.cnbc.com/2022/06/14/fedex-raises-dividend-by-over-50percent-adds-two-directors-to-board.html",
+    "src": "CNBC"
+   }
+  ],
+  "caveat": "買収の年表には、金額の無いものが多くあります。1990年代までの買収（フライング・タイガーなど）は省きました。"
+ },
+ "takeaways": [
+  "決算の区切りが5月から12月に変わりました。2026年5月期までの数字とは、期間も中身（トラック部門の有無）も違います。",
+  "2026年7〜9月は国際輸送のもうけが52%増えました。データセンター向けの航空貨物が後押ししています。",
+  "TNTは丸ごと買って統合に苦しみました。インポストは37%で相手に経営を任せる、別のやり方です（Claudeの読み）。"
+ ],
+ "caveat": "10〜12月期の決算はまだ出ていません。7〜9月の数字は説明会の書き起こしで読み、売上の総額は確かめられていません。"
+}
