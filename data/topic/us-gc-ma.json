@@ -1,0 +1,435 @@
+{
+ "id": "us-gc-ma",
+ "kind": "theme",
+ "title": "米国の設備・電気・土木工事会社の買収",
+ "made": "2026-12-30",
+ "by": "hand",
+ "about": "テーマ横断カード。米国10-Kの原文から Claude が手で読み取った数字と課題。数字はすべて原文（本文・XBRL）にあるもので、無いものは書かない。angles.js の ansTopic が読む。",
+ "focus": "買収",
+ "money_title": "数字で見ると",
+ "issue_title": "なぜ買うのか、何が心配か",
+ "subs_title": "何を買ったか",
+ "subs_label": "買った会社",
+ "subs_note": "10-Kの本文に名前が出てくる主な相手です。",
+ "act_title": "どう買い、買った後どうするか",
+ "doc_word": "年次報告書（10-K）",
+ "lead": "米国の工事会社は、データセンターの電気や空調の工事ができる会社を買い集めています。クアンタは3年で21社を買い、送電線の会社から建物の中の配管まで手がける会社になりました。通信工事のダイコムはデータセンターの電気工事会社を買い、総資産が1年で約2倍に。道路のグラナイトだけは別のねらいで、砕石やアスファルトの会社を買って材料を自前にしています。ただし、買収がそのまま伸びの主役とは限りません。コンフォート・システムズは売上が29.5%増えましたが、買収の分は3.4ポイントだけです。代わりに財務の余裕は減り、自己資本の割合（総資産のうち返さなくてよいお金）はダイコムで42.1%から31.1%に、クアンタで39.2%から35.9%に下がりました。",
+ "caveat": "1件ごとの買収額は、手元の本文に開示なし（手元の原文は各章の前半3万字まで）。「投資で出たお金」は買収のほかに設備投資や資産の売却も入った差し引きの額（XBRL）で、買収額そのものではありません。エムコアとマステックは、手元の本文に買った会社の名前がありません。クアンタの会社数には、会社ではなく資産の買い取りとして処理した1件を含みます。ダイコムだけ決算期が2026年1月期です。10-Kの時点の話なので、そのあとの買収は含みません。",
+ "issue_tags": {
+  "dc": "データセンターの需要を取りに行く",
+  "skill": "得意分野・地域・材料を広げる",
+  "integrate": "買った後のまとめが難しい",
+  "hidden": "見えなかった負債や弱点を引き継ぐ",
+  "price": "相手の取り合い・払い方・借金",
+  "goodwill": "買った会社の価値が下がり、損が出る（減損）"
+ },
+ "companies": [
+  {
+   "id": "US_PWR",
+   "name": "クアンタ",
+   "biz": "送電網・発電・大型施設の電気インフラ工事",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "買った会社の数",
+     "value": "8社",
+     "note": "2025年。2024年も8社、2023年は5社"
+    },
+    {
+     "label": "投資で出たお金",
+     "value": "38.3億ドル",
+     "note": "前の期は22.9億ドル。設備投資6.1億ドルなども含む"
+    },
+    {
+     "label": "総資産",
+     "value": "249億ドル",
+     "note": "前の期の187億ドルから約33%増"
+    },
+    {
+     "label": "自己資本の割合",
+     "value": "35.9%",
+     "note": "前の期は39.2%"
+    }
+   ],
+   "summary": "3年で21社を買った、会社の数を出している中ではいちばん活発な買い手。2024年に電気工事のキュパチーノ・エレクトリック、2025年に空調・配管のダイナミック・システムズを買い、送電線の会社からデータセンターや半導体工場の中の工事まで手がける会社に広がった。変圧器のメーカーも買っている。",
+   "issues": [
+    {
+     "tag": "dc",
+     "text": "空調・配管や工場設備の工事を買収で加え、データセンターや半導体工場の強い需要を取りに行く。",
+     "quote": "Through recent acquisitions we have expanded our capabilities and solutions related to turnkey mechanical, plumbing and process infrastructure solutions, which we believe position us to meet strong demand for these services by data center, manufacturing, semiconductor and other large load facilities",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "hidden",
+     "text": "買った会社のサイバー対策が弱いことがあり、自社の仕組みに取り込み終わるまで危険にさらされる。",
+     "quote": "we have acquired and continue to acquire companies with cybersecurity vulnerabilities and/or unsophisticated security measures, which exposes us to significant cybersecurity, operational, and financial risks until they are fully integrated into our information systems.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "price",
+     "text": "金利高や規制、相場の荒れで、買う相手の魅力が短い間は薄れるかもしれない。それでも探し続ける。",
+     "quote": "While the attractiveness of certain acquisition targets may be diminished in the short term by increased interest rates, regulatory conditions and market volatility, we continue to evaluate opportunities",
+     "sec": "事業の内容"
+    }
+   ],
+   "actions": [
+    "顧客の層・地域・商品を広げられる相手を探し続ける",
+    "買った会社に安全の取り組みを教え込む決まった手順を持つ"
+   ],
+   "subs": [
+    {
+     "name": "ダイナミック・システムズ",
+     "note": "2025年7月。空調・配管・工場設備の工事。半導体や医療の施設に強い"
+    },
+    {
+     "name": "キュパチーノ・エレクトリック（CEI）",
+     "note": "2024年7月。IT企業や再エネ向けの電気工事"
+    }
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1050915/000105091526000006/pwr-20251231.htm"
+   }
+  },
+  {
+   "id": "US_DY",
+   "name": "ダイコム",
+   "biz": "通信・電気のインフラ工事",
+   "period": "2026年1月期",
+   "facts": [
+    {
+     "label": "投資で出たお金",
+     "value": "18.4億ドル",
+     "note": "前の期は4.0億ドル。設備投資2.4億ドルなども含む"
+    },
+    {
+     "label": "総資産",
+     "value": "59.8億ドル",
+     "note": "前の期の29.5億ドルから約2倍"
+    },
+    {
+     "label": "自己資本の割合",
+     "value": "31.1%",
+     "note": "前の期は42.1%"
+    },
+    {
+     "label": "新しい部門の受注残",
+     "value": "12.1億ドル",
+     "note": "ビル設備部門。会社全体95.4億ドルの約13%"
+    },
+    {
+     "label": "新しい部門の売上",
+     "value": "0.96億ドル",
+     "note": "税引前では約0.1億ドルの赤字。買ったのは期の終盤"
+    }
+   ],
+   "summary": "光ファイバー工事の会社が、2026年1月期の第4四半期にデータセンターの電気工事会社パワー・ソリューションズを買い、2本目の柱「ビル設備」部門を作った。総資産は1年で約2倍になり、自己資本の割合は42.1%から31.1%に下がった。",
+   "issues": [
+    {
+     "tag": "dc",
+     "text": "光ファイバーと電気工事を組み合わせ、データセンターづくりをまとめて支える。",
+     "quote": "Our customers will benefit from our expanded capabilities to support data center development by combining our Communications segment’s expertise in fiber and our Building Systems segment’s leadership in electrical",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "skill",
+     "text": "すき間の市場で強く、業界平均以上に稼げて、経費の削減も見込める会社をねらう。",
+     "quote": "We generally target companies for acquisition that have defensible leadership positions in their market niches, the opportunity to generate profitability that meets or exceeds industry averages, proven operating histories, sound management and certain clearly identifiable cost synergies.",
+     "sec": "事業の内容"
+    }
+   ],
+   "actions": [
+    "買った会社を「ビル設備」という独立した部門にして、数字を分けて見せる",
+    "データセンターを手がける大手建設会社との付き合いを引き継ぐ"
+   ],
+   "subs": [
+    {
+     "name": "パワー・ソリューションズ",
+     "note": "2026年1月期の第4四半期。データセンターなどの電気・エネルギー管理・防犯・防火の設備"
+    }
+   ],
+   "src": {
+    "desc": "10-K（2026年1月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/67215/000006721526000008/dy-20260131.htm"
+   }
+  },
+  {
+   "id": "US_FIX",
+   "name": "コンフォート",
+   "biz": "空調・配管・電気の設備工事",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "買収による増収",
+     "value": "2.4億ドル",
+     "note": "全体の増収20.7億ドル（+29.5%）のうち3.4ポイント分"
+    },
+    {
+     "label": "既存の会社の増収",
+     "value": "+26.1%",
+     "note": "買収の分を除いた伸び"
+    },
+    {
+     "label": "買収で増えた受注残",
+     "value": "3.6億ドル",
+     "note": "4社の合計。受注残は全体で119.4億ドル"
+    },
+    {
+     "label": "投資で出たお金",
+     "value": "4.7億ドル",
+     "note": "前の期は3.4億ドル。設備投資1.5億ドルなども含む"
+    },
+    {
+     "label": "拠点になる会社",
+     "value": "50社",
+     "note": "前年末47社。4社を買い、2社を1社にまとめた"
+    }
+   ],
+   "summary": "2025年に4社を買ったが、伸びの主役は買収ではない。増収29.5%のうち買収の分は3.4ポイントで、残りの26.1ポイントは前からある会社の伸び（データセンターなど）。買った4社はそれぞれ独立した拠点として動かす。",
+   "issues": [
+    {
+     "tag": "skill",
+     "text": "良い職人・安全の実績・安定した現金収入がある会社に、稼いだ現金のかなりの部分をあてる。",
+     "quote": "We have dedicated a significant portion of our cash flow on an ongoing basis to seeking opportunities to acquire businesses that have strong assembled workforces, excellent historical safety performance",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "integrate",
+     "text": "文化ややり方、離れた土地の人や拠点を一つにまとめるのは難しい。",
+     "quote": "difficulties in the assimilation and retention of employees, in the assimilation of different cultures and practices, in the assimilation of broad and geographically dispersed personnel and operations",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "goodwill",
+     "text": "買収で計上した無形資産（顧客との関係など）に大きな減損が出たことが過去にあり、今後もありうる。",
+     "quote": "We have determined in the past and may again determine in the future that a significant impairment has occurred in the value of our unamortized intangible assets",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "price",
+     "text": "一部の買収では、買った会社が利益の目標を達成したら売り手に追加で払う（アーンアウト）。",
+     "quote": "In certain acquisitions, we agree to pay additional amounts to sellers contingent upon achievement by the acquired businesses of certain predetermined profitability targets.",
+     "sec": "経営者による財政状態・経営成績の分析"
+    }
+   ],
+   "actions": [
+    "工場で設備を組み立てる工法（モジュール）の会社を買い、買った後も投資する",
+    "日々の判断は現地の経営陣に任せ、本社は調達や良いやり方の共有で支える"
+   ],
+   "subs": [
+    {
+     "name": "センチュリー・コントラクターズ",
+     "note": "2025年1月"
+    },
+    {
+     "name": "ライト・ウェイ・プラミング＆メカニカル",
+     "note": "2025年5月。配管・機械設備"
+    },
+    {
+     "name": "フェイエン・ジルストラ",
+     "note": "2025年10月。電気工事部門に加わった"
+    },
+    {
+     "name": "マイスナー・エレクトリック",
+     "note": "2025年10月。電気工事部門に加わった"
+    }
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1035983/000110465926017530/fix-20251231x10k.htm"
+   }
+  },
+  {
+   "id": "US_GVA",
+   "name": "グラナイト",
+   "biz": "道路・橋などの土木と、砕石・アスファルトの製造",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "投資で出たお金",
+     "value": "9.9億ドル",
+     "note": "前の期は2.3億ドル。設備投資1.4億ドルなども含む"
+    },
+    {
+     "label": "総資産",
+     "value": "40.3億ドル",
+     "note": "前の期の30.3億ドルから約33%増"
+    },
+    {
+     "label": "自己資本の割合",
+     "value": "29.3%",
+     "note": "前の期は33.6%"
+    },
+    {
+     "label": "材料部門の利益率",
+     "value": "約14%",
+     "note": "売上7.7億ドル・部門の利益1.1億ドル。工事部門は約10%"
+    }
+   ],
+   "summary": "ねらいがほかの5社と違い、データセンターではなく「石」。砕石やアスファルトの山と工場を持つ会社を買い、自分の工事で使い、余りは外に売る。2025年はメキシコ湾岸・カリフォルニア・ネバダで買い、投資で出たお金は前の年の約4倍になった。",
+   "issues": [
+    {
+     "tag": "skill",
+     "text": "材料を自前で確保すれば、多くの市場で競争に有利になり、外に売る稼ぎも得られる。",
+     "quote": "By ensuring the availability of these resources through strategic expansion and providing quality products, we believe we have a competitive advantage in many of our markets, as well as a source of revenue and earnings from the sale of construction materials to third parties.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "integrate",
+     "text": "期待した成果が出ない、買った会社の大事な社員や顧客が離れる、というおそれがある。",
+     "quote": "our ability to successfully manage or achieve the results we expect to experience from the acquisitions and that we may lose key employees or customers of the acquired companies;",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "hidden",
+     "text": "交渉の時には分からなかった負債を引き継ぐことがある。",
+     "quote": "assumption of liabilities of an acquired business, including liabilities that were unknown at the time the acquisition was negotiated;",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "今ある工事や材料の事業と縦につながる相手をさらに探す",
+    "売り手から損失の補償を取り付けることが多い（ただし実際に払わせるのは難しい場合もある）"
+   ],
+   "subs": [
+    {
+     "name": "ウォーレン・ペイビング",
+     "note": "2025年。アスファルト工事と砕石。メキシコ湾岸・ミシシッピ川沿い"
+    },
+    {
+     "name": "パピッチ・コンストラクション",
+     "note": "2025年。カリフォルニア中部の工事と材料"
+    },
+    {
+     "name": "シンダーライト",
+     "note": "2025年。ネバダ州カーソンシティの建材・造園資材・運送"
+    }
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/861459/000086145926000004/gva-20251231.htm"
+   }
+  },
+  {
+   "id": "US_EME",
+   "name": "エムコア",
+   "biz": "電気・機械の設備工事、ビル管理",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "投資で出たお金",
+     "value": "8.7億ドル",
+     "note": "前の期は3.0億ドル。設備投資1.1億ドルなども含む差し引き"
+    },
+    {
+     "label": "売った英国事業",
+     "value": "売上の約3%",
+     "note": "2025年12月1日に売却"
+    },
+    {
+     "label": "自己資本の割合",
+     "value": "39.5%",
+     "note": "前の期は38.1%"
+    }
+   ],
+   "summary": "成長の一部を買収に頼ると10-Kに書く。一方で2025年12月に英国の事業を売り、米国に集中した。投資で出たお金は前の年の約3倍だが、自己資本の割合は39.5%に上がっている。",
+   "issues": [
+    {
+     "tag": "skill",
+     "text": "事業を広げる・補う・種類を増やす会社を買うのが、成長戦略の一部。",
+     "quote": "As part of our growth strategy, we acquire companies that expand, complement, and/or diversify our businesses.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "price",
+     "text": "お金のある買い手や、好条件を出せる買い手と、相手の取り合いになる。",
+     "quote": "We may also face increased competition from other potential acquirers, including those who may have greater financial resources available to them or who may be in a position to offer more favorable terms to the target company.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "goodwill",
+     "text": "景気や自社の見通しが大きく悪くなると、のれんの減損が出うる。",
+     "quote": "Significant adverse changes to external market conditions or our internal forecasts, if any, could result in future impairment charges.",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "英国の事業を売り、米国の電気・機械工事とビル・工場の管理に集中"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/105634/000010563426000025/eme-20251231.htm"
+   }
+  },
+  {
+   "id": "US_MTZ",
+   "name": "マステック",
+   "biz": "通信・送電・エネルギーのインフラ工事",
+   "period": "2025年12月期",
+   "facts": [
+    {
+     "label": "投資で出たお金",
+     "value": "2.7億ドル",
+     "note": "前の期は1.6億ドル。設備投資だけで2.6億ドル"
+    },
+    {
+     "label": "自己資本の割合",
+     "value": "32.8%",
+     "note": "前の期は32.4%"
+    }
+   ],
+   "summary": "2021年から再エネ・送電・大型土木・通信の会社をまとめて買い、低炭素エネルギーに寄せて会社の形を変えた。2025年に投資で出たお金は設備投資とほぼ同じ額で、大きな買収があったようには見えない。リスクの章では、借金や隠れた負債など買収の怖さを細かく書いている。",
+   "issues": [
+    {
+     "tag": "skill",
+     "text": "市場での存在感、顧客、地域、サービスを広げるために買う。",
+     "quote": "We seek to grow and diversify our business both organically and through acquisitions and/or strategic arrangements in order to deepen our market presence and customer base, broaden our geographic reach and expand our service offerings.",
+     "sec": "事業の内容"
+    },
+    {
+     "tag": "hidden",
+     "text": "買う前の調査で見つけられなかった負債が、後から出てくるかもしれない。",
+     "quote": "Acquired companies may have liabilities that we failed, or were unable to discover in the course of performing due diligence reviews.",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "price",
+     "text": "銀行の枠や社債で払うと、借金が増える。",
+     "quote": "We may pay for acquisitions or strategic investments with increased borrowings under our credit facility or through the issuance of debt instruments, which could result in higher levels of indebtedness",
+     "sec": "リスク要因"
+    },
+    {
+     "tag": "integrate",
+     "text": "まとめる作業に失敗すると、業績・現金・株主の価値に響く。",
+     "quote": "Acquisitions and strategic investments involve risks, including from integration of acquired businesses into our operations, which, if unsuccessful, could negatively affect our operating results, cash flows and liquidity and may not enhance shareholder value.",
+     "sec": "リスク要因"
+    }
+   ],
+   "actions": [
+    "買った会社の経営陣や元の持ち主に、同じ商売で競わない約束をしてもらう"
+   ],
+   "src": {
+    "desc": "10-K（2025年12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/15615/000001561526000020/mtz-20251231.htm"
+   }
+  }
+ ],
+ "others": [
+  {
+   "id": "US_PRIM",
+   "name": "プリモリス",
+   "text": "再エネ・送配電・ガス・発電の分野で買収を検討すると書くが、2025年12月期の投資で出たお金は0.9億ドルと小さく、いまは自力の成長が中心"
+  },
+  {
+   "id": "US_TPC",
+   "name": "チューター・ペリーニ",
+   "text": "電気・機械・配管の会社を10年以上前に買って自前にした。のれんと、期限を決めずに持つ無形資産が2.6億ドル残り、過去に大きな減損を出したこともある"
+  }
+ ],
+ "next": [
+  "日本のゼネコンの買収は？",
+  "米国の設備工事会社のデータセンター需要は？",
+  "クアンタの買収は？",
+  "米国の建設会社の人手不足は？"
+ ]
+}
