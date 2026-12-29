@@ -418,7 +418,7 @@ async function drawMap() {
       <a class="btn-soft" href="#co=${c.id}">この会社を掘る →</a>
     </div>` : "";
 }
-const short = n => n.replace(/ホールディングス|グループホールディングス/g, "HD").replace(/コーポレーション/g, "").replace(/ Group| Industries| Services| Solutions| Construction| Communities| Homes?,? Inc\.?/g, "");
+const short = n => n.replace(/ホールディングス|グループホールディングス/g, "HD").replace(/[・･\s]*コーポレーション/g, "").replace(/ Group| Industries| Services| Solutions| Construction| Communities| Homes?,? Inc\.?/g, "");
 
 async function drawTiles() {
   const secs = Object.keys(INDEX.sectors).filter(k => INDEX.companies.some(c => c.sector === k));
@@ -533,7 +533,7 @@ async function renderCompany(id) {
       ${v.about ? `<p>${esc(v.about)}</p>` : ""}${ex?.business ? `<p>${esc(ex.business.split(/(?<=。)|(?<=\.)\s/)[0].slice(0, 220))}</p>` : ""}
       <div class="facts">${auto.facts.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>
       ${pointList(auto.points)}
-      ${v.kk ? `<p class="note">官報に載った決算公告の数字です。${v.annual.some(r => r.revenue != null) ? "" : "売上を公告に載せる義務があるのは大会社（資本金5億円以上か負債200億円以上）だけなので、この会社の売上は分かりません。"}業種は、会社名・法人の届け出・上場企業の子会社一覧から機械的に見分けた推定で、違っていることがあります。親会社は、上場企業などの有報の子会社一覧に同じ名前があるときだけ出しています。</p>` : ""}<p class="note">決算の数字と年次報告書の本文から、決まった手順で自動で作った要点です（人や AI が読んでまとめたものではありません）。中央値は同じ国・同じ業種で売上100億円以上の会社。${val?.cap != null ? "時価総額は 株価 × 発行済株式数（無ければ 純利益 ÷ 1株利益）の概算です。" : ""}${PRICES?.source ? `株価: ${esc(PRICES.source)}（${esc(PRICES.updated || "")}）。` : ""}</p>`;
+      ${v.kk ? `<p class="note">官報に載った決算公告の数字です。${v.annual.some(r => r.revenue != null) ? "" : "売上を公告に載せる義務があるのは大会社（資本金5億円以上か負債200億円以上）だけなので、この会社の売上は分かりません。"}業種は、会社名・法人の届け出・上場企業の子会社一覧から機械的に見分けた推定で、違っていることがあります。親会社は、上場企業などの有報の子会社一覧に同じ名前があるときだけ出しています。</p>` : ""}<p class="note">決算の数字と年次報告書の本文から、決まった手順で自動で作った要点です（人や AI が読んでまとめたものではありません）。中央値は同じ国・同じ業種で売上100億円以上の会社。${val?.cap != null ? "時価総額は 株価 × 株式数（日本の会社は自己株式を除く）の概算です。" : ""}${PRICES?.source ? `株価: ${esc(PRICES.source)}（${esc(PRICES.updated || "")}）。` : ""}</p>`;
     if (t === "sum") body.innerHTML = `<h2>ひと目でつかむ</h2>
       <div class="facts">${ins.facts.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>
       ${segChart(ins.segments, v.market)}${regionChart(ins.regions, v.market)}
@@ -681,7 +681,8 @@ function baseOptions(fmtTick, extra = {}) {
 
 // ================================================================ 自動の特徴（38社以外。数字と原文から機械的に作る）
 let PRICES;
-const loadPrices = async () => PRICES ??= (await getJSON("data/u/prices.json")) || { p: {} };
+// n: 自己株式を除く株式数（日本。scripts/fetch.py の cap_shares()）
+const loadPrices = async () => PRICES ??= await Promise.all([getJSON("data/u/prices.json"), getJSON("data/u/shares.json")]).then(([P, S]) => ({ p: {}, ...P, n: S?.n || {} }));
 // 株価から PER と時価総額（概算）。米国上場の外国企業は株価と決算の通貨が違うので出さない
 function valuation(v, P) {
   const pr = P?.p?.[v.id]; if (!pr) return null;
@@ -693,8 +694,9 @@ function valuation(v, P) {
   const near = r => r.shares && Math.abs(new Date(r.end) - new Date(a.end)) <= 400 * 864e5;
   const sh = [...(v.annual || [])].reverse().find(near)?.shares;
   const implied = a.eps ? a.net_income / a.eps : null;
-  let shares = sh || implied;
-  if (sh && implied > 0) {
+  const net = P.n?.[v.id];
+  let shares = net || sh || implied;
+  if (!net && sh && implied > 0) {
     // 期末のあとに株式分割があると、EPS は分割後・株式数は分割前になる。倍率が分割らしければ株式数を合わせる
     const k = splitFactor(implied / sh);
     if (k && v.market === "jp") shares = sh * k;
@@ -721,6 +723,7 @@ function splitFactor(x) {
 }
 const priceTxt = (x, cur) => cur === "JPY" ? Math.round(x).toLocaleString("ja-JP") + "円" : cur === "TWD" ? x.toLocaleString("ja-JP") + "台湾ドル" : "$" + x.toLocaleString("en-US", { maximumFractionDigits: 2 });
 const capTxt = (x, cur) => moneyU(x, cur);
+const voteTxt = p => p.vote != null ? ` ${p.vote}% ` : "過半"; // 親会社の議決権（有報に割合が書かれていないことがある）
 
 // ================================================================ すぐ分かる基本（過去5年の利益・株主構成と買収されやすさ・配当性向）
 // 米国の大株主（Form 13F）。SEC の届出名は全部大文字なので、読みやすい形に直す
@@ -800,10 +803,15 @@ async function quickPanel(v, val, id) {
   const po0 = dl ? po(dl) : null, sc = row.takeover;
   const lvl = sc == null ? null : sc < 35 ? ["低い", "lo"] : sc < 60 ? ["ふつう", "mid"] : ["高め", "hi"];
   const why = [], top = H[0];
-  if (parent) why.push(`親会社（${esc(nfk(parent.name))}）が議決権の ${parent.vote ?? "過半"}% を持つ子会社です。外部からの買収は親会社が手放さない限り起きにくく、逆に親会社による完全子会社化（TOB）はありえます。`);
+  if (parent) why.push(`親会社（${esc(nfk(parent.name))}）が議決権の${voteTxt(parent)}を持つ子会社です。外部からの買収は親会社が手放さない限り起きにくく、逆に親会社による完全子会社化（TOB）はありえます。`);
   else if (H.length) {
     if ((top?.ratio || 0) >= 1 / 3 && top.kind !== "trust" && !fundOf(top)) why.push(`筆頭株主の ${esc(hn(top.name))} が ${pct(top.ratio)} を持ち、株主総会の特別決議を否決できる（3分の1超）水準です。`);
-    else if (rel) why.push(`${esc(nfk(rel.name))} が議決権の ${rel.vote}% を持つ「その他の関係会社」です。`);
+    else if (rel) {
+      // 有報の「関係会社の状況」に議決権の割合が無い会社は、大株主の一覧の持ち株の割合で代える
+      const h = rel.vote == null ? H.find(h => hn(h.name) === hn(rel.name)) : null;
+      const has = rel.vote != null ? `議決権の ${rel.vote}%` : h?.ratio != null ? `株の ${pct(h.ratio)}` : "";
+      why.push(`${esc(nfk(rel.name))} ${has ? `が${has} を持つ` : "は"}「その他の関係会社」です。`);
+    }
     if (row.stable != null) why.push(row.stable >= 0.5 ? `事業会社・創業家・持株会など売買しにくい「安定株主」が上位10名で ${pct(row.stable)} あり、買収を防ぎやすい構成です。`
       : row.dispersed ? `安定株主が少なく（上位10名で ${pct(row.stable)}）、${row.top10 < 0.3 ? `上位10名を合わせても ${pct(row.top10)} しかない、` : ""}株主が散らばった会社です。まとまった株を買い集めれば発言力を持ちやすくなります。`
       : `上位10名のうち、安定株主は ${pct(row.stable)}、信託銀行など機関投資家の名義は ${pct(row.inst || 0)} です。`);
@@ -860,7 +868,7 @@ function maPlan(v, row, R, val, seg) {
   const yen = x => x == null ? "—" : moneyIn(x, val?.cur || cur, "JPY");
   const M = [];
   const add = (key, fit, name, how, why, care) => M.push({ key, fit, name, how, why: why.filter(Boolean), care });
-  if (parent) add("parent", 3, "親会社から株を買い取る（親会社との交渉）", `親会社（${nmH(parent.name)}）が議決権の ${parent.vote ?? "過半"}% を持っています。親会社が売ると決めれば、その株をまとめて買い、残りは公開買付け（TOB）で買う形になります。`,
+  if (parent) add("parent", 3, "親会社から株を買い取る（親会社との交渉）", `親会社（${nmH(parent.name)}）が議決権の${voteTxt(parent)}を持っています。親会社が売ると決めれば、その株をまとめて買い、残りは公開買付け（TOB）で買う形になります。`,
     ["親会社が首を縦に振れば、ほぼ確実に支配権を得られます", cap != null && parent.vote ? `親会社の持ち分だけなら約 ${yen(cap * parent.vote / 100 * (1 + MA_PREM))}（株価に3割上乗せ）` : ""],
     "親会社の事業の組み替え（カーブアウト）の時期を待つ必要があります。少数株主の保護のため、特別委員会や公正な価格が求められます。");
   const fundBlock = blocks.some(h => (row.funds || []).some(f => nfk(h.name).toUpperCase().startsWith(nfk(f[0]).slice(0, 15))));
@@ -999,7 +1007,7 @@ function autoCard(v, c, S, U, ex, P) {
   if (c.roe != null) facts.push({ label: "ROE", value: pct(c.roe), note: cmp(c.roe, st.roe, pct, "業種の中で高い", "業種の中で低い") });
   const val = valuation(v, P);
   if (val?.per != null) facts.push({ label: "PER（概算）", value: val.per.toFixed(1) + "倍", note: `株価 ${priceTxt(val.price, val.cur)}（${val.date}）` });
-  if (val?.cap != null) facts.push({ label: "時価総額（概算）", value: capTxt(val.cap, val.cur), note: "株価 × 発行済株式数（無ければ 純利益 ÷ 1株利益）" });
+  if (val?.cap != null) facts.push({ label: "時価総額（概算）", value: capTxt(val.cap, val.cur), note: "株価 × 株式数（日本の会社は自己株式を除く）" });
   const lastOf = k => [...(v.annual || [])].reverse().find(r => r[k] != null)?.[k];
   const med = k => { const xs = rows.map(x => x[k]).filter(x => x != null).sort((a, b) => a - b); return xs.length >= 5 ? xs[xs.length >> 1] : null; };
   const sal = lastOf("avg_salary");
@@ -1475,7 +1483,7 @@ function linkFacts(O, n, ins, bizText, gc) {
     lines.push(`親会社はなく、どこかの傘下ではない独立した会社です。${trustSum ? `上位の株主のうち ${pct(trustSum)} は信託銀行などの名義（年金や投資信託など機関投資家の持ち分）で、` : ""}${who.length ? `会社・銀行では${who.join("・")}が株を持っています。` : ""}`);
   }
   if (other.length) lines.push(`関係の深い株主: ${other.map(x => `**${nmOf(x)}**（${x.vote != null ? `議決権 ${x.vote}%` : pct(x.ratio)}）`).join("、")}。`);
-  for (const x of cross) lines.push(`**${nmOf(x)}とは株を持ち合っています**。${me}が${x.rel === "holding" ? `${pct(x.ratio)}を持つ大株主` : `議決権の ${x.vote}% を持つ${x.rel === "subsidiary" ? "子会社" : "関連会社"}`}で、${nmOf(x)}も${me}の株を ${pct(x.back.ratio)} 持っています。`);
+  for (const x of cross) lines.push(`**${nmOf(x)}とは株を持ち合っています**。${me}が${x.rel === "holding" ? `${pct(x.ratio)}を持つ大株主` : `${x.vote != null ? `議決権の ${x.vote}% を持つ` : ""}${x.rel === "subsidiary" ? "子会社" : "関連会社"}`}で、${nmOf(x)}も${me}の株を ${pct(x.back.ratio)} 持っています。`);
   const lst = listed.filter(x => !cross.some(c => c.id === x.id));
   if (lst.length) lines.push(`上場している${lst.some(x => x.rel === "subsidiary") ? "子会社・" : ""}関連会社: ${lst.slice(0, 8).map(x => `**${nmOf(x)}**${x.vote ? `（${x.vote}%）` : ""}`).join("、")}${lst.length > 8 ? ` など ${lst.length}社` : ""}。`);
   const hd = holding.filter(x => !cross.some(c => c.id === x.id));
@@ -1602,7 +1610,7 @@ function groupHtml(O, n, F) {
   const up = L.up || [], other = (L.down || []).filter(x => !x.id);
   const grp = up.find(x => x.id && x.rel === "parent")?.id || (F.listed.length ? n.id : null);
   return `<h3>グループと株主</h3>
-    ${up.length ? `<p class="chips"><span class="muted small">${esc(me)}の親会社・関係の深い会社</span>${up.map(x => `${nm(x)} <span class="muted small">${RJ[x.rel]}・${vote(x)}</span>`).join(" ")}</p>` : ""}
+    ${up.length ? `<p class="chips"><span class="muted small">${esc(me)}の親会社・関係の深い会社</span>${up.map(x => `${nm(x)} <span class="muted small">${[RJ[x.rel], vote(x)].filter(Boolean).join("・")}</span>`).join(" ")}</p>` : ""}
     ${F.listed.length ? `<p class="chips"><span class="muted small">${esc(me)}の上場子会社・関連会社</span>${F.listed.map(x => `${nm(x)} <span class="muted small">${RJ[x.rel]}${x.vote != null ? `・${x.vote}%` : ""}${isX(x.id) ? "・持ち合い" : ""}</span>`).join(" ")}</p>` : ""}
     ${F.holding.length ? `<p class="chips"><span class="muted small">${esc(me)}が大株主になっている上場会社（${esc(me)}の持ち株の割合）</span>${F.holding.map(x => `${nm(x)} <span class="muted small">${pct(x.ratio)}${isX(x.id) ? "・持ち合い" : ""}</span>`).join(" ")}</p>` : ""}
     ${grp ? `<p><a class="small" href="#rel=grp:${grp}">${esc(nfk(O.byId[grp]?.name || ""))}グループの上場会社を並べる →</a></p>` : ""}

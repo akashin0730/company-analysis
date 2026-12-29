@@ -582,6 +582,7 @@ def step_views():
     F.write_json(U / "index.json", {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
                                     "sectors": SECTORS, "financial": sorted(FINANCIAL), "stats": stats,
                                     "fields": ["id", "name", "name_en", "code", "sector"], "companies": search}, compact=True)
+    F.write_json(U / "shares.json", {"note": "時価総額に使う株式数（自己株式を除く）。有報の大株主の持ち株数÷割合から", "n": dict(sorted(F.NET_SHARES.items()))}, compact=True)
     F.write_json(U / "ma.json", {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"), "fields": MA_FIELDS,
                                  "companies": [r for r in deals if r]}, compact=True)
     log(f"[画面] {len(search)} 社")
