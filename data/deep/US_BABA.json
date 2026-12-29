@@ -1,0 +1,237 @@
+{
+ "id": "US_BABA",
+ "name": "アリババ（Alibaba）",
+ "by": "hand",
+ "read": "2026-12-30",
+ "headline": "スーパーも百貨店もゲームも手放し、AIとクラウドに集中。クラウドは53%増だが、現金は出ていく一方",
+ "one_liner": "中国のネット通販最大手。通販サイトのほか、クラウドとAI、すぐ届く宅配も手がける。2026年3月期の売上は1兆237億元。",
+ "pillars": [
+  {
+   "name": "ネット通販",
+   "detail": "タオバオ、天猫、海外通販、即時の宅配。2026年7〜9月の売上1,972億元"
+  },
+  {
+   "name": "AI・クラウド",
+   "detail": "企業向けのクラウドとAI、自社の半導体。売上610億元で53%増"
+  },
+  {
+   "name": "AIの研究と個人向けアプリ",
+   "detail": "売上44億元に対し105億元の赤字"
+  },
+  {
+   "name": "その他",
+   "detail": "上の3つに入らない事業（ゲームなど）。売上277億元"
+  }
+ ],
+ "plan": {
+  "name": "AI・クラウドで2030年に1,000億ドル",
+  "period": "2030年まで",
+  "status": "投資が先行",
+  "summary": "社外向けのクラウドの売上を、2030年に1,000億ドルへ増やす目標です。いまは年2,000億元弱の勢いで、大きく伸ばす必要があります。投資が先に出るため、手元の現金が増えるのは2028年後半からと説明しています。",
+  "targets": [
+   {
+    "label": "社外向けクラウドの売上（2030年）",
+    "target": "1,000億ドル",
+    "actual": "470億元",
+    "actual_when": "2026年7〜9月の3か月",
+    "status": "前年同期比64%増",
+    "note": "来期の伸びは30〜45%と見込む"
+   },
+   {
+    "label": "クラウドの利益率（2030年）",
+    "target": "20%超",
+    "actual": "14%台",
+    "actual_when": "2026年7〜9月",
+    "status": "あと約5ポイント",
+    "note": "書き起こしに14.5%と14.9%の2つがある"
+   },
+   {
+    "label": "すぐ届く宅配の損益",
+    "target": "2029年3月期までに黒字化",
+    "actual": "赤字（額は未確認）",
+    "actual_when": "2026年7〜9月",
+    "status": "来期に赤字を半分にする目標",
+    "note": "売上は588億元で22%増"
+   },
+   {
+    "label": "フリーキャッシュフロー",
+    "target": "2028年後半に黒字へ",
+    "actual": "345億元の流出",
+    "actual_when": "2026年7〜9月",
+    "status": "赤字",
+    "note": "前年同期は218億元の流出"
+   }
+  ],
+  "policies": [
+   {
+    "title": "AIを丸ごと自前で",
+    "detail": "半導体、クラウド、AIの頭脳、アプリまで自社でそろえる。"
+   },
+   {
+    "title": "すぐ届く宅配で通販を守る",
+    "detail": "食事や日用品を短い時間で届け、通販の客を増やす。"
+   },
+   {
+    "title": "本業でない事業を売る",
+    "detail": "スーパー、百貨店、ゲームを手放した。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "設備投資（2026年7〜9月）",
+    "value": "505億元",
+    "note": "前年同期比60%増。前の3か月は677億元"
+   }
+  ],
+  "returns": "2026年7〜9月に自社株を2.21億ドル買い、配当に166億元を払った。",
+  "src": [
+   {
+    "label": "決算説明会の書き起こし（2026年11月）",
+    "url": "https://singjupost.com/transcript-alibaba-baba-september-quarter-2026-earnings-call/"
+   },
+   {
+    "label": "2026年7〜9月期 決算発表（Investing News転載）",
+    "url": "https://investingnews.com/alibaba-group-announces-september-quarter-2026-results-and-interim-results-for-the-six-months-ended-september-30-2026/"
+   },
+   {
+    "label": "7〜9月期の決算記事（Finviz）",
+    "url": "https://finviz.com/news/425055/alibaba-ai-cloud-revenue-surges-53-as-quarterly-earnings-miss-analyst-forecasts"
+   }
+  ]
+ },
+ "dx": {
+  "name": "AIを売る側の会社",
+  "summary": "自社の効率化より、AIを他社に売る事業が中心です。AI関連の売上は13四半期続けて2倍以上に伸びています。",
+  "points": [
+   {
+    "title": "AI関連の売上",
+    "detail": "7〜9月で179億元。社外向けの継続的な売上の49%を占める。"
+   },
+   {
+    "title": "自社の半導体",
+    "detail": "新しいAI用の半導体を2027年1〜3月に量産する予定。"
+   }
+  ],
+  "src": [
+   {
+    "label": "決算説明会の書き起こし（2026年11月）",
+    "url": "https://singjupost.com/transcript-alibaba-baba-september-quarter-2026-earnings-call/"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-30",
+  "style": "昔は小売りやサービスを何でも買った。いまは損を出してでも売り、AIと通販に絞る",
+  "want": [
+   {
+    "what": "買うより、まだ売る側",
+    "why": "スーパー、百貨店、ゲームと売却が続き、お金はデータセンターに回している。次も本業から遠い事業の売却と見る（Claudeの読み）",
+    "url": "https://www.scmp.com/tech/big-tech/article/3364287/alibaba-sells-gaming-arm-lingxi-games-tech-giant-sharpens-focus-ai-and-e-commerce",
+    "src": "サウスチャイナ・モーニング・ポスト"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-11",
+    "side": "売った",
+    "target": "T-Head（自社のAI半導体の子会社）",
+    "deal": "香港での上場を計画し、株の一部を外に出す。子会社のままにする予定",
+    "aim": "半導体に自前でお金を集める（Claudeの読み）",
+    "after": "手続き中。審査と当局への届け出が残り、時期も値段も決まっていない",
+    "url": "https://finance.yahoo.com/technology/ai/articles/alibaba-spinning-off-nvidia-rival-141218634.html",
+    "src": "24/7 Wall St.（Yahoo転載）"
+   },
+   {
+    "date": "2026-08",
+    "side": "売った",
+    "target": "リンシー・ゲームズ（ゲーム会社）",
+    "stake": "0%",
+    "price": "非公表（報道では15億ドル以上、または20億ドル超）",
+    "deal": "投資会社トラスター（旧CITICキャピタル）に全株を売る契約",
+    "aim": "AIと通販に集中",
+    "after": "完了したかは確かめられていない",
+    "url": "https://www.khaleejtimes.com/business/alibaba-to-sell-lingxi-games-in-more-than-2-billion-deal-source-says-2",
+    "src": "ロイター（Khaleej Times転載）"
+   },
+   {
+    "date": "2025-10",
+    "side": "提携",
+    "target": "新世界（シンセゲ）グループ（韓国、Gマーケットとの合弁）",
+    "stake": "50%",
+    "deal": "半分ずつ持つ合弁会社に、Gマーケットとアリエクスプレスの韓国事業を入れる",
+    "aim": "韓国の通販で上位に食い込む",
+    "after": "2025年9月に当局が条件つきで承認。顧客の情報は互いに分けておく約束",
+    "url": "https://www.koreatimes.co.kr/business/companies/20250918/shinsegae-alibaba-jv-wins-approval-launch-set-for-oct",
+    "src": "コリア・タイムズ"
+   },
+   {
+    "date": "2025-09",
+    "side": "売った",
+    "target": "トレンドヨルGO（トルコの宅配）",
+    "stake": "売却後 15%",
+    "price": "7億ドル",
+    "deal": "配車大手ウーバーに85%を売却（完了は2025年4〜9月）",
+    "after": "約60億元の利益が出た",
+    "url": "https://en.tmtpost.com/news/7795217",
+    "src": "TMTPost"
+   },
+   {
+    "date": "2024-12",
+    "side": "売った",
+    "target": "サンアート（中国のスーパー大手）",
+    "stake": "0%",
+    "price": "131億香港ドル",
+    "deal": "投資会社DCPに全株を売る契約（1株1.75香港ドル）",
+    "aim": "実店舗からの撤退",
+    "after": "約130億元の損を見込んだ",
+    "url": "https://finance.yahoo.com/news/alibaba-sells-hypermarket-operator-sun-093000294.html",
+    "src": "サウスチャイナ・モーニング・ポスト（Yahoo転載）"
+   },
+   {
+    "date": "2024-12",
+    "side": "売った",
+    "target": "インタイム（中国の百貨店）",
+    "stake": "0%",
+    "deal": "衣料大手ヤンガーと経営陣に全株を売却",
+    "after": "93億元の損",
+    "url": "https://finance.yahoo.com/news/alibaba-sells-hypermarket-operator-sun-093000294.html",
+    "src": "サウスチャイナ・モーニング・ポスト（Yahoo転載）"
+   },
+   {
+    "date": "2024-03",
+    "side": "買った",
+    "target": "ツァイニャオ（物流の子会社）の残りの株",
+    "price": "最大37.5億ドル",
+    "deal": "上場をやめ、約64%から100%を目指して他の株主から買い取る",
+    "aim": "通販と物流を一体にする",
+    "after": "2025年2月に少数株主からの買い取りを終えた",
+    "url": "https://www.alibabagroup.com/document-1709404196777754624",
+    "src": "アリババの発表"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2026-05",
+    "who": "ジョセフ・ツァイ会長",
+    "after": "1.5%",
+    "note": "個人では最大級の株主。5%以上を持つ株主はいない",
+    "url": "https://www.revenuememo.com/p/who-owns-alibaba",
+    "src": "Revenue Memo（年次報告書などの集計）"
+   },
+   {
+    "date": "2024-01",
+    "who": "ソフトバンクグループ",
+    "note": "5億株超を手放したと届け出て、長く続いた筆頭株主の座を降りた",
+    "url": "https://www.scmp.com/tech/article/3249933/japans-softbank-concludes-run-alibabas-biggest-shareholder-drawing-close-one-most-successful",
+    "src": "サウスチャイナ・モーニング・ポスト"
+   }
+  ],
+  "caveat": "年次報告書は長く、買収の章まで読めませんでした。2023年より前の買収（出前のウーラマなど）は載せていません。"
+ },
+ "takeaways": [
+  "クラウドの売上は53%増えましたが、7〜9月だけで345億元の現金が出ていきました。AIの投資を通販の利益で支える形です。",
+  "スーパーと百貨店の売却だけで、合わせて約223億元の損です。昔の買収の高い授業料になりました。",
+  "会社は、長い目での計算能力の目標（20ギガワット）を引き下げる可能性にも触れました。投資の勢いが続くとは限りません。"
+ ],
+ "caveat": "説明会の書き起こしには、AIサービスの売上目標など数字が乱れた箇所があり、そこは使っていません。韓国の合弁の開始月は、2025年10月に合弁の傘下で会見を開いたという報道からの目安です。"
+}

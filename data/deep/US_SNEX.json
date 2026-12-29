@@ -1,0 +1,197 @@
+{
+ "id": "US_SNEX",
+ "name": "ストーンエックス（StoneX）",
+ "by": "hand",
+ "read": "2026-12-30",
+ "headline": "過去最大の買収をこなして純利益は72%増。小さな金融・商品の会社を世界中で買い続ける",
+ "one_liner": "穀物や金属、為替、株の取引を仲介する米国の金融会社。買収で広げ、2026年9月期の純利益は5.3億ドル。売上が大きく見えるのは、金属などの現物の売買代金が入るため。",
+ "pillars": [
+  {
+   "name": "機関投資家向け",
+   "detail": "株・債券・先物の売買と清算。2026年9月期の部門利益4.8億ドル"
+  },
+  {
+   "name": "企業・農家向け",
+   "detail": "穀物、エネルギー、金属の値動きへの備えと現物の取引。部門利益8.0億ドルで最大"
+  },
+  {
+   "name": "個人向け",
+   "detail": "FOREX.comなどの為替・株の取引。部門利益0.8億ドル"
+  },
+  {
+   "name": "国際送金",
+   "detail": "180か国超への送金。部門利益1.4億ドル"
+  }
+ ],
+ "plan": {
+  "name": "自己資本利益率15%の長期目標とRJO統合",
+  "period": "期限なし（統合の効果は2027年9月期まで）",
+  "status": "目標を上回る",
+  "summary": "中期経営計画は無く、自己資本を増やしながら、自己資本利益率（ROE）15%を長い目で保つことを目標にしています。いまの焦点は、2025年に買ったR.J.オブライエン（RJO）との統合の仕上げです。",
+  "targets": [
+   {
+    "label": "自己資本利益率（ROE）",
+    "target": "15%",
+    "actual": "19.5%",
+    "actual_when": "2026年9月期",
+    "status": "超過",
+    "note": ""
+   },
+   {
+    "label": "RJO統合で減らす費用（年）",
+    "target": "5,000万ドル",
+    "actual": "5,500万ドル",
+    "actual_when": "2026年9月期末",
+    "status": "達成",
+    "note": "2027年9月期にさらに1,000万ドルを見込む"
+   },
+   {
+    "label": "RJO統合で浮く資本",
+    "target": "5,000万ドル以上",
+    "actual": "7,000万ドル",
+    "actual_when": "2026年9月期末",
+    "status": "達成",
+    "note": "2026年10〜12月にさらに1,300万ドルを見込む"
+   }
+  ],
+  "policies": [
+   {
+    "title": "買った会社の客に別の商品を売る",
+    "detail": "先物の客に、為替や現物、債券も使ってもらう。"
+   },
+   {
+    "title": "ひとつの画面にまとめる",
+    "detail": "2027年2月までに、14の商品を同じ仕組みに載せる。"
+   },
+   {
+    "title": "ブラジルで銀行を持つ",
+    "detail": "銀行の買収で、現地の即時送金に自前で対応する。"
+   }
+  ],
+  "returns": "2026年3月と7月に、2株を3株に分ける株式分割をした。",
+  "src": [
+   {
+    "label": "2026年9月期 決算発表（8-K）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000913760/000091376026000044/snex2026er_exhq4roll.htm"
+   },
+   {
+    "label": "決算説明会の要約（Quartr）",
+    "url": "https://quartr.com/events/stonex-group-inc-snex-q4-2026_ojFdzp05"
+   },
+   {
+    "label": "決算説明会の要約（MarketBeat）",
+    "url": "https://www.marketbeat.com/instant-alerts/transcript-stonex-group-q4-earnings-call-highlights-2026-11-19/"
+   }
+  ]
+ },
+ "dx": {
+  "name": "取引の仕組みの統一",
+  "summary": "独立したDX計画は見当たりません。口座を開く手続きと取引の画面をまとめる投資を進めています。",
+  "points": [
+   {
+    "title": "送金の仕組み XPay",
+    "detail": "以前は断っていた、少額で件数の多い送金を扱えるようになった。"
+   },
+   {
+    "title": "開発の速さ",
+    "detail": "2026年1〜9月のシステム更新の回数は約15%増えた。AIを使った変更も、技術者が必ず確かめる。"
+   }
+  ],
+  "src": [
+   {
+    "label": "決算説明会の要約（MarketBeat）",
+    "url": "https://www.marketbeat.com/instant-alerts/transcript-stonex-group-q4-earnings-call-highlights-2026-11-19/"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-30",
+  "style": "小さな専門会社を年に何社も買い、扱う商品と国を一つずつ足す。ときどき大物を買う",
+  "want": [
+   {
+    "what": "農産物の現物、送金、アジアの証券",
+    "why": "2026年8月からの買収は、飼料、コーヒー豆、穀物の情報、ブラジルの銀行、豪州の証券に集まっている（Claudeの読み）",
+    "url": "https://ir.stonex.com/press-releases?items_per_page=50&page=0",
+    "src": "ストーンエックスの発表一覧"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-12",
+    "side": "買った",
+    "target": "MSTフィナンシャル（オーストラリアの証券会社）",
+    "deal": "豪州の子会社が取得（金額は公表なし）",
+    "aim": "調査から資金集めまで、豪州でひと通りの証券業をそろえる",
+    "url": "https://finviz.com/news/428896/stonex-acquires-mst-financial-establishing-a-full-service-capital-markets-platform-in-australia",
+    "src": "ストーンエックスの発表（Finviz転載）"
+   },
+   {
+    "date": "2026-11",
+    "side": "買った",
+    "target": "グレインフォックス（カナダ、穀物の販売支援ソフト）",
+    "deal": "会社を取得（金額は公表なし）",
+    "aim": "AIを使った穀物の売り時の助言を、農家向けの仲介に加える",
+    "url": "https://www.globenewswire.com/news-release/2026/11/23/3408336/11961/en/stonex-group-inc-acquires-grainfox-expanding-agricultural-technology-and-market-intelligence-capabilities.html",
+    "src": "ストーンエックスの発表（GlobeNewswire）"
+   },
+   {
+    "date": "2026-10",
+    "side": "買った",
+    "target": "インテグラ・トレーディング（コロンビア、コーヒー豆）",
+    "deal": "会社を取得（金額は読めた資料に無い）",
+    "aim": "産地での買い付けと加工に入る",
+    "url": "https://ir.stonex.com/press-releases?items_per_page=50&page=0",
+    "src": "ストーンエックスの発表一覧"
+   },
+   {
+    "date": "2026-08",
+    "side": "買った",
+    "target": "バンコ・トラベレックス（ブラジルの銀行）",
+    "deal": "銀行だけを買う。両替の店舗は対象外（金額は公表なし）",
+    "aim": "ブラジルでの送金と為替を強くする",
+    "after": "手続き中。中央銀行の承認を経て、発表から12か月以内に完了の予定",
+    "url": "https://www.globenewswire.com/news-release/2026/08/12/3343523/11961/en/stonex-announces-acquisition-of-banco-travelex-expanding-brazil-payments-and-fx-capabilities.html",
+    "src": "ストーンエックスの発表（GlobeNewswire）"
+   },
+   {
+    "date": "2025-07",
+    "side": "買った",
+    "target": "R.J.オブライエン（米国、先物の仲介の老舗）",
+    "stake": "100%",
+    "price": "約9億ドル",
+    "deal": "現金6.25億ドルと自社株約350万株。最大1.43億ドルの借金も引き継ぐ",
+    "aim": "先物の仲介と清算を大きくする",
+    "after": "会社で過去最大の買収。費用の削減は目標の年5,000万ドルを超えた",
+    "url": "https://www.sec.gov/Archives/edgar/data/913760/000091376025000063/pr_acqxrjoxannouncement.htm",
+    "src": "ストーンエックスの発表（8-K）"
+   },
+   {
+    "date": "2025-02",
+    "side": "買った",
+    "target": "オクト・フィナンス（フランス、債券の仲介）",
+    "deal": "会社を取得（金額は公表資料に無い）",
+    "aim": "欧州の債券の客を得る",
+    "url": "https://www.sec.gov/Archives/edgar/data/913760/000091376026000010/snex036_fullannualreport.htm",
+    "src": "年次報告書（2025年9月期）"
+   },
+   {
+    "date": "2020-07",
+    "side": "買った",
+    "target": "ゲイン・キャピタル（米国、FOREX.comの運営）",
+    "price": "約2.36億ドル",
+    "deal": "1株6ドルの現金で取得",
+    "aim": "個人向けの為替取引に入る",
+    "after": "純資産より安く買えたため、8,180万ドルの利益が出た",
+    "url": "https://financemagnates.com/forex/brokers/gain-acquisition-gets-stonex-82-million-bargain-purchase-benefit/amp",
+    "src": "Finance Magnates"
+   }
+  ],
+  "caveat": "2025年のベンチマーク（米国の投資銀行）、銀の回収会社、食肉の卸や、2026年8月の飼料会社の買収もありますが、金額と時期を確かめきれず表から省きました。"
+ },
+ "takeaways": [
+  "2026年9月期の純利益は5.3億ドルで72%増えました。ただし7〜9月だけ見ると8,420万ドルで2%減っています。",
+  "RJOの統合は費用でも資本でも目標を超えました。次の伸びは、新しく買った小さな会社を束ねられるかにかかっています。",
+  "買収の金額はほとんど公表されません。1件ずつは小さくても、全体でいくら使ったかは発表だけでは分かりません。"
+ ],
+ "caveat": "1株利益などは、2026年の2回の株式分割を反映した数字です。RJOの買収で渡した約350万株は分割前の数です。"
+}
