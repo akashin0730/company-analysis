@@ -1,0 +1,272 @@
+{
+ "id": "US_CAT",
+ "name": "キャタピラー（Caterpillar）",
+ "by": "hand",
+ "read": "2026-12-31",
+ "headline": "データセンター向けの発電機で注文残が780億ドルとほぼ倍。大型エンジンの生産力を2030年までに約3倍へ",
+ "one_liner": "黄色い建設機械で知られる世界最大手。いまは発電用のエンジンやタービンが、いちばん大きな柱になっている。",
+ "pillars": [
+  {
+   "name": "電力・エネルギー",
+   "detail": "発電機、エンジン、ガスタービン、鉄道。2026年7〜9月の売上は88億ドルで18%増"
+  },
+  {
+   "name": "建設機械",
+   "detail": "ショベル、ブルドーザーなど。売上80億ドルで18%増"
+  },
+  {
+   "name": "鉱山機械",
+   "detail": "大型ダンプなど。売上46億ドルで15%増"
+  }
+ ],
+ "plan": {
+  "name": "2030年までの目標（2025年11月発表、2026年4月に引き上げ）",
+  "period": "2024年〜2030年",
+  "status": "途中で引き上げ",
+  "summary": "売上を2024年から2030年まで年6〜9%伸ばす目標です。最初は年5〜7%でしたが、データセンター向けの発電機の注文が増え、2026年4月に引き上げました。点検や部品などのサービスの売上も、2030年に300億ドルを目指します。",
+  "targets": [
+   {
+    "label": "売上の伸び（2024〜2030年）",
+    "target": "年6〜9%",
+    "actual": "10%台の半ばから後半",
+    "actual_when": "2026年の見通し",
+    "status": "上回る",
+    "note": "2025年は4%増の676億ドル"
+   },
+   {
+    "label": "調整後の営業利益率",
+    "target": "売上に応じて15〜25%",
+    "actual": "20.6%",
+    "actual_when": "2026年7〜9月の3か月",
+    "status": "範囲の中",
+    "note": "2026年は、その売上なら狙える範囲の下のほうになる見通し。関税が重い"
+   },
+   {
+    "label": "サービスの売上（2030年）",
+    "target": "300億ドル",
+    "actual": "—",
+    "actual_when": "",
+    "status": "途中",
+    "note": "最新の額は、読めた資料に無い"
+   },
+   {
+    "label": "発電向けの売上（2030年）",
+    "target": "2024年の3倍超",
+    "actual": "75%増",
+    "actual_when": "2026年7〜9月の3か月",
+    "status": "速く伸びている",
+    "note": "伸びは、使う客への販売でみた前の年との比較"
+   },
+   {
+    "label": "事業で自由に使える現金",
+    "target": "年60億〜150億ドル",
+    "actual": "95億ドル",
+    "actual_when": "2025年",
+    "status": "範囲の中",
+    "note": "2026年は範囲の上半分の見通し"
+   },
+   {
+    "label": "自動で走る大型ダンプ（2030年）",
+    "target": "2024年末の3倍",
+    "actual": "690台",
+    "actual_when": "2024年末",
+    "status": "途中",
+    "note": ""
+   }
+  ],
+  "policies": [
+   {
+    "title": "大型エンジンの生産を約3倍に",
+    "detail": "投資の多くは2027〜2029年。ノースカロライナ州に2つ目の組み立て拠点も用意する。"
+   },
+   {
+    "title": "サービスで稼ぐ",
+    "detail": "売った後の部品、点検、修理を増やす。"
+   },
+   {
+    "title": "関税への対応",
+    "detail": "2026年の関税の負担は約22億ドルの見込み。戻ってきた分は除く。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "設備投資（2026年）",
+    "value": "約33億ドル",
+    "note": "前の見通しは35億ドル"
+   },
+   {
+    "label": "設備投資（2030年まで）",
+    "value": "売上の4〜5%",
+    "note": "年の平均。金融を除く"
+   },
+   {
+    "label": "小型建機の工場",
+    "value": "10億ドル",
+    "note": "ノースカロライナ州サンフォード"
+   }
+  ],
+  "returns": "金融を除く事業で自由に使える現金の、ほぼすべてを株主に返す方針。配当は毎年1ケタ台の後半で増やす。",
+  "src": [
+   {
+    "label": "キャタピラーの決算発表（2026年7〜9月期）",
+    "url": "https://www.caterpillar.com/en/news/corporate-press-releases/h/3q26-results-caterpillar-inc.html"
+   },
+   {
+    "label": "2026年7〜9月期 説明会の書き起こし（The Singju Post）",
+    "url": "https://singjupost.com/caterpillar-inc-cat-3q-2026-earnings-call-transcript/"
+   },
+   {
+    "label": "2026年1〜3月期 説明会の書き起こし（キャタピラー）",
+    "url": "https://s25.q4cdn.com/358376879/files/doc_financials/2026/q1/Q1-2026-Earnings-Transcript.pdf"
+   },
+   {
+    "label": "投資家説明会の書き起こし（2025年11月、キャタピラー）",
+    "url": "https://s25.q4cdn.com/358376879/files/doc_events/2025/11-4-25-Investor-Day-Transcript.pdf"
+   }
+  ]
+ },
+ "dx": {
+  "name": "つながる機械とAI",
+  "summary": "150万台を超える機械をネットにつなぎ、故障の予測や自動運転に使います。",
+  "points": [
+   {
+    "title": "話しかけるAI",
+    "detail": "エヌビディアの技術で、運転手の質問や指示に答える機能を小型ショベルで見せた。"
+   },
+   {
+    "title": "工場をまるごと画面の中に",
+    "detail": "米国の複数の工場で、ラインの変更を先に画面の中で試す。"
+   },
+   {
+    "title": "自動で走るダンプ",
+    "detail": "鉱山で、2024年末に690台が動いていた。2030年までに3倍にする。"
+   }
+  ],
+  "kpis": [
+   {
+    "label": "ネットにつながる機械",
+    "value": "150万台超",
+    "note": "2025年11月の説明"
+   },
+   {
+    "label": "故障の予測から生まれた販売",
+    "value": "11億ドル",
+    "note": "2024年"
+   }
+  ],
+  "src": [
+   {
+    "label": "投資家説明会の書き起こし（2025年11月、キャタピラー）",
+    "url": "https://s25.q4cdn.com/358376879/files/doc_events/2025/11-4-25-Investor-Day-Transcript.pdf"
+   },
+   {
+    "label": "NVIDIAのブログ（2026年1月）",
+    "url": "https://blogs.nvidia.com/blog/caterpillar-ces-2026/?ncid=so-link-718838"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-31",
+  "style": "数年に一度、大きく買って事業の柱を増やしてきた。中国での失敗の後は、小さめのソフトや部品の会社が中心",
+  "want": [
+   {
+    "what": "鉱山や現場を自動化するソフトの会社",
+    "why": "鉱山を細かく管理する技術を、買収やベンチャー投資でも集めると説明した。買収に使える借入の余力も残すという（対象の予想はClaudeの読み）",
+    "url": "https://s25.q4cdn.com/358376879/files/doc_events/2025/11-4-25-Investor-Day-Transcript.pdf",
+    "src": "投資家説明会の書き起こし（2025年11月、キャタピラー）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-02",
+    "side": "買った",
+    "target": "RPMグローバル（豪州、鉱山のソフト）",
+    "stake": "100%",
+    "price": "約11.2億豪ドル",
+    "deal": "1株5.00豪ドルを現金で支払い。提案前の終値に32.6%上乗せ",
+    "aim": "鉱山の計画や機械の管理をソフトで助ける",
+    "after": "豪州の上場は廃止。RPMの名前は残す",
+    "url": "https://announcements.asx.com.au/asxpdf/20251013/pdf/06qfhd392dbj5b.pdf",
+    "src": "RPMグローバルの発表（2025年10月、豪証券取引所）"
+   },
+   {
+    "date": "2020",
+    "side": "買った",
+    "target": "ウィアーの石油・ガス部門（英国）",
+    "price": "4.05億ドル",
+    "deal": "事業を取得（一覧サイトの年）",
+    "aim": "石油・ガスの掘削に使う機器を得る",
+    "url": "https://insights.greyb.com/caterpillar-subsidiaries-and-acquisitions/",
+    "src": "GreyB（買収の一覧）"
+   },
+   {
+    "date": "2012",
+    "side": "買った",
+    "target": "ERAマイニング（中国、四維の炭鉱機械）",
+    "price": "8.86億ドル",
+    "deal": "会社を取得",
+    "aim": "中国の炭鉱向けに広げる（Claudeの読み）",
+    "after": "数年にわたる不正な会計が見つかり、2013年1月に5.8億ドルの価値の引き下げを発表",
+    "url": "https://www.oilfieldtechnology.com/drilling-and-production/18012013/Caterpillar_takes_-580_million_dollar_write_down_on_Siwei_acquisition-171",
+    "src": "Oilfield Technology（2013年1月）"
+   },
+   {
+    "date": "2011",
+    "side": "買った",
+    "target": "ビサイラス（米国の鉱山機械）",
+    "price": "88億ドル",
+    "deal": "会社を取得（発表は2010年）",
+    "aim": "大型の鉱山機械をそろえる",
+    "after": "鉱山機械は今も3つの柱の一つ",
+    "url": "https://insights.greyb.com/caterpillar-subsidiaries-and-acquisitions/",
+    "src": "GreyB（買収の一覧）"
+   },
+   {
+    "date": "2011",
+    "side": "買った",
+    "target": "MWM（ドイツのガスエンジン）",
+    "deal": "会社を取得",
+    "aim": "ガスで発電するエンジンを得る",
+    "after": "いま伸びている発電の柱につながった（Claudeの読み）",
+    "url": "https://insights.greyb.com/caterpillar-subsidiaries-and-acquisitions/",
+    "src": "GreyB（買収の一覧）"
+   },
+   {
+    "date": "2006",
+    "side": "買った",
+    "target": "プログレス・レール（米国の鉄道）",
+    "deal": "会社を取得",
+    "aim": "鉄道の設備と修理に入る",
+    "url": "https://insights.greyb.com/caterpillar-subsidiaries-and-acquisitions/",
+    "src": "GreyB（買収の一覧）"
+   },
+   {
+    "date": "1997",
+    "side": "買った",
+    "target": "パーキンス（英国のエンジン）",
+    "deal": "会社を取得",
+    "aim": "小型のエンジンを得る（Claudeの読み）",
+    "url": "https://insights.greyb.com/caterpillar-subsidiaries-and-acquisitions/",
+    "src": "GreyB（買収の一覧）"
+   },
+   {
+    "date": "1981",
+    "side": "買った",
+    "target": "ソーラー・タービンズ（米国のガスタービン）",
+    "price": "5.05億ドル",
+    "deal": "会社を取得",
+    "aim": "ガスタービンを得る（Claudeの読み）",
+    "after": "2030年までに生産力を2024年の2.5倍にする計画",
+    "url": "https://insights.greyb.com/caterpillar-subsidiaries-and-acquisitions/",
+    "src": "GreyB（買収の一覧）"
+   }
+  ],
+  "caveat": "2020年より前の買収は、一覧サイトの年と金額です。MWMなどは金額が載っていません。"
+ },
+ "takeaways": [
+  "注文残780億ドルは、前の年より約380億ドル多い過去最高です。このうち58%を12か月以内に売る見込みです。",
+  "1981年に5億ドルで買ったタービンと、2011年に買ったガスエンジンが、AI用の電力不足で主役になりました。買収の成果が数十年後に出た例です（Claudeの読み）。",
+  "大型エンジンの投資は2027〜2029年に集中します。データセンターの建設が止まると、増やした生産力が余る心配があります（Claudeの読み）。"
+ ],
+ "caveat": "「調整後」の利益率は、立て直しの費用を除いた数字です。利益率の目標は売上の大きさで変わり、細かい表は読めませんでした。"
+}
