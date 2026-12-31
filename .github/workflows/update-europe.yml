@@ -1,0 +1,46 @@
+name: 欧州の決算の更新
+
+# 欧州の上場企業の年次報告書（filings.xbrl.org）を読む。相手のサーバーの決まり（間隔を2秒以上あける）と速さに合わせて
+# 1社ずつ読むので時間がかかる。ほかの更新を待たせないよう別のワークフローにして、毎日、まだ読んでいない書類だけを時間まで読む
+on:
+  schedule:
+    - cron: "30 11 * * *"   # 毎日 20:30 JST
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "読む時間の上限（分）。残りは次回"
+        required: false
+        default: "240"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-europe-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Europe
+        run: python scripts/europe.py --minutes "${{ github.event.inputs.minutes || '240' }}"
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/u/eu.json data/u/eu_state.json
+          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
+          git commit -q -m "欧州の決算データ更新 $(date -u +%Y-%m-%d)"
+          # 途中で main に別の更新が入っても、この実行で取ったデータを優先して重ねる
+          for i in 1 2 3; do
+            if git pull -q --rebase -X theirs; then git push -q && exit 0; else git rebase --abort || true; fi
+            sleep 10
+          done
+          exit 1

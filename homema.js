@@ -2,7 +2,7 @@
 // 入口（トップ画面）の M&A 部分 — 2社を選んでその場で試算 ＋ 買いやすくて元が取れる会社の地図 ＋ いま動いている買収。
 // 計算は ma.js（loadMA, maDeal, maTargets, maPayback など）と同じ式。国は画面右上の共通の切り替え（MK）に従う。
 
-const HOME_BUYER = { jp: "JP_1928", us: "US_LEN", tw: "TW_2317", all: "JP_1928" }; // 最初に出す買い手（積水ハウス / Lennar / 鴻海）
+const HOME_BUYER = { jp: "JP_1928", us: "US_LEN", tw: "TW_2317", eu: "EU_213800WFQ334R8UXUG83", all: "JP_1928" }; // 最初に出す買い手（積水ハウス / Lennar / 鴻海 / ヴァンシ）
 const homeMA = { by: null, to: null, mine: false, prem: null, sec: "2050" }; // 画面を行き来しても選んだ会社を残す
 const HM_SECS = ["2050", "3200", "3600", "3650", "5250", "6050", "6100"]; // すぐ押せる業種。ほかは選択欄から
 const HM_YEARS = 40; // 地図の縦軸の端
@@ -38,11 +38,11 @@ async function renderHomeMA(dealEl, mapEl) {
     dealEl.innerHTML = `<section class="panel hm-deal" id="hm-deal"><div class="hm-two">
         <div class="hm-co">${coBox(b, "買い手")}<p class="hm-sub">${b.est ? "推定の値段" : "時価総額"} ${maYen(b.cap, b.cur)}${b.fin || b.cash == null ? "" : `<br>手元の現金 ${maYen(b.cash, b.cur)}`}</p><div id="hm-p1"></div></div>
         <div class="hm-arrow" aria-hidden="true"><i>→</i>買う</div>
-        <div class="hm-co">${coBox(t, "相手")}${t ? `<p class="hm-sub">${t.est ? "推定の値段" : "時価総額"} ${maYen(t.cap, t.cur)}<br>${t.est ? "非上場" : t.takeover != null ? `買収されやすさ ${t.takeover}点` : `PBR ${t.pbr != null ? t.pbr.toFixed(2) + "倍" : "—"}`}</p>` : ""}<div id="hm-p2"></div></div></div>
+        <div class="hm-co">${coBox(t, "相手")}${t ? `<p class="hm-sub">${t.est ? "推定の値段" : "時価総額"} ${maYen(t.cap, t.cur)}<br>${maUnlisted(t) ? "非上場" : t.est ? "決算からの推定" : t.takeover != null ? `買収されやすさ ${t.takeover}点` : `PBR ${t.pbr != null ? t.pbr.toFixed(2) + "倍" : "—"}`}</p>` : ""}<div id="hm-p2"></div></div></div>
       ${t ? `${maLive(t)}<label class="hm-sl"><span>${t.est ? "推定額" : "株価"}への上乗せ</span><input type="range" min="0" max="100" step="5" id="hm-prem"><output id="hm-po"></output></label>
       <div class="hm-kpi" id="hm-out" aria-live="polite"></div><p class="hm-v" id="hm-v"></p>` : ""}</section>
       ${cands.length > 1 ? `<div class="fcx-head"><h2>${esc(maName(b))}が買うなら、この会社も</h2><a class="btn-soft" href="#ma=${b.id}">もっと見る →</a></div>
-      <div class="hm-cards">${cands.filter(f => f.t.id !== S.to).slice(0, 3).map(f => `<article class="hm-card"><h3><i class="dot ${f.t.market}"></i>${esc(maName(f.t))}${f.t.est ? ' <span class="tag">非上場</span>' : ""}</h3><div class="hm-nn"><div><span>払う金額</span><b>${bigYen(f.cost)}</b></div><div><span>元が取れるまで</span><b>${hmYears(maBack(f.t))}</b></div></div>
+      <div class="hm-cards">${cands.filter(f => f.t.id !== S.to).slice(0, 3).map(f => `<article class="hm-card"><h3><i class="dot ${f.t.market}"></i>${esc(maName(f.t))}${f.t.est ? ` <span class="tag">${maUnlisted(f.t) ? "非上場" : "推定"}</span>` : ""}</h3><div class="hm-nn"><div><span>払う金額</span><b>${bigYen(f.cost)}</b></div><div><span>元が取れるまで</span><b>${hmYears(maBack(f.t))}</b></div></div>
         <ul>${f.why.slice(0, 3).map(w => `<li>${esc(w)}</li>`).join("")}</ul><button type="button" class="btn-soft" data-to="${f.t.id}">この会社で試算</button></article>`).join("")}</div>` : ""}`;
     maPick($("#hm-p1", dealEl), { label: "買い手を変える", placeholder: "会社名か証券コード", onpick: c => setBuyer(c.id) });
     maPick($("#hm-p2", dealEl), { label: "相手を変える", placeholder: "会社名か証券コード", onpick: c => c.id !== S.by && setTarget(c.id) });
@@ -64,9 +64,10 @@ async function renderHomeMA(dealEl, mapEl) {
   }
   const choose = async id => { if (id === S.by) return location.hash = "ma=" + id; await setTarget(id); $("#hm-deal")?.scrollIntoView({ behavior: "smooth", block: "center" }); };
 
-  // ---- 買収マップ。横は日本だけなら買収されやすさ、米国・台湾を含むときは大株主のデータが無いので PBR（右ほど割安）
+  // ---- 買収マップ。横は日本だけなら買収されやすさ、米国・台湾を含むときは大株主のデータが無いので PBR（右ほど割安）。値段が推定の会社（非上場・欧州）は入れない
   const jp = mk === "jp", XM = 5, O = MA.O;
   const drawMap = () => {
+    if (mk === "eu") return euHomeMap(mapEl, S, HM_SECS, choose, drawMap); // 欧州は値段が推定で割安かどうかを比べられないので、地図の代わりに一覧
     const sec = S.sec, L = MA.rows.filter(c => mkOn(c.market) && (c.sec === sec || c.sub === sec) && c.ni > 0 && !c.parent && !c.live && c.capY >= 1e10 && (jp ? c.takeover != null : c.pbr != null))
       .map(c => ({ c, y: maBack(c), x: jp ? c.takeover : c.pbr })).filter(o => o.y != null).sort((a, b) => b.c.capY - a.c.capY);
     const X0 = 62, X1 = 734, Y0 = 26, Y1 = 440, mx = Math.max(1, ...L.map(o => o.c.capY));
