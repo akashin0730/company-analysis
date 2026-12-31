@@ -240,6 +240,8 @@ def step_jp(minutes: float, backfill_days: int):
                 continue
             if d.get("withdrawalStatus") not in (None, "0") or d.get("csvFlag") != "1":
                 continue
+            if "信託" in (d.get("docDescription") or ""):  # 会社が受託者などとして出す信託受益証券の有報。会社の決算ではない
+                continue
             slot = docs.setdefault(code, {})
             cur = slot.get(t)
             sub = d.get("submitDateTime") or ""
@@ -506,7 +508,7 @@ def _bank_revenue(facts: dict) -> dict:
 
 # M&A の画面（ma.js）用に、時価総額の出る会社だけを1社1行にしたもの。金額は百万（その会社の通貨）
 MA_FIELDS = ["id", "name", "sec", "cur", "fy", "rev", "op", "ni", "eq", "cash", "ocf", "cap", "price", "m", "g", "payout", "amort",
-             "stable", "fund", "act", "top10", "dispersed", "takeover", "parent", "country"]
+             "stable", "fund", "act", "top10", "dispersed", "takeover", "parent", "country", "pd"]  # pd: いつの株価か
 
 
 def _ma_row(s: dict, view: dict) -> list | None:
@@ -525,7 +527,7 @@ def _ma_row(s: dict, view: dict) -> list | None:
     return [s["id"], s["name"], s["sector"], s["currency"], s["fy_end"][:7], mil(s["revenue"]), mil(op), mil(s["net_income"]), mil(s.get("equity")),
             mil(new("cash")), mil(new("ocf")), mil(s["market_cap"]), s.get("price"), r4(s.get("pretax_margin", s.get("op_margin"))), r4(s.get("rev_cagr3")),
             r4(s.get("payout")), 1 if view.get("accounting") == "Japan GAAP" else 0,  # 日本基準だけ、のれんを毎年償却する
-            r4(s.get("stable")), r4(s.get("fund")), r4(s.get("act")), r4(s.get("top10")), s.get("dispersed"), s.get("takeover"), s.get("parent"), s.get("country")]
+            r4(s.get("stable")), r4(s.get("fund")), r4(s.get("act")), r4(s.get("top10")), s.get("dispersed"), s.get("takeover"), s.get("parent"), s.get("country"), s.get("price_date")]
 
 
 def step_views():
@@ -588,79 +590,68 @@ def step_views():
     log(f"[画面] {len(search)} 社")
 
 
-# ============================================================== 株価（無料の公開データ。PER と時価総額の概算に使う）
-# data/u/prices.json = {"updated": ..., "source": ..., "p": {id: [終値, 日付]}}
+# ============================================================== 株価（公的な公開データだけを使う。PER と時価総額の概算に使う）
+# 日本: 有価証券報告書の PER × 1株利益などから決算期末の株価を出す（scripts/jp_px.py）
+# 米国: SEC の Fails-to-Deliver（受け渡しが遅れた株の一覧。月2回公開）に載っている終値。直近の分で2〜6週間前の値になる
+# data/u/prices.json = {"v": 2, "updated": ..., "source": {"jp": ..., "us": ...}, "p": {会社ID: [株価, 日付]（日本は [株価, 期末日, 出し方, 1株利益]）}}
 
-def _sym_stooq(c):
-    return f"{c['code']}.jp" if c["market"] == "jp" else c["ticker"].lower().replace(".", "-") + ".us"
-
-
-def _sym_yahoo(c):
-    return f"{c['code']}.T" if c["market"] == "jp" else c["ticker"].upper().replace(".", "-")
+FTD_FILES = 12  # 約半年分。小さい会社は、受け渡しの遅れが無い半月は載らない
 
 
-def _stooq_batch(cs):
-    url = "https://stooq.com/q/l/?s=" + "+".join(_sym_stooq(c) for c in cs) + "&f=sd2c&h&e=csv"
-    rows = list(csv.reader(io.StringIO(F.http_get(url, {"User-Agent": "Mozilla/5.0"}, timeout=60).decode("utf-8", "replace"))))
-    by = {_sym_stooq(c).upper(): c["id"] for c in cs}
-    out = {}
-    for r in rows[1:]:
-        if len(r) >= 3 and r[0].upper() in by:
+def ftd_prices(comp: list[dict]) -> dict[str, list]:
+    import us_holders as UH
+    norm = lambda t: re.sub(r"[^A-Z0-9]", "", t.upper())  # noqa: E731  BRK-B・BRK.B・BRKB をそろえる
+    sym = {norm(c["ticker"]): c["id"] for c in comp if c["market"] == "us" and c.get("ticker")}
+    got: dict[str, list] = {}
+    for n, u in enumerate(UH.links(UH.FTD_URL, r"cnsfails\d{6}[ab]\.zip$")[:FTD_FILES], 1):  # 新しい順に並んでいる
+        z = zipfile.ZipFile(io.BytesIO(F.http_get(u, F.sec_headers())))
+        for line in z.read(z.namelist()[0]).decode("latin-1").splitlines()[1:]:
+            p = line.split("|")  # 受渡日|CUSIP|記号|株数|名前|前の営業日の終値
+            cid = sym.get(norm(p[2])) if len(p) >= 6 and re.fullmatch(r"\d{8}", p[0]) else None
             try:
-                out[by[r[0].upper()]] = [float(r[2]), r[1]]
-            except ValueError:
-                pass
-    return out
+                price = float(p[5]) if cid else 0
+            except ValueError:  # 終値が無いときは "."
+                continue
+            if price > 0:
+                d = dt.date(int(p[0][:4]), int(p[0][4:6]), int(p[0][6:]))
+                day = (d - dt.timedelta(days=3 if d.weekday() == 0 else 1)).isoformat()
+                if day > got.get(cid, [0, ""])[1]:
+                    got[cid] = [price, day]
+        log(f"[株価] {u.rsplit('/', 1)[-1]}（{n}件目）まで: {len(got)}/{len(sym)} 社")
+        time.sleep(0.3)
+    return got
 
 
-def _yahoo_one(c):
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{_sym_yahoo(c)}?range=5d&interval=1d"
-    j = json.loads(F.http_get(url, {"User-Agent": "Mozilla/5.0"}, timeout=30))
-    m = j["chart"]["result"][0]["meta"]
-    return [float(m["regularMarketPrice"]), dt.datetime.fromtimestamp(m["regularMarketTime"], dt.timezone.utc).strftime("%Y-%m-%d")]
+JP_OLD = 550  # 決算期末がこれより前の会社は出さない（日）
 
 
 def step_prices(minutes: float):
-    deadline = time.time() + minutes * 60
-    comp = F.read_json(U / "companies.json", None)
-    cs = [c for c in comp["companies"] if (U / "view" / f"{c['id']}.json").exists() and (c.get("code") or c.get("ticker"))]
+    import jp_px
+    comp = [c for c in F.read_json(U / "companies.json", None)["companies"] if (U / "view" / f"{c['id']}.json").exists()]
     old = F.read_json(U / "prices.json", {}) or {}
-    got, source = {}, None
-    # 1) stooq（50社ずつまとめて取れる）
+    keep = {k: v for k, v in old.get("p", {}).items() if old.get("v") == 2}  # 取れなかった側は前のデータのまま
     try:
-        test = _stooq_batch(cs[:20])
-        log(f"[株価] stooq 試行: {len(test)}/20 社")
-        if len(test) >= 5:
-            source = "stooq.com"
-            for i in range(0, len(cs), 50):
-                if time.time() > deadline:
-                    log("[株価] 時間切れ"); break
-                try:
-                    got.update(_stooq_batch(cs[i:i + 50]))
-                except Exception as e:
-                    log(f"[株価] stooq {i} 失敗: {e}")
-                time.sleep(1)
+        got = ftd_prices(comp)
+        if len(got) < 0.8 * (sum(k.startswith("US_") for k in keep) or 2500):
+            raise RuntimeError(f"{len(got)} 社しか取れない。ファイルの形が変わった可能性がある")
+        us = got
     except Exception as e:
-        log(f"[株価] stooq 使えず: {e}")
-    # 2) 取れなかった会社は Yahoo Finance の公開チャート（1社ずつ）
-    rest = [c for c in cs if c["id"] not in got]
-    ok = fail = 0
-    for c in rest:
-        if time.time() > deadline or (fail >= 30 and ok == 0):
-            if not ok:
-                log("[株価] Yahoo 使えず")
-            break
-        try:
-            got[c["id"]] = _yahoo_one(c); ok += 1
-            source = source or "Yahoo Finance"
-        except Exception:
-            fail += 1
-        time.sleep(0.3)
-    log(f"[株価] stooq/Yahoo で {len(got)}/{len(cs)} 社（Yahoo {ok}・失敗 {fail}）")
-    if got:
-        p = {**old.get("p", {}), **got}
-        F.write_json(U / "prices.json", {"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"),
-                                         "source": source, "p": p}, compact=True)
+        log(f"::warning::[株価] 米国を更新できなかった: {e}")
+        us = {k: v for k, v in keep.items() if k.startswith("US_")}
+    docs = load_state().get("jp_docs", {})
+    px = jp_px.collect({c: s["120"] for c, s in docs.items() if "120" in s}, minutes)
+    jp, how = {}, {}
+    limit = (dt.date.today() - dt.timedelta(days=JP_OLD)).isoformat()
+    for c in comp:
+        r = px.get(c.get("code")) if c["market"] == "jp" else None
+        x = jp_px.price(r) if r and r["end"] >= limit else None
+        if x:
+            jp[c["id"]] = [round(x[0], 1 if x[0] < 1000 else None), r["end"], x[1], x[2]]
+            how[x[1]] = how.get(x[1], 0) + 1
+    log(f"[株価] 米国 {len(us)} 社、日本 {len(jp)} 社 {how}")
+    F.write_json(U / "prices.json", {"v": 2, "updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%d"),
+                                     "source": {"jp": "有価証券報告書のPER・1株利益などから計算した決算期末の値", "us": "米国証券取引委員会（SEC）の Fails-to-Deliver データにある終値"},
+                                     "p": {**dict(sorted(jp.items())), **dict(sorted(us.items()))}}, compact=True)
 
 
 def step_jpold(minutes: float, key: str = "jp_old", days: tuple = (1790, 1460), tag: str = "EDINET過去"):
@@ -785,7 +776,7 @@ def main(argv=None):
         if a.step in ("ustext", "all"):
             step_ustext(a.minutes - (time.time() - t0) / 60)
         if a.step in ("prices", "all"):
-            step_prices(max(20.0, a.minutes - (time.time() - t0) / 60))
+            step_prices(max(30.0, a.minutes - (time.time() - t0) / 60))
     finally:
         if a.step not in ("list", "prices"):
             step_views()
