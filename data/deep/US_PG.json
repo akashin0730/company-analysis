@@ -1,0 +1,259 @@
+{
+ "id": "US_PG",
+ "name": "P&G（プロクター・アンド・ギャンブル）",
+ "by": "hand",
+ "read": "2026-12-31",
+ "headline": "39億ドルでサプリのソーンを買い、12月には肌ケアのブランドも。人を7,000人減らしながら、買収を再開した",
+ "one_liner": "洗剤のアリエール、紙おむつのパンパース、ひげそりのジレットなどを世界で売る日用品の最大手。",
+ "pillars": [
+  {
+   "name": "洗剤・家庭用品",
+   "detail": "2026年7〜9月の売上は82億ドルで4%増。いちばん大きい"
+  },
+  {
+   "name": "紙おむつ・生理用品・紙製品",
+   "detail": "売上53億ドルで3%増"
+  },
+  {
+   "name": "美容",
+   "detail": "SK-II、パンテーンなど。売上44億ドルで6%増"
+  },
+  {
+   "name": "健康",
+   "detail": "歯みがき、胃腸薬など。売上33億ドルで3%増"
+  },
+  {
+   "name": "ひげそり",
+   "detail": "ジレット。売上19億ドルで4%増"
+  }
+ ],
+ "plan": {
+  "name": "2年間の立て直し（2025年6月発表）と2027年6月期の見通し",
+  "period": "2025年7月〜2027年6月",
+  "status": "2年目",
+  "summary": "工場以外の仕事を最大7,000人減らし、一部の国や商品から退きます。浮いたお金を商品と広告に回します。米国企業に多い数年先の売上目標は示さず、毎年の見通しで進みぐあいを見せています。",
+  "targets": [
+   {
+    "label": "買収や為替を除く売上の伸び（2027年6月期）",
+    "target": "1〜3%",
+    "actual": "4%",
+    "actual_when": "2026年7〜9月の3か月",
+    "status": "上回る出だし",
+    "note": "商品をやめる影響で0.3〜0.5ポイント下がる分も含む"
+   },
+   {
+    "label": "調整後の1株利益（2027年6月期）",
+    "target": "6.89〜7.11ドル",
+    "actual": "2.00ドル",
+    "actual_when": "2026年7〜9月の3か月",
+    "status": "1%増",
+    "note": "前の期は6.89ドル。原材料費の上昇が0.79ドルの重荷"
+   },
+   {
+    "label": "現金の残り具合（2027年6月期）",
+    "target": "純利益の85〜90%",
+    "actual": "93%",
+    "actual_when": "2026年7〜9月の3か月",
+    "status": "上回る出だし",
+    "note": "設備投資を引いた後の現金"
+   },
+   {
+    "label": "工場以外の人員",
+    "target": "最大7,000人減",
+    "actual": "—",
+    "actual_when": "",
+    "status": "2027年6月末まで",
+    "note": "減らした人数は、読めた資料に無い"
+   },
+   {
+    "label": "立て直しの費用（2年の合計）",
+    "target": "約20億ドル",
+    "actual": "約14億ドル",
+    "actual_when": "2026年9月まで",
+    "status": "7割",
+    "note": "2026年6月期に12億ドル、7〜9月に1.92億ドル。最初の見込みは10億〜16億ドルだった"
+   }
+  ],
+  "policies": [
+   {
+    "title": "人を減らす",
+    "detail": "工場以外の仕事の約15%にあたる最大7,000人を減らす。"
+   },
+   {
+    "title": "商品と国を絞る",
+    "detail": "国や商品ごとにやめるものを決める。ブランドの売却もあり得ると説明した。"
+   },
+   {
+    "title": "供給の網を自動化",
+    "detail": "費用を年に最大15億ドル減らすのが目標。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "設備投資（2027年6月期）",
+    "value": "売上の4.5〜5.5%",
+    "note": ""
+   }
+  ],
+  "returns": "2027年6月期は配当100億ドル超、自社株買い約50億ドルの予定。",
+  "src": [
+   {
+    "label": "P&Gの決算発表（2026年7〜9月期）",
+    "url": "https://us.pg.com/newsroom/news-releases/PG-Announces-Fiscal-Year-2027-First-Quarter-Results/"
+   },
+   {
+    "label": "P&Gの四半期報告書（2026年9月末、米SEC）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000080424/000008042426000256/pg-20260930.htm"
+   },
+   {
+    "label": "Supply Chain Dive（2025年6月）",
+    "url": "https://www.supplychaindive.com/news/procter-gamble-supply-chain-restructuring/750640/"
+   }
+  ]
+ },
+ "dx": {
+  "name": "サプライチェーン3.0",
+  "summary": "需要の予測から工場、倉庫、店の棚までをデータでつなぎ、品切れと無駄を減らします。",
+  "points": [
+   {
+    "title": "倉庫を自動化",
+    "detail": "50の配送拠点の動きをまとめて管理する。拠点の間接業務の効率を50%上げるという。"
+   },
+   {
+    "title": "広告の試験を速く",
+    "detail": "数週間かかった試験が数日に縮み、費用は約10分の1になった。"
+   },
+   {
+    "title": "店の棚をAIで見る",
+    "detail": "販売データと何百万枚もの棚の写真から、並べ方を決める。"
+   }
+  ],
+  "kpis": [
+   {
+    "label": "店と通販の在庫がある割合",
+    "value": "98%",
+    "note": "目標"
+   }
+  ],
+  "src": [
+   {
+    "label": "Constellation Research（2025年6月）",
+    "url": "https://www.constellationr.com/blog-news/insights/pg-outlines-supply-chain-30-next-digital-transformation-moves"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-31",
+  "style": "大きなブランドを買って育て、伸びないものはまとめて手放してきた。近年は健康と肌ケアの、伸びる中小ブランドを買う",
+  "want": [
+   {
+    "what": "専門家のすすめる健康・肌ケアのブランド",
+    "why": "2026年にワンダーベリー、ソーン、ドクターマトロジーと続けて買った。肌ケアは売り場での取り分を取り戻したい分野（次の対象の予想はClaudeの読み）",
+    "url": "https://www.beautyindependent.com/pg-drmtlgy-deal-skincare/",
+    "src": "Beauty Independent（2026年12月）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-12",
+    "side": "買った",
+    "target": "ドクターマトロジー（Drmtlgy、米国の肌ケア）",
+    "price": "非公表（業界関係者の推定で約9億ドル）",
+    "deal": "会社を取得する契約。金額は非公表",
+    "aim": "皮膚の専門家が支持する肌ケアと、通販の力を得る",
+    "after": "手続き中。当局の承認待ち。創業者が経営を続ける",
+    "url": "https://www.beautyindependent.com/pg-drmtlgy-deal-skincare/",
+    "src": "Beauty Independent（2026年12月）"
+   },
+   {
+    "date": "2026-10",
+    "side": "買った",
+    "target": "ソーン（米国のサプリメント）",
+    "price": "39億ドル",
+    "deal": "投資会社Lキャタトンから、会社を現金で取得",
+    "aim": "健康の分野を大きくする",
+    "after": "2027年6月期の売上全体の伸びの見通しが2〜4%になった",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000080424/000008042426000256/pg-20260930.htm",
+    "src": "P&Gの四半期報告書（2026年9月末、米SEC）"
+   },
+   {
+    "date": "2026-01",
+    "side": "買った",
+    "target": "ワンダーベリー（米国の胃腸薬）",
+    "price": "非公表（報道では1億ドル以上）",
+    "deal": "会社を取得",
+    "aim": "胃腸薬の品ぞろえを増やす（Claudeの読み）",
+    "url": "https://www.beautyindependent.com/pg-drmtlgy-deal-skincare/",
+    "src": "Beauty Independent（2026年12月）"
+   },
+   {
+    "date": "2018-12",
+    "side": "買った",
+    "target": "独メルクの市販薬・ビタミン事業",
+    "price": "32億ユーロ",
+    "deal": "事業を取得",
+    "aim": "米国の外で市販薬を広げる（Claudeの読み）",
+    "after": "ニューロビオンなどのブランドが加わった",
+    "url": "https://drugstorenews.com/otc/pg-closes-buy-of-merck-kgaas-consumer-health-businesses",
+    "src": "Drug Store News（2018年12月）"
+   },
+   {
+    "date": "2017",
+    "side": "買った",
+    "target": "ネイティブ（米国のデオドラント）",
+    "deal": "会社を取得",
+    "aim": "自然派の体のケア用品を得る（Claudeの読み）",
+    "after": "買った時の年商は4,000万ドル未満。2026年6月期は8億ドルを超えた",
+    "url": "https://www.beautyindependent.com/pg-drmtlgy-deal-skincare/",
+    "src": "Beauty Independent（2026年12月）"
+   },
+   {
+    "date": "2016",
+    "side": "売った",
+    "target": "美容の43ブランド（ウエラ、クレイロールなど）",
+    "target_id": "US_COTY",
+    "deal": "コティに統合。P&Gの株主は、株を新しいコティの株と交換できた",
+    "aim": "主力のブランドに絞る",
+    "url": "https://www.companieshistory.com/insights/procter-gamble-growth-strategy-how-acquisitions-shaped-its-brand-portfolio/",
+    "src": "Companies History（P&Gの買収の歴史）"
+   },
+   {
+    "date": "2016",
+    "side": "売った",
+    "target": "デュラセル（電池）",
+    "deal": "バークシャー・ハサウェイに渡し、代わりにバークシャーの持つP&G株を受け取った",
+    "aim": "主力のブランドに絞る（Claudeの読み）",
+    "after": "2005年のジレット買収で得た事業だった",
+    "url": "https://www.companieshistory.com/insights/procter-gamble-growth-strategy-how-acquisitions-shaped-its-brand-portfolio/",
+    "src": "Companies History（P&Gの買収の歴史）"
+   },
+   {
+    "date": "2012",
+    "side": "売った",
+    "target": "プリングルズ（ポテトチップス）",
+    "deal": "ケロッグに売却",
+    "aim": "食品から退く（Claudeの読み）",
+    "url": "https://www.companieshistory.com/insights/procter-gamble-growth-strategy-how-acquisitions-shaped-its-brand-portfolio/",
+    "src": "Companies History（P&Gの買収の歴史）"
+   },
+   {
+    "date": "2005",
+    "side": "買った",
+    "target": "ジレット（ひげそり）",
+    "price": "約570億ドル",
+    "deal": "会社を取得。P&Gで過去最大の買収",
+    "aim": "ひげそりと、オーラルB、ブラウンを得る",
+    "after": "ひげそりは今も5つの柱の一つ。統合には数年かかった",
+    "url": "https://www.companieshistory.com/insights/procter-gamble-growth-strategy-how-acquisitions-shaped-its-brand-portfolio/",
+    "src": "Companies History（P&Gの買収の歴史）"
+   }
+  ],
+  "caveat": "ソーンの金額は、8月の発表では38億ドル、四半期報告書では39億ドルです。後のほうを書きました。"
+ },
+ "takeaways": [
+  "ネイティブは、年商4,000万ドル未満から8億ドル超に育ちました。小さく買って世界の売り場に乗せる形が、P&Gの得意な勝ち方です（Claudeの読み）。",
+  "一方、肌ケアで2021〜2022年に買ったファーマシーとチュラは、期待に届いたか疑わしいと専門家は見ています。",
+  "立て直しの費用は、最初の見込みの10億〜16億ドルから約20億ドルに増えました。"
+ ],
+ "caveat": "ドクターマトロジーの約9億ドルは、会社の発表ではなく業界関係者の推定です。ブランドの読み方は、日本での正式な名前と違うかもしれません。"
+}

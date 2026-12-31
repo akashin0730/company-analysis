@@ -160,6 +160,57 @@
    ]
   },
   {
+   "id": "us-gc-ma",
+   "kind": "theme",
+   "title": "米国の設備・電気・土木工事会社の買収",
+   "match": {
+    "groups": [
+     "mep",
+     "civil"
+    ],
+    "markets": [
+     "us"
+    ],
+    "words": [
+     "re:^(?!.*(買収され|買い手|買収先|買収候補|買収するに|買収する方法|買収したら|売上|利益率|年収|株価))(?=.*(米国|アメリカ|米の|usa|クアンタ|quanta|エムコア|emcor|マステック|mastec|コンフォート|comfort|ダイコム|dycom|グラナイト|granite)).*(買収|m&a|子会社化|のれん|合併|業界再編|再編)"
+    ],
+    "sectors": [
+     "2050"
+    ]
+   },
+   "companies": [
+    "US_PWR",
+    "US_DY",
+    "US_FIX",
+    "US_GVA",
+    "US_EME",
+    "US_MTZ"
+   ]
+  },
+  {
+   "id": "jp-home-ma",
+   "kind": "theme",
+   "title": "日本のハウスメーカーの買収",
+   "match": {
+    "groups": [
+     "home"
+    ],
+    "markets": [
+     "jp"
+    ],
+    "words": [
+     "re:^(?!.*(買収され|買い手|買収先|買収候補|買収するに|買収する方法|買収したら|売上|利益率|年収|株価)).*(買収|m&a|子会社化|のれん|合併|経営統合|業界再編|再編|tob|公開買付)"
+    ]
+   },
+   "companies": [
+    "JP_1928",
+    "JP_1925",
+    "JP_1911",
+    "JP_3288",
+    "JP_3291"
+   ]
+  },
+  {
    "id": "jp-gc-realestate",
    "kind": "theme",
    "title": "日本のゼネコンの不動産開発",

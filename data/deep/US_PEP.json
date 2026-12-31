@@ -1,0 +1,258 @@
+{
+ "id": "US_PEP",
+ "name": "ペプシコ（PepsiCo）",
+ "by": "hand",
+ "read": "2026-12-31",
+ "headline": "物言う株主エリオットとの対立が再燃。品目を2割減らして立て直す途中で、2026年の利益見通しを下げた",
+ "one_liner": "ペプシコーラやゲータレード、レイズのポテトチップスを売る米国の食品・飲料の大手。",
+ "pillars": [
+  {
+   "name": "北米の食品",
+   "detail": "レイズ、ドリトスなどのスナック。2026年7〜9月の売上は65億ドル"
+  },
+  {
+   "name": "北米の飲料",
+   "detail": "ペプシ、ゲータレード、ポッピなど。売上77億ドルで5%増"
+  },
+  {
+   "name": "海外",
+   "detail": "欧州・中東・アフリカは54億ドルで8%増、中南米の食品は30億ドルで14%増"
+  }
+ ],
+ "plan": {
+  "name": "立て直しの約束（2025年12月、エリオットとの合意後）",
+  "period": "2026年〜2028年",
+  "status": "1年目",
+  "summary": "米国の品目を2割近く減らし、手ごろな値段の商品を増やします。3年で本業の利益率を合わせて1ポイント以上上げる約束です。売上は計画どおりですが、費用が増えて2026年の利益見通しは下げました。",
+  "targets": [
+   {
+    "label": "本業の利益率（調整後）",
+    "target": "3年で1ポイント以上改善",
+    "actual": "—",
+    "actual_when": "",
+    "status": "途中",
+    "note": "2025年の決算上の利益率は12.2%。調整後の数字とは中身が違う"
+   },
+   {
+    "label": "買収や為替を除く売上の伸び（2026年）",
+    "target": "2〜4%",
+    "actual": "約3%",
+    "actual_when": "2026年の見通し",
+    "status": "範囲の真ん中",
+    "note": "7〜9月は3.1%増"
+   },
+   {
+    "label": "調整後の1株利益の伸び（2026年）",
+    "target": "5〜7%",
+    "actual": "2.5〜3.5%",
+    "actual_when": "2026年の見通し（10月に変更）",
+    "status": "引き下げ",
+    "note": "原材料費の上昇と、もうけの薄い商品の割合が増えたため"
+   },
+   {
+    "label": "現金の残り具合（2026年）",
+    "target": "純利益の80%以上",
+    "actual": "—",
+    "actual_when": "",
+    "status": "途中",
+    "note": "設備投資を引いた後の現金"
+   },
+   {
+    "label": "米国の品目",
+    "target": "2割近く減らす",
+    "actual": "—",
+    "actual_when": "",
+    "status": "途中",
+    "note": "2026年の初めまでが期限。結果の数字は見つからなかった"
+   }
+  ],
+  "policies": [
+   {
+    "title": "品目と工場を絞る",
+    "detail": "2025年に3つの工場を閉じ、いくつかの製造ラインも止めた。"
+   },
+   {
+    "title": "手ごろな値段に",
+    "detail": "値下げや低価格の商品で、離れた客を呼び戻す。"
+   },
+   {
+    "title": "瓶詰めと配送の形を見直す",
+    "detail": "一部の地域で、瓶詰めを外の会社に任せることを検討中。地域ごとに形を変える考え。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "設備投資（2026年）",
+    "value": "売上の5%未満",
+    "note": ""
+   }
+  ],
+  "returns": "2026年は89億ドルを株主に返す計画。配当79億ドル、自社株買い10億ドル。",
+  "src": [
+   {
+    "label": "ペプシコの決算発表（2026年7〜9月期、米SEC）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000077476/000007747626000050/q320268-kxexhibit991.htm"
+   },
+   {
+    "label": "2026年7〜9月期 説明会の書き起こし（Webull）",
+    "url": "https://www.webull.com/news/15715996898444288"
+   },
+   {
+    "label": "Food Processing（2025年12月）",
+    "url": "https://www.foodprocessing.com/business-of-food-beverage/news/55337086/pepsico-gives-in-to-elliott-management-with-a-new-financial-plan"
+   }
+  ]
+ },
+ "dx": {
+  "name": "費用を減らすための自動化",
+  "summary": "自動化とデジタル化を、費用を減らす手段と位置づけています。金額の目標は示していません。",
+  "points": [
+   {
+    "title": "仕事の標準化",
+    "detail": "自動化とデジタル化で、本社や管理の費用を減らす。"
+   },
+   {
+    "title": "データを使う広告",
+    "detail": "広告大手ピュブリシスと組み、データをもとに広告を出す。"
+   }
+  ],
+  "src": [
+   {
+    "label": "2026年7〜9月期 説明会の書き起こし（Webull）",
+    "url": "https://www.webull.com/news/15715996898444288"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-31",
+  "style": "伸びている新しい食品・飲料のブランドを買い、育たないものは手放す。いまは10〜20億ドルほどの買い足しが中心",
+  "want": [
+   {
+    "what": "健康志向の食品・飲料の小さなブランド",
+    "why": "CEOが10月の説明会で、シエテやポッピを例に「小さめの買い足し」を検討していると話した",
+    "url": "https://www.webull.com/news/15715996898444288",
+    "src": "2026年7〜9月期 説明会の書き起こし（Webull）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2025-08",
+    "side": "提携",
+    "target": "セルシウス（エナジードリンク）",
+    "target_id": "US_CELH",
+    "stake": "約11%",
+    "price": "5.85億ドル",
+    "deal": "新しく出た優先株を5.85億ドルで買い、持ち分を増やした。同時に米国とカナダの「ロックスター」を渡した",
+    "aim": "自前で伸びなかったエナジー飲料を、強い相手に任せる（Claudeの読み）",
+    "after": "取締役の席を1つ追加。海外のロックスターは持ち続ける",
+    "url": "https://www.foodnavigator.com/Article/2025/09/03/celsius-buys-rockstar-energy-drink-from-pepsico/",
+    "src": "FoodNavigator（2025年9月）"
+   },
+   {
+    "date": "2025-05",
+    "side": "買った",
+    "target": "ポッピ（おなかに良いとうたう炭酸飲料）",
+    "price": "19.5億ドル（税の効果を引くと16.5億ドル）",
+    "deal": "会社を取得。成績に応じた追加の支払いもある",
+    "aim": "体に良い飲料を増やす",
+    "url": "https://www.pepsico.com/newsroom/press-releases/2025/pepsico-completes-acquisition-of-poppi-accelerating-strategic-portfolio-transformation",
+    "src": "ペプシコの発表（2025年5月）"
+   },
+   {
+    "date": "2025-01",
+    "side": "買った",
+    "target": "シエテ・フーズ（メキシコ系の食品）",
+    "price": "12億ドル",
+    "deal": "会社を取得",
+    "aim": "素材の単純な食品を増やす",
+    "url": "https://www.pepsico.com/newsroom/press-releases/2025/pepsico-completes-acquisition-of-siete-foods",
+    "src": "ペプシコの発表（2025年1月）"
+   },
+   {
+    "date": "2024-11",
+    "side": "買った",
+    "target": "サブラとオベラ（ひよこ豆のペーストなど）",
+    "stake": "100%",
+    "price": "約2.44億ドル",
+    "deal": "半分ずつ持っていた相手のストラウスから、残り50%を買う契約",
+    "aim": "商品づくりと販売を自分で決める",
+    "after": "2024年末までに完了の予定と発表",
+    "url": "https://www.fooddive.com/news/pepsico-buys-rest-of-sabra-obela-brands-for-244m/733713",
+    "src": "Food Dive（2024年11月）"
+   },
+   {
+    "date": "2021-08",
+    "side": "売った",
+    "target": "トロピカーナなどの果汁飲料",
+    "stake": "39%",
+    "price": "33億ドル",
+    "deal": "投資会社PAIとの合弁に移す契約",
+    "aim": "借金を減らし、本業に回す",
+    "after": "完了は2021年末か2022年初めの予定とされた",
+    "url": "https://www.cnbc.com/2021/08/03/pepsico-to-sell-tropicana-and-other-juice-brands-for-3point3-billion.html",
+    "src": "CNBC（2021年8月）"
+   },
+   {
+    "date": "2020-03",
+    "side": "買った",
+    "target": "ロックスター（エナジードリンク）",
+    "price": "39億ドル",
+    "deal": "会社を取得（発表の月）",
+    "aim": "エナジー飲料に本格参入（Claudeの読み）",
+    "after": "2025年にロックスターなどのブランドで約20億ドルの価値を引き下げ、米国とカナダはセルシウスに渡した",
+    "url": "https://insights.greyb.com/pepsico-subsidiaries-and-acquisitions/",
+    "src": "GreyB（買収の一覧）"
+   },
+   {
+    "date": "2019-07",
+    "side": "買った",
+    "target": "パイオニア・フーズ（南アフリカの食品）",
+    "price": "17億ドル",
+    "deal": "会社を取得（発表の月）",
+    "aim": "アフリカで広げる（Claudeの読み）",
+    "url": "https://insights.greyb.com/pepsico-subsidiaries-and-acquisitions/",
+    "src": "GreyB（買収の一覧）"
+   },
+   {
+    "date": "2018-08",
+    "side": "買った",
+    "target": "ソーダストリーム（家庭用の炭酸水メーカー）",
+    "price": "32億ドル",
+    "deal": "会社を取得（発表の月）",
+    "aim": "家で作る飲み物に入る（Claudeの読み）",
+    "url": "https://insights.greyb.com/pepsico-subsidiaries-and-acquisitions/",
+    "src": "GreyB（買収の一覧）"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2026-12",
+    "who": "エリオット（物言う株主）",
+    "note": "取締役の候補に声をかけていると報じられた。候補を出すかは決めていない。2027年の総会に向けた締め切りは2月5日",
+    "url": "https://www.aol.com/articles/elliott-reopens-pepsico-underperformer-fight-193300000.html",
+    "src": "AOL（2026年12月20日）"
+   },
+   {
+    "date": "2025-12",
+    "who": "エリオット（物言う株主）",
+    "note": "品目の削減や値下げ、取締役の入れ替えで合意。取締役の席は得ていない",
+    "url": "https://www.aol.com/articles/elliott-reopens-pepsico-underperformer-fight-193300000.html",
+    "src": "AOL（2026年12月20日）"
+   },
+   {
+    "date": "2025-09",
+    "who": "エリオット（物言う株主）",
+    "note": "約40億ドル分の株を持つと公表。瓶詰め事業の切り離しと、本業でない食品の売却を求めた",
+    "url": "https://www.aol.com/articles/elliott-reopens-pepsico-underperformer-fight-193300000.html",
+    "src": "AOL（2026年12月20日）"
+   }
+  ],
+  "caveat": "契約や発表の月で書いた行があります。2000年のクエーカー・オーツは一覧に金額が無く、省きました。"
+ },
+ "takeaways": [
+  "39億ドルで買ったロックスターは育たず、価値を大きく引き下げてセルシウスに渡しました。自前より、伸びる会社に出資する形に変えています（Claudeの読み）。",
+  "2027年1月6日〜2月5日が、株主が取締役の候補を出せる期間です。エリオットが動くかが次の山場です。",
+  "売上は計画どおりでも、利益は計画を下回っています。2025年の営業利益も115億ドルと、前の年より11%減りました。"
+ ],
+ "caveat": "「調整後」の利益は、一時的な費用を除いた会社独自の数字です。CEOの交代を検討しているという話は報道で、会社は発表していません。"
+}

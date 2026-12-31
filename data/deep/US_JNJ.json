@@ -1,0 +1,251 @@
+{
+ "id": "US_JNJ",
+ "name": "ジョンソン・エンド・ジョンソン（J&J）",
+ "by": "hand",
+ "read": "2026-12-31",
+ "headline": "5年で約570億ドルを買収などに使い、薬と医療機器に集中。整形外科は2027年半ばに切り離し、2029年に2ケタ成長を狙う",
+ "one_liner": "米国の製薬・医療機器の大手。がんや免疫の薬が売上の3分の2を占め、日用品は2023年に切り離した。",
+ "pillars": [
+  {
+   "name": "医薬品",
+   "detail": "がん、免疫、脳や心の病気の薬。2026年7〜9月の売上は168億ドルで7.7%増"
+  },
+  {
+   "name": "医療機器",
+   "detail": "心臓の治療、手術、整形外科、目の製品。同じ期間の売上は86億ドルで2.5%増"
+  }
+ ],
+ "plan": {
+  "name": "長期の計画（エンタープライズ・ビジネス・レビュー 2026）",
+  "period": "2026年〜2032年",
+  "status": "発表したばかり",
+  "summary": "売上を2026〜2029年に年7〜9%、2029〜2032年に年6.5〜8.5%伸ばす計画です。いずれも為替の影響を除きます。2023年に掲げた「2020年代の終わりまでに2ケタ成長」は、2029年と年を決めました。薬と、心臓・手術・目の医療機器に力を集めます。",
+  "targets": [
+   {
+    "label": "売上の伸び（2026〜2029年）",
+    "target": "年7〜9%",
+    "actual": "7.2〜7.6%",
+    "actual_when": "2026年の見通し",
+    "status": "目標の範囲",
+    "note": "目標は為替の影響を除いた伸び。見通しは公表ベース"
+   },
+   {
+    "label": "売上の伸び（2029年）",
+    "target": "2ケタ",
+    "actual": "6.0%",
+    "actual_when": "2026年7〜9月の3か月",
+    "status": "これから",
+    "note": "為替の影響を除く"
+   },
+   {
+    "label": "医薬品の売上（2032年）",
+    "target": "年1,000億ドル超",
+    "actual": "168億ドル",
+    "actual_when": "2026年7〜9月の3か月",
+    "status": "これから",
+    "note": "3か月分を4倍すると約670億ドル"
+   },
+   {
+    "label": "自由に使える現金（2029年）",
+    "target": "300億ドル",
+    "actual": "約210億ドル",
+    "actual_when": "2026年の見通し",
+    "status": "あと約90億ドル",
+    "note": "事業で得た現金から設備投資を引いたもの"
+   },
+   {
+    "label": "調整後の1株利益（2027年）",
+    "target": "10.90〜11.10ドル",
+    "actual": "11.05〜11.15ドル",
+    "actual_when": "2026年の見通し",
+    "status": "ほぼ横ばい",
+    "note": "買収などの費用が1株あたり約1.43ドルの重荷"
+   }
+  ],
+  "policies": [
+   {
+    "title": "大型の薬を育てる",
+    "detail": "年50億ドル以上を売る力のある薬が17以上、うち4つは150億ドル超と見込む。"
+   },
+   {
+    "title": "医療機器は伸びる市場へ",
+    "detail": "売上の約半分を、年7%を超えて伸びる市場から得る。手術ロボット「オッタバ」が柱の一つ。"
+   },
+   {
+    "title": "整形外科を切り離す",
+    "detail": "2027年半ばに、株主へ株を配って別会社にする。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "買収などに使ったお金",
+    "value": "約570億ドル",
+    "note": "過去5年"
+   },
+   {
+    "label": "株主に返したお金",
+    "value": "約600億ドル",
+    "note": "過去5年"
+   }
+  ],
+  "returns": "配当は64年続けて増やした。自社株買いは、機会を見て行う。",
+  "src": [
+   {
+    "label": "J&Jの発表（2026年12月8日、長期の計画）",
+    "url": "https://www.jnj.com/media-center/press-releases/enterprise-business-review-2026"
+   },
+   {
+    "label": "長期計画の説明会 冒頭発言（6ix）",
+    "url": "https://6ix.com/news/johnson-and-johnsons-2026-enterprise-business-review-ceo-and-cfo-opening-remarks"
+   },
+   {
+    "label": "J&Jの発表（2026年10月、7〜9月期決算）",
+    "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-reports-q3-2026-results-raises-2026-guidance"
+   }
+  ]
+ },
+ "dx": {
+  "name": "手術ロボットと薬づくりのAI",
+  "summary": "手術や心臓治療の機械にデジタル技術を入れ、薬の候補を選ぶ作業にもAIを使います。",
+  "points": [
+   {
+    "title": "薬の候補選びを速く",
+    "detail": "AIで、候補を絞り込む期間を通常の約半分に縮めた。"
+   },
+   {
+    "title": "心臓の地図づくり",
+    "detail": "不整脈の治療で、AIが心臓の中の地図づくりを助ける。"
+   },
+   {
+    "title": "手術ロボット「オッタバ」",
+    "detail": "2026年7月に米国の当局から認可を受けた。"
+   }
+  ],
+  "src": [
+   {
+    "label": "長期計画の説明会 冒頭発言（6ix）",
+    "url": "https://6ix.com/news/johnson-and-johnsons-2026-enterprise-business-review-ceo-and-cfo-opening-remarks"
+   },
+   {
+    "label": "J&Jの7〜9月期 CEO・CFOの説明",
+    "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-q3-2026-earnings-ceo-and-cfo-prepared-remarks/"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-31",
+  "style": "新しい薬や機器を持つ会社を次々に買い、成長の遅い事業は株主に株を配って切り離す。入れ替えで伸ばす会社",
+  "want": [
+   {
+    "what": "臨床試験まで進んだ、がん・目・免疫の薬の会社",
+    "why": "2025年末からハルダ、ファイアフライ、オリンと薬の候補を持つ会社を続けて買った。買収の姿勢を「規律を保ちつつ、広く」と説明している（対象の予想はClaudeの読み）",
+    "url": "https://6ix.com/news/johnson-and-johnsons-2026-enterprise-business-review-ceo-and-cfo-opening-remarks",
+    "src": "長期計画の説明会 冒頭発言（6ix）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-12",
+    "side": "買った",
+    "target": "オリン・バイオサイエンシズ（目の薬）",
+    "price": "22億ドル＋成果に応じて最大約11.25億ドル",
+    "deal": "会社を取得。投資会社ブラックストーンが試験費用のうち7.5億ドルを数年かけて出す",
+    "aim": "網膜の病気に効く、最終段階の試験に入った薬を得る",
+    "after": "12月28日に完了を発表",
+    "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-to-acquire-ollin-biosciences-and-late-stage-bispecific-antibody-with-best-in-class-potential-in-ophthalmology",
+    "src": "J&Jの発表（2026年11月16日）"
+   },
+   {
+    "date": "2026-07",
+    "side": "買った",
+    "target": "ファイアフライ・バイオ（がんの薬）",
+    "price": "10億ドル",
+    "deal": "会社を現金で取得",
+    "aim": "がんの原因になるたんぱく質を壊す新しい型の薬を得る",
+    "after": "セイル社との提携と合わせ、2027年の1株利益を1.36ドル下げる見込み",
+    "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-to-acquire-firefly-bio-inc-to-expand-oncology-pipeline-with-novel-degrader-antibody-conjugate-platform",
+    "src": "J&Jの発表（2026年6月8日）"
+   },
+   {
+    "date": "2025-12",
+    "side": "買った",
+    "target": "ハルダ・セラピューティクス（がんの薬）",
+    "price": "30.5億ドル",
+    "deal": "会社を現金で取得",
+    "aim": "前立腺がんの飲み薬の候補を得る",
+    "url": "https://finance.yahoo.com/news/johnson-johnson-expands-oncology-pipeline-061651954.html",
+    "src": "Yahoo Finance（2025年11月）"
+   },
+   {
+    "date": "2025-10",
+    "side": "売った",
+    "target": "デピュー・シンセス（整形外科）",
+    "deal": "J&Jの株主に株を配って別会社にする。配布は2027年半ばの予定",
+    "aim": "成長の速い分野に集中する",
+    "after": "手続き中。2025年の売上は約93億ドル。投資会社アポロが約200億ドルで買う話も報じられたが、切り離しを選んだ。1株利益は約0.60ドル下がる見込み",
+    "url": "https://6ix.com/news/johnson-and-johnsons-2026-enterprise-business-review-ceo-and-cfo-opening-remarks",
+    "src": "長期計画の説明会 冒頭発言（6ix）"
+   },
+   {
+    "date": "2025-04",
+    "side": "買った",
+    "target": "イントラセルラー・セラピーズ（心の病気の薬）",
+    "price": "146億ドル",
+    "deal": "会社を取得",
+    "aim": "主力薬カプリタを得て、脳と心の病気の薬で世界一を目指す",
+    "after": "カプリタは今、会社が挙げる主な製品の一つ",
+    "url": "https://njbiz.com/johnson-johnson-buys-bedminster-drugmaker-for-14-6b/",
+    "src": "NJBIZ（2025年4月）"
+   },
+   {
+    "date": "2024-05",
+    "side": "買った",
+    "target": "ショックウェーブ・メディカル（血管の治療機器）",
+    "price": "131億ドル",
+    "deal": "1株335ドルを現金で支払い",
+    "aim": "血管の硬い石灰を衝撃波で砕く技術を得る",
+    "url": "https://njbiz.com/johnson-johnson-completes-13-1b-acquisition-of-shockwave-medical/",
+    "src": "NJBIZ（2024年5月）"
+   },
+   {
+    "date": "2023-08",
+    "side": "売った",
+    "target": "ケンビュー（日用品、バンドエイドなど）",
+    "stake": "約9.5%（切り離した直後）",
+    "deal": "J&Jの株と交換で、ケンビュー株15.3億株を株主に渡した",
+    "aim": "薬と医療機器に集中",
+    "after": "J&Jの株は約1.9億株減った",
+    "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-announces-final-results-of-exchange-offer-and-finalizes-separation-of-kenvue-inc",
+    "src": "J&Jの発表（2023年8月）"
+   },
+   {
+    "date": "2022-12",
+    "side": "買った",
+    "target": "アビオメッド（心臓を助けるポンプ）",
+    "price": "約166億ドル",
+    "deal": "1株380ドルの現金と、成果に応じて最大35ドルの追加",
+    "aim": "伸びの速い心臓の医療機器に入る",
+    "url": "https://www.jnj.com/media-center/press-releases/johnson-johnson-completes-acquisition-of-abiomed",
+    "src": "J&Jの発表（2022年12月）"
+   },
+   {
+    "date": "2012",
+    "side": "買った",
+    "target": "シンセス（骨の治療器具）",
+    "price": "210億ドル",
+    "deal": "会社を取得",
+    "aim": "整形外科を大きくする（Claudeの読み）",
+    "after": "いま切り離そうとしている整形外科の中心",
+    "url": "https://www.mddionline.com/ma/j-j-s-21b-synthes-bet-could-end-with-20b-sale-to-apollo-global",
+    "src": "MD+DI"
+   }
+  ],
+  "caveat": "大型のものを中心に選びました。2017年のアクテリオン買収は、金額を確かめられず載せていません。"
+ },
+ "takeaways": [
+  "2026年7〜9月の純利益は2.1億ドルと、前の年より96%減りました。ベビーパウダーなどの裁判を終わらせる55億ドルの合意と、買収の費用が重なったためです。",
+  "2029年の2ケタ成長は、買った会社の薬が育つかどうかにかかっています（Claudeの読み）。",
+  "210億ドルで買ったシンセスを14年ほどで手放します。大きな買収でも、成長が遅れれば切り離す会社です。"
+ ],
+ "caveat": "裁判の合意は、対象者の95%以上の参加が条件です。長期目標の売上は為替の影響を除いた数字で、決算の売上とは少し違います。"
+}

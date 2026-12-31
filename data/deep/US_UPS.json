@@ -1,0 +1,232 @@
+{
+ "id": "US_UPS",
+ "name": "UPS",
+ "by": "hand",
+ "read": "2026-12-31",
+ "headline": "アマゾンの荷物を半分以上減らし、医療品の輸送を買収で伸ばす。2024年に掲げた2026年の目標には大きく届かない",
+ "one_liner": "米国の宅配最大手の一つ。もうけの薄いアマゾンの荷物を減らし、中小企業や医療品の荷物に切り替えている。",
+ "pillars": [
+  {
+   "name": "米国内の宅配",
+   "detail": "2026年7〜9月の売上は149億ドル。調整後の利益率は7.0%"
+  },
+  {
+   "name": "国際",
+   "detail": "売上50億ドル。利益率14.9%で、いちばんもうかる"
+  },
+  {
+   "name": "物流の請け負い",
+   "detail": "医療品の保管と輸送など。売上30億ドル、調整後の利益率9.2%"
+  }
+ ],
+ "plan": {
+  "name": "3年計画（2024年3月発表）と2026年の見通し",
+  "period": "2024年〜2026年",
+  "status": "最終年",
+  "summary": "2024年に、2026年の売上1,080億〜1,140億ドル、利益率13%超を掲げました。その後アマゾンの荷物を減らすと決め、2026年の見通しは売上約926億ドルです。いまは大きさより、荷物1個あたりのもうけを優先しています。",
+  "targets": [
+   {
+    "label": "売上（2026年）",
+    "target": "1,080億〜1,140億ドル",
+    "actual": "約926億ドル",
+    "actual_when": "2026年の見通し",
+    "status": "未達の見込み",
+    "note": "10月に約912億ドルから引き上げた"
+   },
+   {
+    "label": "調整後の営業利益率（2026年）",
+    "target": "13%超",
+    "actual": "約9.4%",
+    "actual_when": "2026年の見通し",
+    "status": "未達の見込み",
+    "note": "利益の見通し約87.5億ドルを売上の見通しで割った（Claudeの計算）"
+   },
+   {
+    "label": "医療品の物流の売上（2026年）",
+    "target": "200億ドル",
+    "actual": "30億ドル超",
+    "actual_when": "2026年7〜9月の3か月",
+    "status": "未達の見込み",
+    "note": "3四半期続けて30億ドルを超えた。4倍しても約120億ドル"
+   },
+   {
+    "label": "費用の削減（2026年）",
+    "target": "約30億ドル",
+    "actual": "約18億ドル",
+    "actual_when": "2026年1〜9月",
+    "status": "6割",
+    "note": "アマゾンの荷物を減らすのに合わせた網の縮小など"
+   },
+   {
+    "label": "アマゾンの荷物",
+    "target": "2026年6月までに半分以上減らす",
+    "actual": "完了",
+    "actual_when": "2026年6月",
+    "status": "達成",
+    "note": "会社は6月に減らし終えたと説明"
+   }
+  ],
+  "policies": [
+   {
+    "title": "もうけの薄い荷物を減らす",
+    "detail": "2026年だけで、アマゾンの荷物を1日約100万個減らす計画。"
+   },
+   {
+    "title": "網を小さくする",
+    "detail": "2026年前半に24の拠点を閉じ、最大3万人の仕事を減らす計画。"
+   },
+   {
+    "title": "中小企業と医療、データセンター",
+    "detail": "中小企業の荷物は1日あたり3.7%増。データセンター関連の物流は150億ドルの機会とみる。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "設備投資（2026年）",
+    "value": "約30億ドル",
+    "note": ""
+   }
+  ],
+  "returns": "2026年の配当は約54億ドルの予定。自由に使える現金の見通し約61億ドルの9割近くになる。",
+  "src": [
+   {
+    "label": "UPSの決算発表（2026年7〜9月期、Finviz転載）",
+    "url": "https://finviz.com/news/408496/ups-releases-3q-2026-earnings"
+   },
+   {
+    "label": "UPSの3年計画（2024年3月、Business Wire）",
+    "url": "https://www.businesswire.com/news/home/20240326344583/en/UPS-Announces-Strategic-Initiatives-And-Three-Year-Financial-Targets/"
+   },
+   {
+    "label": "FreightWaves（2026年1月）",
+    "url": "https://www.freightwaves.com/news/ups-sees-higher-profits-in-2026-from-network-amazon-downsizing"
+   },
+   {
+    "label": "Logistics Management（2026年10月）",
+    "url": "https://www.logisticsmgmt.com/article/ups_posts_6.7_revenue_growth_in_q3_prepares_for_holiday_shipping_surge/"
+   },
+   {
+    "label": "Webull（2026年10月）",
+    "url": "https://www.webull.com/news/15820478296150016"
+   },
+   {
+    "label": "UPSの届け出（2013年1月、米SEC）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0001090727/000110465913005185/a13-3679_18k.htm"
+   }
+  ]
+ },
+ "dx": {
+  "name": "自動で仕分け、自動で追跡",
+  "summary": "荷物に電子タグを付けて手作業の読み取りをなくし、仕分けの自動化を進めます。",
+  "points": [
+   {
+    "title": "電子タグ",
+    "detail": "開発と導入に1億ドル超を使った。1日2,000万回近い手作業の読み取りが要らなくなった。"
+   },
+   {
+    "title": "米国の全配達車に読み取り機",
+    "detail": "積み間違いや荷物の場所がすぐ分かる。5,500を超える店でもタグを貼る。"
+   },
+   {
+    "title": "仕分けの自動化",
+    "detail": "年末の繁忙期は、荷物の7割近くが自動の設備を通る。"
+   }
+  ],
+  "kpis": [
+   {
+    "label": "自動の設備を通る荷物",
+    "value": "約68%",
+    "note": "2026年末の目標。2025年末は66.5%"
+   }
+  ],
+  "src": [
+   {
+    "label": "Supply Chain Dive（2026年4月）",
+    "url": "https://www.supplychaindive.com/news/ups-rfid-sensor-hub-expansion-2026/817288/"
+   },
+   {
+    "label": "Logistics Management（2026年10月）",
+    "url": "https://www.logisticsmgmt.com/article/ups_posts_6.7_revenue_growth_in_q3_prepares_for_holiday_shipping_surge/"
+   },
+   {
+    "label": "FreightWaves（2026年1月）",
+    "url": "https://www.freightwaves.com/news/ups-sees-higher-profits-in-2026-from-network-amazon-downsizing"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-31",
+  "style": "荷物を運ぶ本業のほかに買って広げ、合わなければ安くても手放してきた。いまは医療品の物流に絞って買う",
+  "want": [
+   {
+    "what": "温度管理のできる医療品の物流会社",
+    "why": "医療の物流を200億ドルにする目標を、自力の成長と買収で果たすと説明してきた。まだ届いていないため、買い足しの余地があると見る（Claudeの読み）",
+    "url": "https://www.freightwaves.com/news/ups-expands-healthcare-reach-with-completion-of-andlauer-healthcare-deal",
+    "src": "FreightWaves（2025年11月）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2025-11",
+    "side": "買った",
+    "target": "アンドラウアー・ヘルスケア（カナダ、医療品の物流）",
+    "price": "16億ドル",
+    "deal": "会社を現金で取得し、トロントの上場を廃止",
+    "aim": "北米で、温度管理の要る薬の輸送を強くする",
+    "after": "創業者がUPSのカナダの医療部門を率いる",
+    "url": "https://www.freightwaves.com/news/ups-expands-healthcare-reach-with-completion-of-andlauer-healthcare-deal",
+    "src": "FreightWaves（2025年11月）"
+   },
+   {
+    "date": "2024-09",
+    "side": "売った",
+    "target": "コヨーテ・ロジスティクス（トラックの仲介）",
+    "price": "10.25億ドル",
+    "deal": "RXOに会社を売却",
+    "aim": "本業に集中",
+    "after": "2015年に買った値段18億ドルより約4割安い",
+    "url": "https://www.logisticsmgmt.com/article/rxos_acquisition_of_coyote_logistics_is_now_a_done_deal/Coyote_Logistics",
+    "src": "Logistics Management（2024年9月）"
+   },
+   {
+    "date": "2021",
+    "side": "売った",
+    "target": "UPSフレイト（大口トラック輸送）",
+    "price": "8億ドル",
+    "deal": "カナダのTFIに売却する契約を1月に発表",
+    "aim": "宅配に集中（Claudeの読み）",
+    "after": "もとのオーバーナイトを買った12.5億ドルを4.5億ドル下回る",
+    "url": "https://www.freightwaves.com/news/ups-closes-curtain-on-tough-15-year-old-ltl-run",
+    "src": "FreightWaves（2021年1月）"
+   },
+   {
+    "date": "2015-07",
+    "side": "買った",
+    "target": "コヨーテ・ロジスティクス（トラックの仲介）",
+    "price": "18億ドル",
+    "deal": "会社を取得",
+    "after": "2024年に10.25億ドルで売却",
+    "url": "https://www.logisticsmgmt.com/article/rxos_acquisition_of_coyote_logistics_is_now_a_done_deal/Coyote_Logistics",
+    "src": "Logistics Management（2024年9月）"
+   },
+   {
+    "date": "2005",
+    "side": "買った",
+    "target": "オーバーナイト（大口トラック輸送）",
+    "price": "12.5億ドル",
+    "deal": "前の日の終値に46%上乗せ",
+    "aim": "大口の荷物に広げる（Claudeの読み）",
+    "after": "UPSフレイトと名を変え、2021年に8億ドルで売却",
+    "url": "https://www.freightwaves.com/news/ups-closes-curtain-on-tough-15-year-old-ltl-run",
+    "src": "FreightWaves（2021年1月）"
+   }
+  ],
+  "caveat": "取りやめた買収が2件あります。2013年1月のTNTエクスプレス（オランダ、1株9.50ユーロのTOB）は、欧州の当局が禁止する方針を伝えたため中止し、違約金2億ユーロを払いました。2025年9月のエスタフェタ（メキシコの宅配）は、条件が整わず中止しました。医療の物流では欧州でも買収がありますが、金額を確かめられず載せていません。"
+ },
+ "takeaways": [
+  "コヨーテもトラック輸送も、買った値段より安く手放しました。欧州のTNTの買収は当局に止められ、その会社は3年後にフェデックスが買いました。",
+  "2026年の利益は、費用の削減に大きく頼っています。アマゾンの荷物を減らし終えた後、代わりの荷物が増えるかが次の焦点です（Claudeの読み）。",
+  "7〜9月は、物流部門で買収時の上乗せ分（のれん）を1.82億ドル減らしました。"
+ ],
+ "caveat": "2026年の利益率は、会社の見通しから計算した目安です。閉じた拠点の実際の数は、読めた資料にありませんでした。"
+}

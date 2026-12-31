@@ -1,0 +1,220 @@
+{
+ "id": "US_JPM",
+ "name": "JPモルガン・チェース（JPMorgan Chase）",
+ "by": "hand",
+ "read": "2026-12-30",
+ "headline": "もうけは目標を上回り、余ったお金は400億〜500億ドル。トップは「100億〜200億ドルで何か買う機会があるかも」と話す",
+ "one_liner": "米国最大の銀行。個人の預金やカード、企業向けの投資銀行、資産運用までそろえる。2025年の純利益は570億ドル。",
+ "pillars": [
+  {
+   "name": "個人・中小企業向け銀行",
+   "detail": "預金、住宅ローン、カード。2026年7〜9月の純利益56.7億ドル"
+  },
+  {
+   "name": "企業向け・投資銀行",
+   "detail": "M&Aの助言、株や債券の売買、決済。純利益82.5億ドルで最大"
+  },
+  {
+   "name": "資産運用",
+   "detail": "富裕層や年金のお金を預かる。純利益18.4億ドル"
+  }
+ ],
+ "plan": {
+  "name": "2026年・2027年の見通しと利益率17%の目標",
+  "period": "2026年〜2027年（利益率の目標は期限なし）",
+  "status": "目標の利益率を上回る",
+  "summary": "日本のような中期経営計画は無く、1年ごとの見通しを示します。長い目では、株主のお金（のれんなどを除く）に対する利益率17%を目標にしています。収入が増える一方、費用の見通しも上がり続けています。",
+  "targets": [
+   {
+    "label": "株主のお金に対する利益率（ROTCE）",
+    "target": "17%",
+    "actual": "20%",
+    "actual_when": "2026年7〜9月",
+    "status": "超過",
+    "note": "のれんなどを除いた自己資本で計算"
+   },
+   {
+    "label": "調整後の費用（2026年）",
+    "target": "約1,086億ドル",
+    "actual": "",
+    "actual_when": "",
+    "status": "年初より増加",
+    "note": "2月の時点では約1,050億ドルだった"
+   },
+   {
+    "label": "費用（2027年）",
+    "target": "1,160億〜1,170億ドル",
+    "actual": "約1,086億ドル",
+    "actual_when": "2026年の見通し",
+    "status": "さらに増える",
+    "note": "10月の時点では約1,140億ドルだった"
+   },
+   {
+    "label": "金利収入（市場部門を除く、2027年）",
+    "target": "約1,070億ドル",
+    "actual": "約972億ドル",
+    "actual_when": "2026年の見通し",
+    "status": "約1割増の見通し",
+    "note": "貸し出しなどの利息から、預金などに払う利息を引いたもの"
+   }
+  ],
+  "policies": [
+   {
+    "title": "余ったお金は急がず使う",
+    "detail": "規制で必要な分を超える資本が400億〜500億ドルある。経営トップのダイモン氏は「資本には辛抱強い」と話した。"
+   },
+   {
+    "title": "国の安全に関わる産業へ出資",
+    "detail": "防衛、鉱物、電池などの会社に最大100億ドルを出資する。1年目で50億ドルを使った。"
+   },
+   {
+    "title": "カードをさらに大きく",
+    "detail": "アップルのカードを引き継ぐ。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "技術への支出（2026年）",
+    "value": "198億ドル",
+    "note": "前年より10%増"
+   },
+   {
+    "label": "産業への出資枠",
+    "value": "100億ドル",
+    "note": "1年目で50億ドルを実行"
+   }
+  ],
+  "returns": "配当は四半期ごとに1株1.65ドル（2026年7〜9月）。前の年の同じ時期は1.50ドル。",
+  "src": [
+   {
+    "label": "2026年7〜9月期の報告書（10-Q）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000019617/000162828026069523/jpm-20260930.htm"
+   },
+   {
+    "label": "投資家説明会2026の要約（Quartr）",
+    "url": "https://quartr.com/events/jpmorgan-chase-co-jpm-investor-day-2026_3sENDFc7"
+   },
+   {
+    "label": "Investing.com（2026年12月9日の講演）",
+    "url": "https://uk.investing.com/news/stock-market-news/jpmorgan-at-goldman-sachs-conference-steady-outlook-rising-costs-93CH-5027794"
+   }
+  ]
+ },
+ "dx": {
+  "name": "技術に年約200億ドル",
+  "summary": "2026年の技術への支出は198億ドルで、前の年より10%多くなります。",
+  "points": [
+   {
+    "title": "AIの効果",
+    "detail": "AIで6億ドル分の効率化を見込み、実際に使っている用途は2倍になった。"
+   },
+   {
+    "title": "守りの費用は別枠",
+    "detail": "サイバー攻撃への備えは、費用の目標に縛られないと説明した。"
+   }
+  ],
+  "src": [
+   {
+    "label": "投資家説明会2026の要約（Quartr）",
+    "url": "https://quartr.com/events/jpmorgan-chase-co-jpm-investor-day-2026_3sENDFc7"
+   },
+   {
+    "label": "Investing.com（2026年12月9日の講演）",
+    "url": "https://uk.investing.com/news/stock-market-news/jpmorgan-at-goldman-sachs-conference-steady-outlook-rising-costs-93CH-5027794"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2026-12-30",
+  "style": "破綻した銀行を有利な条件で引き取り、普段は小さな技術の会社を買う。国内の預金の1割超を持つため、普通の銀行は買えない",
+  "want": [
+   {
+    "what": "銀行以外の会社（100億〜200億ドル）",
+    "why": "ダイモン氏が2026年5月、数年のうちに買う機会があるかもしれないと話した。業種は明かさず、値段は高いとも述べた。法律で預金を扱う銀行はもう買えないため、決済や資産運用が候補と見る（Claudeの読み）",
+    "url": "https://finance.yahoo.com/markets/stocks/articles/jpmorgan-could-spend-20bn-acquisition-133913501.html",
+    "src": "Private Banker International（Yahoo転載）"
+   }
+  ],
+  "budget": [
+   {
+    "label": "国の安全に関わる産業への出資枠",
+    "value": "100億ドル",
+    "note": "1年目で50億ドルを使用。会社ごとの内訳は発表に無い",
+    "url": "https://www.jpmorganchase.com/newsroom/press-releases/2026/one-year-security-resiliency-initiative-helping-strengthen-industries",
+    "src": "JPモルガンの発表（2026年10月）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-01",
+    "side": "買った",
+    "target": "アップルカードの貸し出し（ゴールドマン・サックスから）",
+    "price": "残高200億ドル超（買い取り額は読めた資料に無い）",
+    "deal": "カードの発行会社がゴールドマンからチェースに代わる",
+    "aim": "カード事業を広げる",
+    "after": "手続き中。発表から約24か月で完了の予定。先に22億ドルの貸し倒れの備えを積んだ",
+    "url": "https://www.jpmorganchase.com/ir/news/2026/chase-to-become-new-issuer-of-apple-card",
+    "src": "JPモルガンの発表（2026年1月7日）"
+   },
+   {
+    "date": "2026-01",
+    "side": "買った",
+    "target": "ウェルスOS（英国、年金の仕組みを作る会社）",
+    "deal": "会社を取得（金額は公表なし。日付は報道の月）",
+    "aim": "英国の年金と老後の資産づくりを強くする",
+    "url": "https://pulse2.com/jpmorgan-buys-wealthos/amp/",
+    "src": "Pulse 2.0"
+   },
+   {
+    "date": "2025-10",
+    "side": "買った",
+    "target": "パーペチュア・リソーシズ（米国、金・アンチモンの鉱山）",
+    "target_id": "US_PPTA",
+    "stake": "約3%",
+    "price": "7,500万ドル",
+    "deal": "少数株への出資。4,200万ドル分を追加で買える権利つき",
+    "aim": "国の安全に関わる産業への出資の1件目",
+    "url": "https://www.business-standard.com/industry/news/jpmorgan-picks-perpetua-resources-for-1-5-trn-security-fund-investment-125102700816_1.html",
+    "src": "Business Standard"
+   },
+   {
+    "date": "2023-08",
+    "side": "買った",
+    "target": "C6バンク（ブラジルのネット銀行）",
+    "stake": "46%",
+    "deal": "40%から買い増し（金額は公表なし）",
+    "aim": "米国の外で個人向けのネット銀行を広げる",
+    "url": "https://www.bankingdive.com/news/jpmorgan-brazilian-neobank-c6-fintech/692322/",
+    "src": "Banking Dive"
+   },
+   {
+    "date": "2023-05",
+    "side": "買った",
+    "target": "ファースト・リパブリック銀行（米国、破綻）",
+    "price": "106億ドル",
+    "deal": "破綻した銀行の資産と預金の大半を当局から引き取った。住宅ローンなどの損の8割は当局が持つ",
+    "aim": "富裕層の顧客を得る",
+    "after": "約26億ドルの一時的な利益が出る見込みと発表した",
+    "url": "https://malaysia.news.yahoo.com/jpmorgan-jpm-takes-over-failed-123412279.html",
+    "src": "Zacks（Yahoo転載）"
+   },
+   {
+    "date": "2021",
+    "side": "買った",
+    "target": "フランク（米国、学生向け支援の新興企業）",
+    "price": "1.75億ドル",
+    "deal": "会社を取得",
+    "after": "顧客の数が偽りだったと分かり、創業者は85か月の禁錮刑を受けた",
+    "url": "https://www.justice.gov/usao-sdny/pr/startup-ceo-charlie-javice-sentenced-85-months-prison-175-million-fraud",
+    "src": "米司法省の発表"
+   }
+  ],
+  "caveat": "小さな技術会社の買収は一部だけ載せています。大株主は米国の開示（13F）の表を見てください。"
+ },
+ "takeaways": [
+  "もうけの率は目標の17%に対し20%です。目標が低めに置かれているとも読めます（Claudeの読み）。",
+  "費用の見通しは2月の1,050億ドルから10月には1,086億ドルへ上がり、2027年は1,160億〜1,170億ドルです。収入の伸びがこれを上回るかが焦点です。",
+  "余ったお金は十分ありますが、法律で銀行は買えません。買うなら銀行以外で、相手はまだ示されていません。"
+ ],
+ "caveat": "投資家説明会の数字は要約サイトで読みました。2027年の費用の数字は講演の記事で、会社の資料は直接読めていません。"
+}
