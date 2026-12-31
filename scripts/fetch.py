@@ -910,6 +910,7 @@ def _derive(rows: list[dict], market: str = ""):
 
 # 株価（data/u/prices.json、全業種データの更新で毎週取得）から時価総額の概算。app.js の valuation() と同じ考え方
 _PRICES = None
+NET_SHARES: dict[str, int] = {}  # market_cap() で使った、自己株式を除く株式数（日本）。universe.py が data/u/shares.json に書き、画面が読む
 _SPLITS = [y for f in (2, 3, 4, 5, 10, 20, 25, 50, 100, 1000) for y in (f, 1 / f)]
 
 
@@ -927,6 +928,65 @@ def _split_factor(x):
     return next((f for f in _SPLITS + _ODD_SPLITS if 0.8 <= x / f <= 1.07), None)
 
 
+def own_ratio(x: float, imp: float | None) -> tuple[float | None, bool]:
+    """発行済株式のうち自己株式を除いた割合と、EPS から逆算した株数とじかに合うか（合えば株式分割の調整は要らない）。
+    x = 大株主の表から逆算した「自己株式を除く株数」÷ 発行済株式数、imp =（純利益 ÷ EPS）÷ 発行済株式数。"""
+    if 0.2 <= x <= 1.005 and imp and abs(x / imp - 1) <= 0.07:
+        return min(x, 1.0), True
+    if 0.8 <= x <= 1.005:
+        return min(x, 1.0), False
+    # 発行済株式数と EPS は分割後、大株主の表は期末（分割前）の株数の会社（佐藤食品工業 2026年3月期）。倍率を外すと EPS の株数に合う
+    if x < 0.8 and imp:
+        f = next((f for f in _SPLITS if x / f <= 1.005 and abs(x / f / imp - 1) <= 0.05), None)
+        if f:
+            return min(x / f, 1.0), True
+    # 株数の片方だけが株式分割後の値・1000株単位など。倍率を外すとほぼ1か、EPS から見た割合に合うときだけ使う
+    k, ki = _split_factor(x), _split_factor(imp)
+    if k and x / k <= 1.005 and (x / k >= 0.97 or ki and abs(x / k / (imp / ki) - 1) <= 0.05):
+        return min(x / k, 1.0), False
+    # 1を超えるのは優先株・議決権の数え方の違いなどで、自己株式の割合は分からない
+    return (x, False) if 0.2 <= x < 0.8 else (None, False)
+
+
+def _own_ratio(v: dict) -> tuple[float | None, bool]:
+    """有報の「大株主の状況」の割合は自己株式を除いた株数が分母なので、持ち株数 ÷ 割合 でその株数が分かる。"""
+    rel = read_json(DATA / "u" / "rel" / f"{v['id']}.json", {}) or {}
+    # 有報のあとの変化を重ねた一覧（scripts/holders.py）ではなく、有報のままの一覧を使う
+    H = [h for h in rel.get("shareholders_doc") or rel.get("shareholders") or [] if h.get("shares") and h.get("ratio")]
+    r = next((r for r in reversed(v["annual"]) if r.get("shares") and r["end"] < (rel.get("filed") or "")), None)
+    if not H or not r:
+        return None, False
+    end = dt.date.fromisoformat(r["end"])
+    if (dt.date.fromisoformat(rel["filed"]) - end).days > 200 or (dt.date.fromisoformat(v["annual"][-1]["end"]) - end).days > 400:
+        return None, False
+    imp = r["net_income"] / r["eps"] / r["shares"] if r.get("eps") and r.get("net_income") else None
+    return own_ratio(sum(h["shares"] for h in H) / sum(h["ratio"] for h in H) / r["shares"], imp if imp and imp > 0 else None)
+
+
+def cap_shares(v: dict, a: dict) -> tuple[float | None, bool]:
+    """時価総額に使う株式数（日本は自己株式を除く）と、自己株式を除けたか。a は EPS のある直近の期。"""
+    end = dt.date.fromisoformat(a["end"])
+    sh = next((r["shares"] for r in reversed(v["annual"]) if r.get("shares")
+               and abs((dt.date.fromisoformat(r["end"]) - end).days) <= 400), None)
+    implied = a["net_income"] / a["eps"] if a["eps"] else None
+    if not sh:
+        return implied, False  # EPS の株数は、もともと自己株式を除いている
+    own, fits = _own_ratio(v) if v["market"] == "jp" else (None, False)
+    if fits:
+        return sh * own, True
+    shares = sh
+    if implied and implied > 0:
+        k = _split_factor(implied / sh)
+        if k and v["market"] == "jp":
+            shares = sh * k
+        elif k or implied / sh < 0.45 or implied / sh > 1.6:
+            # 日本: EPS と株式数がかみ合わない（開示の誤りなど）ので出さない。米国: 株式数の単位違いが多いので 純利益 ÷ EPS を使う
+            if v["market"] == "jp":
+                return None, False
+            shares = implied
+    return shares * (own or 1), own is not None
+
+
 def market_cap(v: dict) -> dict:
     """{market_cap, price, price_date}。株価と決算の通貨が違う（米国上場の外国企業）・EPSと株式数がかみ合わない会社は出さない。"""
     pr = _prices().get(v["id"])
@@ -936,25 +996,14 @@ def market_cap(v: dict) -> dict:
         v["market"] == "us" and (v.get("country") or v.get("accounting") == "IFRS"))
     if not pr or not a or not same:
         return {}
-    end = dt.date.fromisoformat(a["end"])
-    sh = next((r["shares"] for r in reversed(v["annual"]) if r.get("shares")
-               and abs((dt.date.fromisoformat(r["end"]) - end).days) <= 400), None)
-    implied = a["net_income"] / a["eps"] if a["eps"] else None
-    shares = sh or implied
-    if sh and implied and implied > 0:
-        k = _split_factor(implied / sh)
-        if k and v["market"] == "jp":
-            shares = sh * k
-        elif (k or implied / sh < 0.45 or implied / sh > 1.6):
-            # 日本: EPS と株式数がかみ合わない（開示の誤りなど）ので出さない。米国: 株式数の単位違いが多いので 純利益 ÷ EPS を使う
-            if v["market"] == "jp":
-                return {}
-            shares = implied
+    shares, net = cap_shares(v, a)
     if not shares or shares <= 0:
         return {}
     eq = next((r["equity"] for r in reversed(v["annual"]) if r.get("equity") is not None), None)
     if eq and eq > 0 and not 0.02 <= pr[0] * shares / eq <= 200:
         return {}  # 純資産の0.02倍未満・200倍超は、株式併合・分割の取り違えなどの可能性が高い
+    if net:
+        NET_SHARES[v["id"]] = round(shares)
     return {"market_cap": round(pr[0] * shares), "price": pr[0], "price_date": pr[1]}
 
 

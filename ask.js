@@ -770,7 +770,7 @@ function tValuation(c, F) {
   if (x.per != null) lines.push(`- PER（株価 ÷ 直近の通期の1株利益）: ${x.per.toFixed(1)}倍`);
   if (x.cap != null && eq > 0 && v.currency === x.cur) lines.push(`- PBR（時価総額 ÷ 純資産）: ${(x.cap / eq).toFixed(2)}倍${x.cap / eq < 1 ? "（1倍を下回り、解散価値より低く評価されています）" : ""}`);
   if (x.mismatch) lines.push("1株利益と株式数の開示がかみ合わないため、PER と時価総額は出していません。");
-  return { a: lines.join("\n"), html: `<p class="qa-note">時価総額は 株価 × 発行済株式数（無ければ 純利益 ÷ 1株利益）の概算です。${PRICES?.source ? `株価: ${esc(PRICES.source)}。` : ""}投資の判断にはお使いにならないでください。</p>` };
+  return { a: lines.join("\n"), html: `<p class="qa-note">時価総額は 株価 × 株式数の概算です（日本の会社は、会社が持つ自社の株を除いています）。${PRICES?.source ? `株価: ${esc(PRICES.source)}。` : ""}投資の判断にはお使いにならないでください。</p>` };
 }
 
 function tBusiness(c, F, P) {
