@@ -52,16 +52,37 @@
    }
   ],
   "policies": [
-   {"title": "分社で2つの会社に", "detail": "米政府向けのMTSをTrinzicとして分社（米国の税制上、非課税の分社を予定）。それぞれ別の資本配分で、目的に集中する。"},
-   {"title": "成長の3つの型", "detail": "Early Access（顧客の判断の早い段階から関わる）、Customer Platforms（既存顧客との取引を深めて繰り返し受注）、Scalable Execution（規模を広げても利益を出す遂行）。売上の75%超が既存の顧客から。"},
-   {"title": "受注の見込み", "detail": "STSの受注残は過去最高の58億ドル、有望案件のパイプラインは540億ドル。"},
-   {"title": "資本の使い道", "detail": "本業への投資、規律あるM&A、株主還元の順。"}
+   {
+    "title": "分社で2つの会社に",
+    "detail": "米政府向けのMTSをTrinzicとして分社（米国の税制上、非課税の分社を予定）。それぞれ別の資本配分で、目的に集中する。"
+   },
+   {
+    "title": "成長の3つの型",
+    "detail": "Early Access（顧客の判断の早い段階から関わる）、Customer Platforms（既存顧客との取引を深めて繰り返し受注）、Scalable Execution（規模を広げても利益を出す遂行）。売上の75%超が既存の顧客から。"
+   },
+   {
+    "title": "受注の見込み",
+    "detail": "STSの受注残は過去最高の58億ドル、有望案件のパイプラインは540億ドル。"
+   },
+   {
+    "title": "資本の使い道",
+    "detail": "本業への投資、規律あるM&A、株主還元の順。"
+   }
   ],
   "returns": "四半期配当1株0.165ドル（年0.66ドル）。2025年度の自社株買いは3.29億ドルだったが、2026年1〜9月は0.29億ドルに絞った（分社の準備中）。",
   "src": [
-   {"label": "KBR インベスターデイ発表（2026年11月、8-K）", "url": "https://www.sec.gov/Archives/edgar/data/0001357615/000135761526000205/exhibit99-111112026.htm"},
-   {"label": "KBR Reports Third Quarter Fiscal 2026 Results（2026年10月）", "url": "https://stockanalysis.com/news/pr/85164-kbr-reports-third-quarter-fiscal-2026-results/"},
-   {"label": "KBR 2025年度決算（2026年2月、8-K）", "url": "https://www.sec.gov/Archives/edgar/data/1357615/000135761526000049/q425kbr-exhibit991x01022026.htm"}
+   {
+    "label": "KBR インベスターデイ発表（2026年11月、8-K）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0001357615/000135761526000205/exhibit99-111112026.htm"
+   },
+   {
+    "label": "KBR Reports Third Quarter Fiscal 2026 Results（2026年10月）",
+    "url": "https://stockanalysis.com/news/pr/85164-kbr-reports-third-quarter-fiscal-2026-results/"
+   },
+   {
+    "label": "KBR 2025年度決算（2026年2月、8-K）",
+    "url": "https://www.sec.gov/Archives/edgar/data/1357615/000135761526000049/q425kbr-exhibit991x01022026.htm"
+   }
   ]
  },
  "takeaways": [
@@ -69,5 +90,84 @@
   "政府向け（MTS）の売上は2026年7〜9月期に5%減った一方、技術・コンサル（STS）は26%増。伸びている部分を切り出して評価してもらうのが分社のねらいです。",
   "目標は「既存事業で年10%以上」。80億ドル規模の南極観測支援の契約などはまだ受注残に入っておらず、上振れの余地として残しています。"
  ],
- "caveat": "米国企業なので中計の代わりに2026年11月のインベスターデイの目標と決算の見通しを使いました。目標は会社が「ガイダンスではなく現時点の目標」と断っています。Trinzic側の目標と、AI・デジタルの具体的な取り組みは読めていません。"
+ "caveat": "米国企業なので中計の代わりに2026年11月のインベスターデイの目標と決算の見通しを使いました。目標は会社が「ガイダンスではなく現時点の目標」と断っています。Trinzic側の目標と、AI・デジタルの具体的な取り組みは読めていません。",
+ "ma": {
+  "read": "2027-01-01",
+  "style": "政府や宇宙・防衛の会社を大きく買って育て、その事業を丸ごと切り離す会社",
+  "want": [
+   {
+    "what": "技術ライセンスやコンサルの会社",
+    "why": "分社した後の目標は、借金を利益の2.5倍未満に抑える約束にM&Aも含めている。相手の業種は示していない（Claudeの読み）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0001357615/000135761526000205/exhibit99-111112026.htm",
+    "src": "KBR インベスターデイ発表（2026年11月）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-12",
+    "side": "売った",
+    "target": "米政府向けの事業（新会社トリンジック）",
+    "stake": "最大19.9%が残る",
+    "deal": "新会社の株の80.1%を、KBRの株主に2株につき1株の割合で配る",
+    "aim": "2つの会社に分け、それぞれの事業に集中する",
+    "after": "手続き中。2027年1月4日に完了の予定。KBRは新会社から約16.7億ドルを受け取り、おもに借金を返す計画（Crowdfunded Wealthの記事、米国の届け出の引用）",
+    "url": "https://www.morningstar.com/news/globe-newswire/9897669/kbr-board-of-directors-approves-spin-off-of-trinzic",
+    "src": "KBRの発表（2026年12月、Morningstar）"
+   },
+   {
+    "date": "2025-11",
+    "side": "買った",
+    "target": "スペシャルティ・ウェルディング（SWAT、溶接と定期修理）",
+    "deal": "合弁会社のブラウン・アンド・ルートを通じて買うと発表",
+    "aim": "北米で最大級の溶接・定期修理の会社にする",
+    "after": "日付は発表の月。金額は記載なし",
+    "url": "https://www.kbr.com/en/insights-news/press-release/kbr-joint-venture-brown-root-industrial-services-acquire-specialty-welding-and-turnarounds-swat",
+    "src": "KBRの発表（2025年11月）"
+   },
+   {
+    "date": "2024-09",
+    "side": "買った",
+    "target": "リンクエスト（宇宙・防衛の技術サービス）",
+    "stake": "100%",
+    "price": "7.37億ドル",
+    "deal": "投資会社マディソン・ディアボーンなどから取得",
+    "aim": "宇宙と航空の防衛の仕事を強める",
+    "after": "従業員は約1,500人。政府向けの事業として買ったが、2年あまりでその事業ごと切り離す",
+    "url": "https://breakingdefense.com/2024/09/kbr-finalizes-buy-of-linquest-expanding-its-space-support-ops/",
+    "src": "Breaking Defense（2024年9月）"
+   },
+   {
+    "date": "2021-10",
+    "side": "買った",
+    "target": "フレイザー・ナッシュ（英国の技術コンサル）",
+    "stake": "100%",
+    "price": "2.93億ポンド（約4.04億ドル）",
+    "deal": "英国の防衛大手バブコックから取得",
+    "url": "https://www.janes.com/defence-news/babcock-finishes-selling-frazer-nash-consultancy-to-kbr",
+    "src": "Janes（2021年10月）"
+   },
+   {
+    "date": "2020-10",
+    "side": "買った",
+    "target": "センタウリ（軍事向けの宇宙・情報）",
+    "stake": "100%",
+    "price": "8.27億ドル",
+    "deal": "投資会社アーリントン・キャピタルから現金で取得。金額は Satellite Today の記事から",
+    "aim": "民間の宇宙の仕事に、軍の宇宙と情報の仕事を加える",
+    "url": "https://www.nasdaq.com/press-release/kbr-completes-centauri-acquisition-strengthening-military-space-and-intelligence",
+    "src": "KBRの発表（2020年10月）"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2026-04",
+    "who": "エンジン・キャピタル（会社に意見を言う投資家）",
+    "after": "約2%",
+    "note": "分社よりも、会社を丸ごと売ることを検討するよう求めた。1株48〜55ドルで売れるとみている。9月末の持ち分は約1%（13Fのデータ）",
+    "url": "https://hedgeweek.com/news/engine-capital-wants-kbr-to-explore-full-sale",
+    "src": "Hedgeweek（2026年4月）"
+   }
+  ],
+  "caveat": "2020年より前の買収と、金額の小さい買収は入れていません。分社は読んだ時点でまだ完了していません。"
+ }
 }
