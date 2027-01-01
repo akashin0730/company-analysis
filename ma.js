@@ -41,8 +41,9 @@ function maUnl(r) {
 }
 // 値段が推定（est）の会社のうち、日本の非上場企業。欧州の会社は上場しているが、株価のデータが無いので推定
 const maUnlisted = c => !!c.est && c.market === "jp";
-// 株価への上乗せ。買収の手続き中は株価がすでに動いているので 0、非上場は見積もりの値段そのもので考えるので 0
-const maPrem = t => t.live || maUnlisted(t) ? 0 : MA_PREM;
+// 株価への上乗せ。発表のあとの株価は買収の条件に引っぱられているので 0、非上場は見積もりの値段そのもので考えるので 0
+const maHot = t => t.live && (t.pd || "") >= t.live.date; // 買収の発表より後の株価か
+const maPrem = t => maHot(t) || maUnlisted(t) ? 0 : MA_PREM;
 // 未来予測から、今の利益が1・2・3年後に何倍になるか（営業利益の動きを純利益にも当てる）。利益率が低すぎて倍率が暴れる会社は使わない
 function maGrow(f) {
   if (!f || !(f.m0 > 0.02) || f.m1 == null || f.m3 == null || !f.g1 || !f.g3) return null;
@@ -203,7 +204,7 @@ function maDeepHtml(m, max = Infinity, us = false) {
   if (m.holders?.length) h += `<h3>大株主の変化</h3><ul class="points">${m.holders.map(x => `<li><b>${esc(maYm(x.date))}　${esc(x.who)}</b><span>${x.before || x.after ? `${esc(x.before || "—")} → ${esc(x.after || "—")}。` : ""}${esc(x.note || "")}（${src(x)}）</span></li>`).join("")}</ul>`;
   return h + `<p class="note">会社の発表・${us ? "年次報告書（10-K）" : "有価証券報告書"}・報道を Claude が ${esc(m.read)} に読んで手で整理しました。${esc(m.caveat || "")}</p>`;
 }
-const maNote = () => `<p class="note">直近の通期決算と株価（${esc(MA.updated)} 時点のデータ）から、決まった式で機械的に出した目安です。会社の意向、買収防衛策、借入の総額、簿外の債務などは見ていません。実際に買収の動きがあることを示すものではなく、投資や取引の判断にはお使いにならないでください。</p>`;
+const maNote = () => `<p class="note">直近の通期決算と株価から、決まった式で機械的に出した目安です（${esc(MA.updated)} 更新）。株価は、日本の会社は決算期末、米国の会社は2〜6週間ほど前の値で、今の時価総額とは違います。会社の意向、買収防衛策、借入の総額、簿外の債務などは見ていません。実際に買収の動きがあることを示すものではなく、投資や取引の判断にはお使いにならないでください。</p>`;
 
 // 会社名を入れて選ぶ欄
 function maPick(el, { label, placeholder, onpick }) {
@@ -303,10 +304,10 @@ function drawFinder(toCases) {
 }
 
 // ---------------------------------------------------------------- 画面: 会社ごと
-const maKpis = c => `<div class="sim-base">${maUnlisted(c) ? `<div><span>全株を買う目安（推定）</span><b>${maYen(c.cap, c.cur)}</b></div><div><span>純資産</span><b>${maYen(c.eq, c.cur)}</b></div>` : `<div><span>時価総額${c.est ? "（推定）" : ""}</span><b>${maYen(c.cap, c.cur)}</b></div><div><span>全株を買う目安${c.live ? "" : "（3割上乗せ）"}</span><b>${maYen(c.cap * (1 + maPrem(c)), c.cur)}</b></div>`}
+const maKpis = c => `<div class="sim-base">${maUnlisted(c) ? `<div><span>全株を買う目安（推定）</span><b>${maYen(c.cap, c.cur)}</b></div><div><span>純資産</span><b>${maYen(c.eq, c.cur)}</b></div>` : `<div><span>時価総額${c.est ? "（推定）" : c.pd ? `（${priceWhen(c.pd, c.market)}）` : ""}</span><b>${maYen(c.cap, c.cur)}</b></div><div><span>全株を買う目安${maPrem(c) ? "（3割上乗せ）" : ""}</span><b>${maYen(c.cap * (1 + maPrem(c)), c.cur)}</b></div>`}
   <div><span>売上</span><b>${c.rev == null ? "公告に無し" : maYen(c.rev, c.cur)}</b></div><div><span>純利益</span><b class="${c.ni < 0 ? "neg" : ""}">${maYen(c.ni, c.cur)}</b></div>${c.est ? (maUnlisted(c) ? "" : `<div><span>純資産</span><b>${maYen(c.eq, c.cur)}</b></div>`) : `<div><span>PBR・PER</span><b>${c.pbr != null ? c.pbr.toFixed(2) : "—"}・${c.per != null ? c.per.toFixed(1) : "—"}倍</b></div>`}
   ${c.takeover != null ? `<div><span>買収されやすさ</span><b>${c.takeover}点</b></div>` : ""}</div>`;
-const maLive = c => c.market === "tw" ? `<p class="ma-live">${esc(maName(c))}の${esc(twBasis())}です。手元の現金は公開データに無いため、買い手になるときは全額を借りる計算にしています。</p>` : c.market === "eu" ? `<p class="ma-live">${esc(euEstNote(c))}</p>` : c.est ? `<p class="ma-live">${esc(maName(c))}は上場していないため、株価がありません。値段は「純資産 × 同じ業種の上場企業のPBR中央値（${c.estPbr.toFixed(2)}倍）」で見積もった推定で、実際の交渉では大きく変わります。</p>` : c.live ? `<p class="ma-live">この会社は、${esc(c.live.buyer)}による買収の手続きが進んでいます（${esc(c.live.deal)}）。株価がすでに買収の条件に引っぱられているため、上乗せなしで計算しています。<a href="${esc(c.live.url)}" target="_blank" rel="noopener">出典</a></p>` : "";
+const maLive = c => c.market === "tw" ? `<p class="ma-live">${esc(maName(c))}の${esc(twBasis())}です。手元の現金は公開データに無いため、買い手になるときは全額を借りる計算にしています。</p>` : c.market === "eu" ? `<p class="ma-live">${esc(euEstNote(c))}</p>` : c.est ? `<p class="ma-live">${esc(maName(c))}は上場していないため、株価がありません。値段は「純資産 × 同じ業種の上場企業のPBR中央値（${c.estPbr.toFixed(2)}倍）」で見積もった推定で、実際の交渉では大きく変わります。</p>` : c.live ? `<p class="ma-live">この会社は、${esc(c.live.buyer)}による買収の手続きが進んでいます（${esc(c.live.deal)}）。${maHot(c) ? "株価がすでに買収の条件に引っぱられているため、上乗せなしで計算しています。" : "下の試算は発表より前の株価を使っているので、実際の条件とは違います。"}<a href="${esc(c.live.url)}" target="_blank" rel="noopener">出典</a></p>` : "";
 const maCand = (fs, side, me) => fs.length ? `<ol class="ma-cand">${fs.map(f => { const c = f[side]; return `<li><div class="ma-ch"><a href="#ma=${c.id}"><i class="dot ${c.market}"></i><b>${esc(maName(c))}</b></a><span class="ma-s" title="相性の目安（100点満点）">${f.s}<small>点</small></span></div>
     <p class="small muted">${maUnlisted(c) ? "非上場・推定額" : c.est ? "時価総額（推定）" : "時価総額"} ${maYen(c.cap, c.cur)}${c.rev != null ? `・売上 ${maYen(c.rev, c.cur)}` : `・純利益 ${maYen(c.ni, c.cur)}`}</p><ul>${f.why.slice(0, 4).map(w => `<li>${esc(w)}</li>`).join("")}${f.care.slice(0, 2).map(w => `<li class="care">${w}</li>`).join("")}</ul>
     <a class="ma-go" href="#ma=${f.t.id}&by=${f.b.id}">この組み合わせを試算 →</a></li>`; }).join("")}</ol>` : `<p class="muted">条件に合う会社が見つかりませんでした。${MK === "all" ? "" : "右上の国の切り替えを「全体」にすると、ほかの国の会社も候補に入ります。"}</p>`;

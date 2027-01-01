@@ -482,7 +482,7 @@ async function renderCompany(id) {
   const kpi = [
     v.unlisted ? ["値段の目安（推定）", c.est_cap != null ? capTxt(c.est_cap, "JPY") : "—", c.est_cap != null ? `純資産 × 上場同業のPBR中央値 ${c.est_pbr.toFixed(2)}倍` : c.no_price || "株価が無く、見積もりもできません"] :
     ["時価総額", val?.cap != null ? capTxt(val.cap, val.cur) : "—",
-      val?.cap != null ? [kYen(val.cap, val.cur), `株価 ${priceTxt(val.price, val.cur)}（${val.date}）`].filter(Boolean).join("・") : val?.price != null ? "株価と決算の株式数がかみ合わず未計算" : "株価データなし"],
+      val?.cap != null ? [kYen(val.cap, val.cur), `株価 ${priceTxt(val.price, val.cur)}（${priceWhen(val.date, v.market, val.how)}）`].filter(Boolean).join("・") : val?.price != null ? "株価と決算の株式数がかみ合わず未計算" : "株価データなし"],
     ["純資産", eqRow ? moneyU(eqRow.equity, v.currency) : "—",
       eqRow ? [kYen(eqRow.equity, v.currency), `${ym(eqRow.end)}期末`, val?.pbr != null ? `PBR ${val.pbr.toFixed(2)}倍` : ""].filter(Boolean).join("・") : ""],
     ...(c.kk && c.revenue == null ? [["純利益", moneyU(c.net_income, "JPY")], ["総資産", moneyU(c.total_assets, "JPY")]] : [["売上の伸び（3年平均）", signPct(c.rev_cagr3)], [c.pretax_margin != null ? "税引前利益率" : "営業利益率", pct(margin(c))]]),
@@ -540,7 +540,7 @@ async function renderCompany(id) {
       ${v.about ? `<p>${esc(v.about)}</p>` : ""}${ex?.business ? `<p>${esc(ex.business.split(/(?<=。)|(?<=\.)\s/)[0].slice(0, 220))}</p>` : ""}
       <div class="facts">${auto.facts.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>
       ${pointList(auto.points)}
-      ${v.kk ? `<p class="note">官報に載った決算公告の数字です。${v.annual.some(r => r.revenue != null) ? "" : "売上を公告に載せる義務があるのは大会社（資本金5億円以上か負債200億円以上）だけなので、この会社の売上は分かりません。"}業種は、会社名・法人の届け出・上場企業の子会社一覧から機械的に見分けた推定で、違っていることがあります。親会社は、上場企業などの有報の子会社一覧に同じ名前があるときだけ出しています。</p>` : ""}<p class="note">決算の数字と年次報告書の本文から、決まった手順で自動で作った要点です（人や AI が読んでまとめたものではありません）。中央値は同じ国・同じ業種で売上100億円以上の会社。${val?.cap != null ? "時価総額は 株価 × 株式数（日本の会社は自己株式を除く）の概算です。" : ""}${PRICES?.source ? `株価: ${esc(PRICES.source)}（${esc(PRICES.updated || "")}）。` : ""}</p>`;
+      ${v.kk ? `<p class="note">官報に載った決算公告の数字です。${v.annual.some(r => r.revenue != null) ? "" : "売上を公告に載せる義務があるのは大会社（資本金5億円以上か負債200億円以上）だけなので、この会社の売上は分かりません。"}業種は、会社名・法人の届け出・上場企業の子会社一覧から機械的に見分けた推定で、違っていることがあります。親会社は、上場企業などの有報の子会社一覧に同じ名前があるときだけ出しています。</p>` : ""}<p class="note">決算の数字と年次報告書の本文から、決まった手順で自動で作った要点です（人や AI が読んでまとめたものではありません）。中央値は同じ国・同じ業種で売上100億円以上の会社。${val?.cap != null ? "時価総額は 株価 × 株式数（日本の会社は自己株式を除く）の概算です。" : ""}${val?.price != null && PRICES?.source?.[v.market] ? `株価は${esc(PRICES.source[v.market])}（${esc(priceWhen(val.date, v.market, val.how))}）で、今の株価とは違います。` : ""}</p>`;
     if (t === "sum") body.innerHTML = `<h2>ひと目でつかむ</h2>
       <div class="facts">${ins.facts.map(f => `<div><span>${esc(f.label)}</span><b>${esc(f.value)}</b><em>${esc(f.note || "")}</em></div>`).join("")}</div>
       ${segChart(ins.segments, v.market)}${regionChart(ins.regions, v.market)}
@@ -690,13 +690,16 @@ function baseOptions(fmtTick, extra = {}) {
 let PRICES;
 // n: 自己株式を除く株式数（日本。scripts/fetch.py の cap_shares()）
 const loadPrices = async () => PRICES ??= await Promise.all([getJSON("data/u/prices.json"), getJSON("data/u/shares.json")]).then(([P, S]) => ({ p: {}, ...P, n: S?.n || {} }));
+// いつの株価か。日本は有報から計算した決算期末の値（scripts/jp_px.py）、米国は SEC のデータにある日の終値
+const priceWhen = (date, market, how) => market === "jp" ? ym(date) + (how === "mid" ? "期の高値と安値の間" : "期末") : date;
 // 株価から PER と時価総額（概算）。米国上場の外国企業は株価と決算の通貨が違うので出さない
 function valuation(v, P) {
   const pr = P?.p?.[v.id]; if (!pr) return null;
-  const a = [...(v.annual || [])].reverse().find(r => r.eps != null && r.net_income != null);
+  let a = [...(v.annual || [])].reverse().find(r => r.eps != null && r.net_income != null);
+  if (a && pr[3] && a.end === pr[1]) a = { ...a, eps: pr[3] }; // 日本: 株価を出すのに使った有報の1株利益にそろえる
   // 米国上場の外国企業（ADR が多く、1株が原株の何株分かが会社ごとに違う）も出さない。scripts/fetch.py の market_cap() と同じ考え方
   const same = v.market === "jp" ? v.currency === "JPY" : v.currency === "USD" && !v.country && v.accounting !== "IFRS";
-  if (!a || !same) return { price: pr[0], date: pr[1], cur: v.market === "jp" ? "JPY" : "USD" };
+  if (!a || !same) return { price: pr[0], date: pr[1], how: pr[2], cur: v.market === "jp" ? "JPY" : "USD" };
   // 株式数は EPS と同じ期（無ければ1年以内）のものだけ使う。古い値しかなければ 純利益 ÷ EPS で代える
   const near = r => r.shares && Math.abs(new Date(r.end) - new Date(a.end)) <= 400 * 864e5;
   const sh = [...(v.annual || [])].reverse().find(near)?.shares;
@@ -710,15 +713,15 @@ function valuation(v, P) {
     else if (k || implied / sh < 0.45 || implied / sh > 1.6) {
       // 日本: EPS と株式数がかみ合わない（開示の誤りなど）。どちらが正しいか分からないので出さない
       // 米国: 株式数の単位違いが多いので 純利益 ÷ EPS を使う
-      if (v.market === "jp") return { price: pr[0], date: pr[1], cur: v.currency, mismatch: true };
+      if (v.market === "jp") return { price: pr[0], date: pr[1], how: pr[2], cur: v.currency, mismatch: true };
       shares = implied;
     }
   }
   let cap = shares > 0 ? pr[0] * shares : null;
   const eq = [...(v.annual || [])].reverse().find(r => r.equity != null)?.equity;
   // 純資産の0.02倍未満・200倍超は、株式併合・分割の取り違えの可能性が高いので出さない
-  if (cap != null && eq > 0 && !(cap / eq >= 0.02 && cap / eq <= 200)) return { price: pr[0], date: pr[1], cur: v.currency, mismatch: true };
-  return { price: pr[0], date: pr[1], cur: v.currency, per: a.eps > 0 ? pr[0] / a.eps : null, cap,
+  if (cap != null && eq > 0 && !(cap / eq >= 0.02 && cap / eq <= 200)) return { price: pr[0], date: pr[1], how: pr[2], cur: v.currency, mismatch: true };
+  return { price: pr[0], date: pr[1], how: pr[2], cur: v.currency, per: a.eps > 0 ? pr[0] / a.eps : null, cap,
     equity: eq, pbr: cap != null && eq > 0 ? cap / eq : null };
 }
 const SPLITS = [...[2, 3, 4, 5, 10, 20, 25, 50, 100, 1000].flatMap(f => [f, 1 / f]), 6, 15]; // scripts/fetch.py の _SPLITS と同じ
@@ -788,7 +791,7 @@ async function quickPanel(v, val, id) {
   const yld = dl?.dps != null && val?.price && val.cur === cur ? dpsOf(dl) / val.price : null;
   const payout = v.kk ? "" : `<div class="qcard"><h3>配当性向</h3>${dl ? `
     <p class="qbig">${po(dl) != null ? pct(po(dl)) : "—"}<small>${ym(dl.end)}期</small></p>
-    <p class="qsub">1株配当 ${dpsTxt(dpsOf(dl))}${dl.dps_adj != null ? `（実額 ${dpsTxt(dl.dps)}を、株式分割後の株数に直した値）` : ""}${yld != null ? `・配当利回り ${pct(yld)}（株価 ${val.date}）` : ""}</p>
+    <p class="qsub">1株配当 ${dpsTxt(dpsOf(dl))}${dl.dps_adj != null ? `（実額 ${dpsTxt(dl.dps)}を、株式分割後の株数に直した値）` : ""}${yld != null ? `・配当利回り ${pct(yld)}（${priceWhen(val.date, v.market, val.how)}の株価）` : ""}</p>
     <div class="qpo">${D.map(r => `<div><span class="y">${ym(r.end)}</span><span class="qkb"><i class="po" style="width:${Math.min(1, Math.max(0, po(r) ?? 0)) * 100}%"></i></span><b>${po(r) != null ? pct(po(r)) : "—"}</b></div>`).join("")}</div>
     <p class="note">配当性向 = 1株配当 ÷ 連結の1株利益。株式分割があった年は、分割後の株数にそろえています（有報の配当性向は持株会社だと単体の数字なので使っていません）。${po(dl) > 1 ? "100%を超える年は、利益より多く配当しています。" : po(dl) != null && po(dl) < 0.1 && dl.net_income > 0 ? "10%未満と低く、増配・自社株買いを求める株主（ファンド）の提案を受けやすい水準です。" : ""}</p>`
     : `<p class="muted small">配当のデータがありません（無配、または開示から取り出せていません）。</p>`}</div>`;
@@ -1013,7 +1016,7 @@ function autoCard(v, c, S, U, ex, P) {
   if (c.rev_cagr3 != null) facts.push({ label: "売上の伸び（3年平均）", value: signPct(c.rev_cagr3), note: cmp(c.rev_cagr3, st.growth, signPct, "業種より速い", "業種より遅い") });
   if (c.roe != null) facts.push({ label: "ROE", value: pct(c.roe), note: cmp(c.roe, st.roe, pct, "業種の中で高い", "業種の中で低い") });
   const val = valuation(v, P);
-  if (val?.per != null) facts.push({ label: "PER（概算）", value: val.per.toFixed(1) + "倍", note: `株価 ${priceTxt(val.price, val.cur)}（${val.date}）` });
+  if (val?.per != null) facts.push({ label: "PER（概算）", value: val.per.toFixed(1) + "倍", note: `株価 ${priceTxt(val.price, val.cur)}（${priceWhen(val.date, v.market, val.how)}）` });
   if (val?.cap != null) facts.push({ label: "時価総額（概算）", value: capTxt(val.cap, val.cur), note: "株価 × 株式数（日本の会社は自己株式を除く）" });
   const lastOf = k => [...(v.annual || [])].reverse().find(r => r[k] != null)?.[k];
   const med = k => { const xs = rows.map(x => x[k]).filter(x => x != null).sort((a, b) => a - b); return xs.length >= 5 ? xs[xs.length >> 1] : null; };

@@ -752,7 +752,7 @@ function tDividend(c, F) {
     const po1 = payoutOf(a1);
     if (po1 != null) lines.push(`- 配当性向（利益のうち配当に回した割合、連結）: ${pct(po1)}`);
     const pr = PRICES?.p?.[c.id];
-    if (pr && (c.market === "jp") === (cur === "JPY")) lines.push(`- 配当利回り（${pr[1]}の株価 ${priceTxt(pr[0], cur)} で計算）: ${pct(dpsOf(a1) / pr[0])}`);
+    if (pr && (c.market === "jp") === (cur === "JPY")) lines.push(`- 配当利回り（${priceWhen(pr[1], c.market, pr[2])}の株価 ${priceTxt(pr[0], cur)} で計算）: ${pct(dpsOf(a1) / pr[0])}`);
   }
   const fq = (F.ins?.faq || []).find(f => /配当|還元/.test(f.q));
   if (fq) lines.push("", `**${fq.q}**`, fq.a);
@@ -765,12 +765,12 @@ function tValuation(c, F) {
   if (c.unlisted) return { a: `**${n}の値段の目安**\n上場していないため、株価と時価総額はありません。${c.est_cap != null ? `純資産 ${moneyU(c.equity, "JPY")} に、同じ業種の上場企業のPBR中央値（${c.est_pbr.toFixed(2)}倍）を掛けた推定額は **${moneyU(c.est_cap, "JPY")}** です。` : `${c.no_price}。`}`, html: c.est_cap != null ? more(`#ma=${c.id}`, "M&A の画面で見る") : "" };
   if (!x) return { a: `**${n}の株価**\n株価のデータがまだありません。`, html: "" };
   const eq = [...(v.annual || [])].reverse().find(r => r.equity != null)?.equity;
-  const lines = [`**${n}の株価と時価総額**（${x.date}時点）`, `- 株価: **${priceTxt(x.price, x.cur)}**`];
+  const lines = [`**${n}の株価と時価総額**（${priceWhen(x.date, c.market, x.how)}${c.market === "jp" ? "" : "時点"}）`, `- 株価: **${priceTxt(x.price, x.cur)}**`];
   if (x.cap != null) lines.push(`- 時価総額（概算）: **${capTxt(x.cap, x.cur)}**`);
   if (x.per != null) lines.push(`- PER（株価 ÷ 直近の通期の1株利益）: ${x.per.toFixed(1)}倍`);
   if (x.cap != null && eq > 0 && v.currency === x.cur) lines.push(`- PBR（時価総額 ÷ 純資産）: ${(x.cap / eq).toFixed(2)}倍${x.cap / eq < 1 ? "（1倍を下回り、解散価値より低く評価されています）" : ""}`);
   if (x.mismatch) lines.push("1株利益と株式数の開示がかみ合わないため、PER と時価総額は出していません。");
-  return { a: lines.join("\n"), html: `<p class="qa-note">時価総額は 株価 × 株式数の概算です（日本の会社は、会社が持つ自社の株を除いています）。${PRICES?.source ? `株価: ${esc(PRICES.source)}。` : ""}投資の判断にはお使いにならないでください。</p>` };
+  return { a: lines.join("\n"), html: `<p class="qa-note">時価総額は 株価 × 株式数の概算です（日本の会社は、会社が持つ自社の株を除いています）。${PRICES?.source?.[c.market] ? `株価は${esc(PRICES.source[c.market])}で、今の株価とは違います。` : ""}投資の判断にはお使いにならないでください。</p>` };
 }
 
 function tBusiness(c, F, P) {

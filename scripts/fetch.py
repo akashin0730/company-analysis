@@ -908,7 +908,7 @@ def _derive(rows: list[dict], market: str = ""):
         prev = r
 
 
-# 株価（data/u/prices.json、全業種データの更新で毎週取得）から時価総額の概算。app.js の valuation() と同じ考え方
+# 株価（data/u/prices.json、全業種データの更新で毎週作る）から時価総額の概算。app.js の valuation() と同じ考え方
 _PRICES = None
 NET_SHARES: dict[str, int] = {}  # market_cap() で使った、自己株式を除く株式数（日本）。universe.py が data/u/shares.json に書き、画面が読む
 _SPLITS = [y for f in (2, 3, 4, 5, 10, 20, 25, 50, 100, 1000) for y in (f, 1 / f)]
@@ -996,6 +996,8 @@ def market_cap(v: dict) -> dict:
         v["market"] == "us" and (v.get("country") or v.get("accounting") == "IFRS"))
     if not pr or not a or not same:
         return {}
+    if len(pr) > 3 and pr[3] and a["end"] == pr[1]:  # 日本: 株価を出すのに使った有報の1株利益にそろえる（半期報告書で直された値だと株数が合わないことがある）
+        a = {**a, "eps": pr[3]}
     shares, net = cap_shares(v, a)
     if not shares or shares <= 0:
         return {}
