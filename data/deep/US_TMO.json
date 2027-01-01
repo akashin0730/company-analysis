@@ -1,0 +1,242 @@
+{
+ "id": "US_TMO",
+ "name": "サーモフィッシャー",
+ "by": "hand",
+ "read": "2027-01-01",
+ "headline": "2026年3月に治験データの会社クラリオを約89億ドルで買収。2026年の売上は最大482億ドルの見通しに引き上げた",
+ "one_liner": "研究や薬づくりに使う装置、試薬、サービスで世界最大手。製薬会社の治験や製造も引き受ける。",
+ "pillars": [
+  {
+   "name": "研究用品と製薬の支援",
+   "detail": "実験の道具、治験の代行、薬の受託製造。2025年の売上は240億ドル"
+  },
+  {
+   "name": "生命科学の試薬",
+   "detail": "遺伝子やたんぱく質の研究用。104億ドルで、利益率が高い"
+  },
+  {
+   "name": "分析の装置",
+   "detail": "電子顕微鏡や質量分析計。76億ドル"
+  },
+  {
+   "name": "検査",
+   "detail": "アレルギーや移植の検査など。47億ドル"
+  }
+ ],
+ "plan": {
+  "name": "長期の成長の目安（2026年5月の投資家説明会）",
+  "period": "年限は示していない",
+  "status": "目安に近づいている",
+  "summary": "買収や為替を除いた売上を年に約7%伸ばし、1株あたりの利益は10%台前半で伸ばすという目安です。会社は、普通の伸びに戻るのは2027年の後半から2028年の前半ごろとみています。",
+  "targets": [
+   {
+    "label": "売上の伸び（買収と為替を除く）",
+    "target": "年に約7%",
+    "actual": "4%",
+    "actual_when": "2026年の見通し",
+    "status": "まだ下",
+    "note": "2026年7〜9月は6%まで戻った"
+   },
+   {
+    "label": "調整後の1株あたりの利益の伸び",
+    "target": "10%台前半",
+    "actual": "10〜11%",
+    "actual_when": "2026年の見通し",
+    "status": "ほぼ目安どおり",
+    "note": "25.13〜25.43ドル。買収の費用などを除く"
+   },
+   {
+    "label": "調整後の営業利益率",
+    "target": "年に0.4〜0.5ポイント上げる",
+    "actual": "0.8ポイント上がる",
+    "actual_when": "2026年の見通し",
+    "status": "上回る",
+    "note": "2026年7〜9月は24.5%"
+   },
+   {
+    "label": "事業で自由に使える現金（2026年）",
+    "target": "70億〜75億ドル",
+    "actual": "46.2億ドル",
+    "actual_when": "2026年1〜9月",
+    "status": "進行中",
+    "note": ""
+   }
+  ],
+  "policies": [
+   {
+    "title": "製薬会社の仕事を丸ごと受ける",
+    "detail": "治験の代行と薬の製造を組み合わせ、薬が世に出るまでを早くする。"
+   },
+   {
+    "title": "買収と自社株買いを組み合わせる",
+    "detail": "2026年1〜9月は、買収に89億ドル、自社株買いに40億ドルを使った。"
+   },
+   {
+    "title": "伸びの遅い事業は売る",
+    "detail": "2026年8月に、微生物の検査の事業を手放した。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "設備投資（2026年）",
+    "value": "19億〜20億ドル",
+    "note": "売った資産の分などを引いた額"
+   },
+   {
+    "label": "研究開発",
+    "value": "年に約14億ドル",
+    "note": ""
+   }
+  ],
+  "returns": "2026年1〜9月に、自社株買いで40億ドル、配当で5.1億ドルを使った。",
+  "src": [
+   {
+    "label": "サーモフィッシャーの発表（2026年5月、投資家説明会）",
+    "url": "https://www.businesswire.com/news/home/20260520211163/en/Thermo-Fisher-Scientific-Highlights-Industry-Leadership-Growth-Outlook-and-Long-Term-Value-Creation-at-2026-Investor-Day/"
+   },
+   {
+    "label": "Quartr（2026年5月の投資家説明会の要約）",
+    "url": "https://quartr.com/events/thermo-fisher-scientific-inc-tmo-investor-day-2026_3Y3sT1Gs"
+   },
+   {
+    "label": "Quartr（2026年7〜9月期の要約）",
+    "url": "https://quartr.com/events/thermo-fisher-scientific-inc-tmo-q3-2026_3Y3sTEog"
+   },
+   {
+    "label": "サーモフィッシャーの決算発表（2026年7〜9月期）",
+    "url": "https://investingnews.com/thermo-fisher-scientific-reports-third-quarter-2026-results/"
+   }
+  ]
+ },
+ "dx": {
+  "name": "AIで動く実験室",
+  "summary": "装置とデータをAIにつなぎ、実験の手作業を減らします。",
+  "points": [
+   {
+    "title": "エヌビディアと組む",
+    "detail": "2026年1月に発表。装置、実験室の設備、データをAIのソフトにつなぐ。"
+   },
+   {
+    "title": "オープンAIとも協力",
+    "detail": "2025年10月から組み、薬の開発を早めることを目指す。"
+   },
+   {
+    "title": "韓国にAIの拠点",
+    "detail": "AIと自動化の技術を客に見せる最初の施設を韓国に開いた。"
+   }
+  ],
+  "src": [
+   {
+    "label": "サーモフィッシャーの発表（2026年1月、エヌビディア）",
+    "url": "https://www.businesswire.com/news/home/20260112999582/en/Thermo-Fisher-Scientific-Announces-Strategic-Collaboration-With-NVIDIA-Leveraging-AI-to-Advance-Scientific-Instrumentation-and-Accelerate-Laboratory-Performance/"
+   },
+   {
+    "label": "サーモフィッシャーのサイト（AIの協力先）",
+    "url": "https://corporate.thermofisher.com/us/en/index/newsroom/Our-stories/AI-ecosystem.html"
+   },
+   {
+    "label": "Quartr（2026年5月の投資家説明会の要約）",
+    "url": "https://quartr.com/events/thermo-fisher-scientific-inc-tmo-investor-day-2026_3Y3sT1Gs"
+   },
+   {
+    "label": "サーモフィッシャーの決算発表（2026年7〜9月期）",
+    "url": "https://investingnews.com/thermo-fisher-scientific-reports-third-quarter-2026-results/"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2027-01-01",
+  "style": "数年に一度は1兆円を超える買収をし、装置の会社から製薬の支援まで広げてきた。合わない事業は投資会社などへ売る",
+  "want": [
+   {
+    "what": "製薬会社の治験や製造を助ける会社",
+    "why": "PPD、ソルベンタムのろ過事業、クラリオと、近年の大きな買収がこの分野に続いている（Claudeの読み）",
+    "url": "https://quartr.com/events/thermo-fisher-scientific-inc-tmo-investor-day-2026_3Y3sT1Gs",
+    "src": "Quartr（2026年5月の投資家説明会の要約）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-08",
+    "side": "売った",
+    "target": "微生物の検査の事業",
+    "price": "10.75億ドル",
+    "deal": "投資会社アストルグへ",
+    "aim": "伸びの速い事業にお金を回す（Claudeの読み）",
+    "after": "2025年の売上は6.45億ドルで、2%増だった",
+    "url": "https://www.medtechdive.com/news/thermo-fisher-closes-11b-sale-of-microbiology-unit-to-pe-firm/827811/",
+    "src": "MedTech Dive（2026年8月）"
+   },
+   {
+    "date": "2026-03",
+    "side": "買った",
+    "target": "クラリオ（治験のデータを集める会社）",
+    "price": "88.75億ドル",
+    "deal": "アストルグなどの投資会社から、現金で取得。2027年1月に1.25億ドル、業績しだいで最大4億ドルを追加で払う",
+    "aim": "治験の代行に、データを集める技術を足す",
+    "after": "最初の1年で1株利益を0.45ドル増やす見込み",
+    "url": "https://www.businesswire.com/news/home/20260324226576/en/Thermo-Fisher-Scientific-Completes-Acquisition-of-Clario-Holdings-Inc",
+    "src": "サーモフィッシャーの発表（2026年3月）"
+   },
+   {
+    "date": "2025-09",
+    "side": "買った",
+    "target": "ソルベンタムのろ過・精製の事業（旧3M）",
+    "price": "約40億ドル",
+    "deal": "事業を現金で取得",
+    "aim": "バイオの薬づくりに使うフィルターをそろえる",
+    "after": "2025年の売上は約7.5億ドルの見込みだった",
+    "url": "https://www.rdworldonline.com/thermo-fisher-closes-4b-solventum-filtration-deal-adds-sanofis-new-jersey-fill-finish-site/",
+    "src": "R&D World（2025年9月）"
+   },
+   {
+    "date": "2024-07",
+    "side": "買った",
+    "target": "オーリンク（スウェーデン、たんぱく質の解析）",
+    "price": "約31億ドル",
+    "deal": "公開買い付け。1株26.00ドル",
+    "aim": "血液のたんぱく質を大量に調べる技術を得る",
+    "url": "https://www.businesswire.com/news/home/20240710235089/en",
+    "src": "サーモフィッシャーの発表（2024年7月）"
+   },
+   {
+    "date": "2021-12",
+    "side": "買った",
+    "target": "PPD（治験の代行）",
+    "price": "174億ドル",
+    "deal": "会社を現金で取得",
+    "aim": "製薬会社の治験を引き受ける",
+    "after": "一番大きな部門の柱の一つになった",
+    "url": "https://www.sec.gov/Archives/edgar/data/97745/000095015721001239/ex99-1.htm",
+    "src": "サーモフィッシャーの発表（2021年12月）"
+   },
+   {
+    "date": "2019",
+    "side": "売った",
+    "target": "病理検査の事業",
+    "price": "11億ドル",
+    "deal": "日本のPHCホールディングスへ",
+    "url": "https://mergr.com/company/thermo-fisher-scientific/ma",
+    "src": "Mergr（M&Aの一覧）"
+   },
+   {
+    "date": "2014-02",
+    "side": "買った",
+    "target": "ライフ・テクノロジーズ（遺伝子の研究用品）",
+    "price": "約136億ドル",
+    "deal": "1株76.13ドルの現金で取得。ほかに借金15億ドルを引き継いだ",
+    "aim": "遺伝子とたんぱく質の研究に広げる",
+    "after": "いまの生命科学の部門のもとになった",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000097745/000119312514033491/d655739dex991.htm",
+    "src": "サーモフィッシャーの決算発表（2014年2月）"
+   }
+  ],
+  "caveat": "会社のM&Aは70件を超えます。金額の大きいものと最近のものに絞りました。FEIやパセオンなど、金額を確かめていない大型の買収は入れていません。"
+ },
+ "takeaways": [
+  "2026年7〜9月の売上は121億ドルで9%増えました。このうち3ポイントは買収と売却の効果で、買収などを除いた伸びは6%です。",
+  "投資会社アストルグとは、クラリオを買い、微生物の検査を売るという両方の取引をしました。伸びる事業と入れ替えた形です（Claudeの読み）。",
+  "治験の代行PPDから治験のデータのクラリオへと、装置を売る会社から製薬会社の外注先へ重心が移っています。薬の開発費が減る時期には弱くなります（Claudeの読み）。"
+ ],
+ "caveat": "「調整後」は、買収で生じる費用などを除いた数字です。長期の目安の一部と2026年の見通しは、要約サイトで読みました。"
+}

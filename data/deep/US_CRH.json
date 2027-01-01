@@ -1,0 +1,262 @@
+{
+ "id": "US_CRH",
+ "name": "CRH",
+ "by": "hand",
+ "read": "2027-01-01",
+ "headline": "2026年10月に米アーコサを85億ドルで買収、会社の歴史で最大。一方で燃料高と住宅の不振から、同じ月に2026年の利益の見通しを下げた",
+ "one_liner": "砕石、セメント、アスファルトなど、道路や建物の材料で北米最大手。アイルランド生まれで、いまは米国が中心。",
+ "pillars": [
+  {
+   "name": "米州の材料と道路",
+   "detail": "砕石、セメント、道路の舗装。2025年の売上は170億ドル"
+  },
+  {
+   "name": "米州の建設用の製品",
+   "detail": "水道や電気の設備に使うコンクリート製品など。71億ドル"
+  },
+  {
+   "name": "米州の外",
+   "detail": "欧州と豪州などの材料と製品。133億ドル"
+  }
+ ],
+ "plan": {
+  "name": "2030年までの目標（2025年9月発表）",
+  "period": "2026年〜2030年",
+  "status": "1年目",
+  "summary": "買収も含めて売上を年7〜9%伸ばし、税や利息、設備の償却を引く前の利益（EBITDA）の率を22〜24%に上げる計画です。5年で400億ドルを買収、設備投資、株主への還元に使えると見込みます。",
+  "targets": [
+   {
+    "label": "売上の伸び（年の平均、買収も含む）",
+    "target": "7〜9%",
+    "actual": "5%",
+    "actual_when": "2026年1〜9月",
+    "status": "下回る",
+    "note": "7〜9月だけなら3%"
+   },
+   {
+    "label": "調整後のEBITDAの率（2030年）",
+    "target": "22〜24%",
+    "actual": "20.0%",
+    "actual_when": "2026年1〜9月",
+    "status": "途中",
+    "note": "前の年の同じ時期は20.2%。冬は低く、夏は高くなる"
+   },
+   {
+    "label": "利益のうち現金で残る割合",
+    "target": "平均で100%超",
+    "actual": "—",
+    "actual_when": "",
+    "status": "途中",
+    "note": "今の数字は、読めた資料に無い"
+   },
+   {
+    "label": "調整後のEBITDA（2026年）",
+    "target": "81億〜85億ドル",
+    "actual": "78億〜80億ドル",
+    "actual_when": "2026年10月の見通し",
+    "status": "引き下げ",
+    "note": "10月に買ったアーコサの分も入れて下がった"
+   },
+   {
+    "label": "費用の削減（2028年末）",
+    "target": "年に約4億ドル",
+    "actual": "—",
+    "actual_when": "",
+    "status": "始まったばかり",
+    "note": "「ベロシティ」という取り組み。費用も約4億ドルかかる"
+   }
+  ],
+  "policies": [
+   {
+    "title": "材料から工事まで一緒に売る",
+    "detail": "砕石やセメント、製品、舗装の工事を同じ地域でまとめて売る。"
+   },
+   {
+    "title": "水とエネルギーの設備",
+    "detail": "水処理のアクシアスや、送電用の鉄塔も作るアーコサを買った。"
+   },
+   {
+    "title": "本業でない事業を売る",
+    "detail": "2026年に、芝や園芸の用品など3つの事業を約19億ドルで手放した。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "5年で使えるお金",
+    "value": "400億ドル",
+    "note": "買収、成長投資、株主への還元"
+   },
+   {
+    "label": "設備投資（2026年）",
+    "value": "26億〜28億ドル",
+    "note": ""
+   }
+  ],
+  "returns": "2030年末までに最大60億ドルの自社株買いの枠を作った。四半期の配当は1株0.39ドルで、前の年より5%多い。",
+  "src": [
+   {
+    "label": "CRHの発表（2025年9月、投資家説明会）",
+    "url": "https://www.businesswire.com/news/home/20250930657532/en/CRH-sets-out-next-era-of-growth-and-five-year-targets-at-Investor-Day/"
+   },
+   {
+    "label": "CRHの決算発表（2026年7〜9月期）",
+    "url": "https://www.morningstar.com/news/business-wire/20261029001310/crh-reports-third-quarter-2026-results"
+   },
+   {
+    "label": "Finviz（2026年10月）",
+    "url": "https://finviz.com/news/411720/crh-misses-and-cuts-its-outlook-then-leans-on-arcosa-velocity-and-a-6-billion-buyback-to-change-the-subject"
+   }
+  ]
+ },
+ "dx": {
+  "name": "水もれや道路の傷みをAIで見つける",
+  "summary": "自社で作るより、新しい会社に出資して技術を取り込みます。",
+  "points": [
+   {
+    "title": "水もれを見つけるAI",
+    "detail": "FIDO AIという会社に出資した。"
+   },
+   {
+    "title": "工場を見回るロボット",
+    "detail": "子会社のアッシュ・グローブのセメント工場で、自分で動くロボットを1年試した。"
+   },
+   {
+    "title": "道路の点検",
+    "detail": "2026年1月、道路の状態をデータにするシティロジックスと組んだ。"
+   }
+  ],
+  "src": [
+   {
+    "label": "CRHのサイト（技術革新）",
+    "url": "https://www.crh.com/about-crh/innovation-at-crh"
+   },
+   {
+    "label": "CRHの発表（2026年1月、シティロジックス）",
+    "url": "https://www.stocktitan.net/news/CRH/crh-ventures-partners-with-citylogix-to-accelerate-digital-6ef0musckxyu.html"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2027-01-01",
+  "style": "買って大きくなる会社。年に数十件の小さな買収を続け、ときどき数十億ドルの大物も買う。合わなくなった事業は売る",
+  "want": [
+   {
+    "what": "北米の砕石、水、送電の会社",
+    "why": "アクシアスとアーコサを買ったばかり。2026年1〜9月だけで27件、19億ドルを買収に使った。借金が増えたので、次は小さめが中心になりそう（Claudeの読み）",
+    "url": "https://www.morningstar.com/news/business-wire/20261029001310/crh-reports-third-quarter-2026-results",
+    "src": "CRHの決算発表（2026年7〜9月期）"
+   }
+  ],
+  "budget": [
+   {
+    "label": "買収や投資などに使えるお金（5年）",
+    "value": "400億ドル",
+    "note": "株主への還元も含む。買収だけの枠ではない",
+    "url": "https://www.businesswire.com/news/home/20250930657532/en/CRH-sets-out-next-era-of-growth-and-five-year-targets-at-Investor-Day/",
+    "src": "CRHの発表（2025年9月、投資家説明会）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-10",
+    "side": "買った",
+    "target": "アーコサ（米国の砕石と送電の鉄塔）",
+    "stake": "100%",
+    "price": "約85億ドル（借金も含む）",
+    "deal": "1株150ドルの現金。過去60日の平均の株価（出来高で重みづけ）に25%上乗せ",
+    "aim": "砕石を増やし、送電網の需要を取り込む",
+    "after": "予定の2027年より早く完了。3年目までに年1.75億ドルの費用を減らす計画",
+    "url": "https://www.crh.com/media/press-releases/2026/crh-to-acquire-arcosa-leading-u-s-provider-of-aggregates-and-critical-infrastructure-products-for-8-5b/",
+    "src": "CRHの発表（2026年6月）"
+   },
+   {
+    "date": "2026-05",
+    "side": "買った",
+    "target": "アクシアス・ウォーター（米国の水処理）",
+    "price": "約7億ドル",
+    "deal": "会社を取得",
+    "aim": "水のきれいさを保つ設備に広げる",
+    "url": "https://finviz.com/news/374698/crh-reports-second-quarter-2026-results",
+    "src": "CRHの決算発表（2026年4〜6月期）"
+   },
+   {
+    "date": "2026",
+    "side": "売った",
+    "target": "芝や園芸の用品、建設の金具、合成木材の3つの事業",
+    "price": "合わせて約19億ドル",
+    "deal": "2026年4〜6月までに3つとも売却",
+    "aim": "本業に集中する",
+    "after": "内訳は園芸が11億、金具が7億、合成木材が1億ドル",
+    "url": "https://finviz.com/news/374698/crh-reports-second-quarter-2026-results",
+    "src": "CRHの決算発表（2026年4〜6月期）"
+   },
+   {
+    "date": "2025-09",
+    "side": "買った",
+    "target": "エコ・マテリアル（米国、セメントの代わりの材料）",
+    "price": "21億ドル",
+    "deal": "会社を取得",
+    "aim": "石炭灰などでセメントの一部を置き換える",
+    "url": "https://www.crh.com/?p=54302",
+    "src": "CRHの発表（2025年9月）"
+   },
+   {
+    "date": "2024-02",
+    "side": "買った",
+    "target": "テキサス州のセメントと生コンの工場",
+    "price": "21億ドル",
+    "deal": "マーチン・マリエッタから資産を取得",
+    "aim": "伸びるテキサスを強くする（Claudeの読み）",
+    "url": "https://www.crh.com/media/press-releases/2024/crh-completes-acquisition-of-materials-assets-in-texas/",
+    "src": "CRHの発表（2024年2月）"
+   },
+   {
+    "date": "2022-02",
+    "side": "売った",
+    "target": "窓や外壁の事業（ビルディング・エンベロープ）",
+    "price": "38億ドル",
+    "deal": "投資会社KPSへ売ると合意",
+    "url": "https://en.wikipedia.org/wiki/CRH_plc",
+    "src": "Wikipedia（CRH）"
+   },
+   {
+    "date": "2019-07",
+    "side": "売った",
+    "target": "欧州の建材の卸",
+    "price": "16.4億ユーロ",
+    "deal": "投資会社ブラックストーンへ",
+    "url": "https://en.wikipedia.org/wiki/CRH_plc",
+    "src": "Wikipedia（CRH）"
+   },
+   {
+    "date": "2018-06",
+    "side": "買った",
+    "target": "アッシュ・グローブ（米国のセメント）",
+    "price": "35億ドル",
+    "deal": "会社を取得",
+    "aim": "米国のセメントに本格的に入る（Claudeの読み）",
+    "url": "https://en.wikipedia.org/wiki/CRH_plc",
+    "src": "Wikipedia（CRH）"
+   },
+   {
+    "date": "2015-08",
+    "side": "買った",
+    "target": "ラファージュとホルシムが手放した事業",
+    "price": "65億ユーロ",
+    "deal": "2社の合併のために売りに出た資産をまとめて取得",
+    "aim": "世界で大手の一角に入る（Claudeの読み）",
+    "after": "アーコサの前の、最も大きな買収とみられる",
+    "url": "https://www.irishtimes.com/business/2026/06/27/crhs-us-mega-deal-stokes-chatter-of-a-european-spin-off/",
+    "src": "アイリッシュ・タイムズ（2026年6月）"
+   }
+  ],
+  "caveat": "2022年より前の日付と金額の多くはWikipediaの数字です。毎年何十件もある小さな買収は入れていません。"
+ },
+ "takeaways": [
+  "アーコサは約85億ドルで、会社として過去最大の買収です。値段は2026年の予想EBITDAの11.5倍でした。",
+  "買収を終えた直後に、2026年のEBITDAの見通しを81億〜85億ドルから78億〜80億ドルへ下げました。燃料の軽油が値上がりし、住宅の回復も早くて2028年半ばに遅れると見ています。",
+  "米国の割合が高まるほど、欧州の事業を切り離すという見方が出ます。決まった話ではなく、証券会社の予想です。",
+  "物言う株主のセビアンは、2026年9月末に約1.1%を持ち、3か月前の約0.8%から増やしました（サイトの大株主データ）。"
+ ],
+ "caveat": "EBITDAは、利息、税、設備の償却などを引く前の利益です。2026年からは立て直しの費用も除いた数字になりました。"
+}

@@ -1,0 +1,258 @@
+{
+ "id": "US_MT",
+ "name": "アルセロール・ミッタル",
+ "by": "hand",
+ "read": "2027-01-01",
+ "headline": "ウクライナの製鉄所を止めて2026年7〜9月は最終赤字。米国ではカルバート製鉄所の残り半分を日本製鉄から1ドルで買った",
+ "one_liner": "欧州で最大級の鉄鋼会社。60か国で事業をし、ブラジル、インド、米国でも鉄を作る。鉄鉱石の鉱山も持つ。",
+ "pillars": [
+  {
+   "name": "鉄鋼",
+   "detail": "2025年に粗鋼5,560万トンを生産。自動車、建設、機械向け"
+  },
+  {
+   "name": "鉄鉱石",
+   "detail": "2025年に4,880万トンを生産。リベリアの鉱山を年2,000万トンへ広げている"
+  },
+  {
+   "name": "インドの合弁",
+   "detail": "日本製鉄と組むAM/NSインディア。持ち分は60%"
+  }
+ ],
+ "plan": {
+  "name": "成長投資と株主への還元の方針",
+  "period": "2026年以降",
+  "status": "進行中（決まった年の利益目標は無い）",
+  "summary": "電気で鉄スクラップを溶かす炉、モーター向けの鋼板、インドの増産などに投資します。これで、税や利息、設備の償却を引く前の利益（EBITDA）を約18億ドル増やせると見ています。余った現金の半分以上は自社株買いに使います。",
+  "targets": [
+   {
+    "label": "成長投資で増えるEBITDA",
+    "target": "2026年以降で約18億ドル",
+    "actual": "約5億ドル",
+    "actual_when": "2026年の見通し",
+    "status": "遅れ",
+    "note": "前の見通しは7億ドル。リベリアの鉄鉱石の出荷が計画より少ない。2027年に取り戻す予定"
+   },
+   {
+    "label": "自社株買い",
+    "target": "配当を払った後の余った現金の50%以上",
+    "actual": "7.6億ドル",
+    "actual_when": "2026年1〜9月",
+    "status": "進行中",
+    "note": "別に配当を3.41億ドル払った"
+   },
+   {
+    "label": "1株あたりの基本の配当",
+    "target": "0.60ドル",
+    "actual": "0.55ドル",
+    "actual_when": "2025年",
+    "status": "増やす予定",
+    "note": "2026年の額。年4回に分ける"
+   },
+   {
+    "label": "リベリアの鉄鉱石",
+    "target": "年2,000万トンの力",
+    "actual": "約1,600万トン",
+    "actual_when": "2026年の出荷の見通し",
+    "status": "遅れ",
+    "note": "前の見通しは約1,800万トン"
+   },
+   {
+    "label": "新しい電気の炉（2029年まで）",
+    "target": "約390万トン",
+    "actual": "スペインの2か所が2026年末から動き出す予定",
+    "actual_when": "2026年11月の発表",
+    "status": "建設中",
+    "note": "フランスのダンケルクは工事中"
+   }
+  ],
+  "policies": [
+   {
+    "title": "インドを大きく",
+    "detail": "西部ハジラの製鉄所を広げ、南部アンドラプラデシュ州には年820万トンの新工場を計画する。"
+   },
+   {
+    "title": "モーター向けの鋼板を増やす",
+    "detail": "電気自動車などに使う電磁鋼板の設備を、フランスと米国カルバートに作る。"
+   },
+   {
+    "title": "欧州の輸入の制限を追い風に",
+    "detail": "輸入の枠と関税の新しい制度を受け、止めていた欧州の高炉をすべて動かした。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "設備投資（2026年）",
+    "value": "45億〜50億ドル",
+    "note": "うち成長投資が17億〜19億ドル"
+   },
+   {
+    "label": "米国の電磁鋼板",
+    "value": "EBITDAで2.3億ドルの効果",
+    "note": "2027年後半に完成の予定"
+   }
+  ],
+  "returns": "配当を払った後に余った現金の50%以上を自社株買いに使う。2020年9月から株の数を約39%減らした。",
+  "src": [
+   {
+    "label": "アルセロール・ミッタルの決算発表（2026年7〜9月期）",
+    "url": "https://www.morningstar.com/news/globe-newswire/1001301889/arcelormittal-reports-third-quarter-2026-results"
+   },
+   {
+    "label": "アルセロール・ミッタルの決算発表（2025年通期）",
+    "url": "https://corporate.arcelormittal.com/media/y1gd4k2y/4q25-arcelormittal-earnings-release.pdf"
+   }
+  ]
+ },
+ "dx": {
+  "name": "クラウドとAIへの引っ越し",
+  "summary": "古い社内システムを減らし、データをクラウドに集めてAIを使います。",
+  "points": [
+   {
+    "title": "マイクロソフト",
+    "detail": "2026年8月、マイクロソフトのAzureを主なクラウドに決めた。"
+   },
+   {
+    "title": "アマゾン",
+    "detail": "2026年6月、AWSと工場の自動化や、二酸化炭素の少ない建設で組むと発表。"
+   }
+  ],
+  "src": [
+   {
+    "label": "アルセロール・ミッタルの発表（2026年8月）",
+    "url": "https://finviz.com/news/375761/arcelormittal-reshaping-digital-backbone-with-microsoft-cloud-and-ai"
+   },
+   {
+    "label": "アマゾンの発表（2026年6月）",
+    "url": "https://press.aboutamazon.com/aws/2026/6/arcelormittal-announces-strategic-collaboration-with-aws-to-drive-industrial-automation-and-lower-carbon-construction-globally"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2027-01-01",
+  "style": "合併と買収で世界一の規模まで大きくなった会社。いまは伸びる米国、インド、ブラジルを買い足し、弱い国からは手を引く",
+  "want": [
+   {
+    "what": "米国、インド、ブラジルの製鉄や加工の会社",
+    "why": "カルバートの全株を取り、インドでは新工場を計画する。成長投資もこの3か国に多い（買う相手の予想はClaudeの読み）",
+    "url": "https://www.morningstar.com/news/globe-newswire/1001301889/arcelormittal-reports-third-quarter-2026-results",
+    "src": "アルセロール・ミッタルの決算発表（2026年7〜9月期）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-11",
+    "side": "売った",
+    "target": "アルセロール・ミッタル・サウスアフリカ（南アフリカの上場子会社）",
+    "stake": "約22%が残る",
+    "deal": "南アフリカの政府系金融機関IDCが約78%を持つ形に資本を作り直すと発表",
+    "aim": "弱い事業の負担を減らす（Claudeの読み）",
+    "after": "手続き中。2027年前半に完了の予定。純有利子負債は約4億ドル減る一方、約12億ドルの会計上の損失を見込む",
+    "url": "https://finviz.com/news/427680/arcelormittal-announces-transaction-with-idc-to-recapitalize-arcelormittal-south-africa-and-establish-idc-as-its-majority-shareholder",
+    "src": "アルセロール・ミッタルの発表（2026年11月）"
+   },
+   {
+    "date": "2026-05",
+    "side": "売った",
+    "target": "バルレック（フランスの鋼管）の約10%",
+    "stake": "約17.3%が残る",
+    "price": "約6.67億ドル",
+    "deal": "1株24ユーロで機関投資家へ",
+    "aim": "代金を自社株買いに使う",
+    "url": "https://finviz.com/news/355393/arcelormittal-unlocks-value-through-partial-sell-down-of-its-shareholding-in-vallourec-with-proceeds-allocated-to-share-buybacks",
+    "src": "アルセロール・ミッタルの発表（2026年5月）"
+   },
+   {
+    "date": "2025-10",
+    "side": "売った",
+    "target": "ボスニアのゼニツァ製鉄所とプリイェドル鉱山",
+    "deal": "地元のパブゴルド・グループへ",
+    "after": "約2億ドルの会計上の損失",
+    "url": "https://www.steelorbis.com/steel-news/latest-news/arcelormittal-completes-sale-of-bosnian-steel-and-mining-operations-to-pavgord-group-1417348.htm",
+    "src": "SteelOrbis（2025年10月）"
+   },
+   {
+    "date": "2025-06",
+    "side": "買った",
+    "target": "AM/NSカルバート（米アラバマ州の製鉄所）の残り50%",
+    "stake": "100%",
+    "price": "1ドル",
+    "deal": "日本製鉄の持ち分を1ドルで取得。日本製鉄がUSスチールを買うために手放した",
+    "aim": "米国の自動車向けの鋼板を自分だけで動かす",
+    "after": "約16.5億ドルの利益を計上。純有利子負債は約13億ドル増えた。年530万トンの力がある",
+    "url": "https://www.mysteel.net/news/5089896-arcelormittal-gains-all-nippon-steels-shares-in-alabama-jv-for-1",
+    "src": "Mysteel（2025年6月）"
+   },
+   {
+    "date": "2024-08",
+    "side": "買った",
+    "target": "バルレック（フランスの鋼管）",
+    "stake": "約28.4%",
+    "price": "9.55億ユーロ",
+    "deal": "投資会社アポロから27.5%を取得",
+    "aim": "エネルギー向けの鋼管に入る（Claudeの読み）",
+    "after": "2026年5月に約10%を売った",
+    "url": "https://www.brusselstimes.com/1172973/arcelormittal-buys-27-5-of-vallourec-but-rules-out-takeover-bid-this-year",
+    "src": "ブリュッセル・タイムズ（2024年8月）"
+   },
+   {
+    "date": "2023",
+    "side": "買った",
+    "target": "ペセン製鉄所（ブラジル、CSP）",
+    "price": "22億ドル",
+    "deal": "会社を取得",
+    "aim": "ブラジルで鉄の半製品を増やす（Claudeの読み）",
+    "after": "拡張の計画の中身を2027年2月に示す予定",
+    "url": "https://www.wikiwand.com/en/articles/ArcelorMittal",
+    "src": "Wikipedia（ArcelorMittal）"
+   },
+   {
+    "date": "2023",
+    "side": "売った",
+    "target": "カザフスタンの製鉄所と鋼管の工場",
+    "price": "2.86億ドル",
+    "deal": "事業を手放した",
+    "url": "https://www.wikiwand.com/en/articles/ArcelorMittal",
+    "src": "Wikipedia（ArcelorMittal）"
+   },
+   {
+    "date": "2020-12",
+    "side": "売った",
+    "target": "米国の製鉄事業（アルセロール・ミッタルUSA）",
+    "price": "約14億ドル",
+    "deal": "クリーブランド・クリフスへ",
+    "after": "カルバートは手放さず、2025年に全株を取った",
+    "url": "https://www.wikiwand.com/en/articles/ArcelorMittal",
+    "src": "Wikipedia（ArcelorMittal）"
+   },
+   {
+    "date": "2019-12",
+    "side": "買った",
+    "target": "エッサール・スチール（インド）",
+    "stake": "60%（日本製鉄が40%）",
+    "deal": "破綻の手続きに入った会社を、日本製鉄と一緒に取得",
+    "aim": "伸びるインドに製鉄所を持つ",
+    "after": "いまは増産の中心",
+    "url": "https://www.sec.gov/Archives/edgar/data/1243429/000114036119022571/ex99_1.htm",
+    "src": "アルセロール・ミッタルの発表（2019年12月）"
+   },
+   {
+    "date": "2007",
+    "side": "提携",
+    "target": "欧州の同業との合併（いまの会社の誕生）",
+    "price": "約330億ドル",
+    "deal": "ミッタル・スチールとルクセンブルクのアルセロールが一緒になった",
+    "aim": "世界一の鉄鋼会社を作る（Claudeの読み）",
+    "url": "https://www.wikiwand.com/en/articles/ArcelorMittal",
+    "src": "Wikipedia（ArcelorMittal）"
+   }
+  ],
+  "caveat": "2023年より前の金額は、Wikipediaの数字です。エッサールの買収額は、読めた発表に載っていませんでした。"
+ },
+ "takeaways": [
+  "2026年7〜9月のEBITDAは20.2億ドルで、前の年より34%増えました。それでも最終損益は3.91億ドルの赤字です。ミサイル攻撃を受けたウクライナの製鉄所を止め、8.52億ドルの価値の引き下げなどを計上したためです。",
+  "米国の事業を2020年に売った後、残したカルバートの相手の持ち分を1ドルで手に入れました。日本製鉄がUSスチールを買うには、この工場を手放す必要があったという相手の事情を生かした形です（Claudeの読み）。",
+  "ミッタル家が約4割の株を持つので、外から買収されることは考えにくいです（Wikipediaの数字からの、Claudeの読み）。"
+ ],
+ "caveat": "EBITDAは、利息、税、設備の償却などを引く前の利益です。決まった年の利益や利益率の目標は、読めた資料にありませんでした。"
+}

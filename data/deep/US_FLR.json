@@ -44,16 +44,158 @@
    }
   ],
   "policies": [
-   {"title": "実費精算型で受ける", "detail": "固定価格の大型案件を避け、受注残の75%以上を実費精算型に保つ。過去の不採算案件の受注残は1.19億ドルまで減った。"},
-   {"title": "3つの事業", "detail": "アーバン・ソリューションズ（鉱山・半導体など先端製造・インフラ、受注残約190億ドル）、エナジー・ソリューションズ（LNG・化学・原子力）、ミッション・ソリューションズ（米政府向け）。"},
-   {"title": "NuScale株の現金化", "detail": "2025年から売り始め、2026年4月までに売却を完了。売却代金を自社株買いに回す。"}
+   {
+    "title": "実費精算型で受ける",
+    "detail": "固定価格の大型案件を避け、受注残の75%以上を実費精算型に保つ。過去の不採算案件の受注残は1.19億ドルまで減った。"
+   },
+   {
+    "title": "3つの事業",
+    "detail": "アーバン・ソリューションズ（鉱山・半導体など先端製造・インフラ、受注残約190億ドル）、エナジー・ソリューションズ（LNG・化学・原子力）、ミッション・ソリューションズ（米政府向け）。"
+   },
+   {
+    "title": "NuScale株の現金化",
+    "detail": "2025年から売り始め、2026年4月までに売却を完了。売却代金を自社株買いに回す。"
+   }
   ],
   "returns": "2026年に14億ドルの自社株買い（1〜9月で11.16億ドル）。2025年は7.54億ドルで1,800万株を買った。",
   "src": [
-   {"label": "Fluor Reports Third Quarter 2026 Results（2026年11月）", "url": "https://finviz.com/news/418207/fluor-reports-third-quarter-2026-results"},
-   {"label": "Fluor Reports Fourth Quarter and Full Year 2025 Results（2026年2月）", "url": "https://www.businesswire.com/news/home/20260217133638/en"},
-   {"label": "Strategy Update 要約（2025年4月）", "url": "https://quartr.com/events/fluor-corporation-flr-stategy-update_3P6OfBto"}
+   {
+    "label": "Fluor Reports Third Quarter 2026 Results（2026年11月）",
+    "url": "https://finviz.com/news/418207/fluor-reports-third-quarter-2026-results"
+   },
+   {
+    "label": "Fluor Reports Fourth Quarter and Full Year 2025 Results（2026年2月）",
+    "url": "https://www.businesswire.com/news/home/20260217133638/en"
+   },
+   {
+    "label": "Strategy Update 要約（2025年4月）",
+    "url": "https://quartr.com/events/fluor-corporation-flr-stategy-update_3P6OfBto"
+   }
   ]
+ },
+ "ma": {
+  "read": "2027-01-01",
+  "style": "このところは売る側。小型原発のニュースケールを育てて売り切り、合弁や保守の会社も手放した",
+  "want": [
+   {
+    "what": "買収より、株主への還元と本業の受注",
+    "why": "2026年1〜9月に11億ドル余りの自社株買いをし、四半期報告書の読めた範囲に会社の買収は無かった（Claudeの読み）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0001124198/000112419826000078/flr-20260930.htm",
+    "src": "フルアの四半期報告書（2026年7〜9月）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-07",
+    "side": "売った",
+    "target": "ICAフルア（メキシコの合弁会社）の持ち分",
+    "price": "1.75億ドル",
+    "deal": "相手のICAへ",
+    "aim": "いまの戦略の優先順位に合わせる",
+    "after": "0.73億ドルの利益。この売却で2026年の利益の見通しを引き下げた",
+    "url": "https://www.sec.gov/Archives/edgar/data/0001124198/000112419826000078/flr-20260930.htm",
+    "src": "フルアの四半期報告書（2026年7〜9月）"
+   },
+   {
+    "date": "2026-04",
+    "side": "売った",
+    "target": "ニュースケール・パワー（小型原発）の最後の4,000万株",
+    "target_id": "US_SMR",
+    "stake": "0%",
+    "price": "4.73億ドル",
+    "deal": "3つの予約の契約を結んで売却",
+    "aim": "株主への還元に回す",
+    "after": "すべて手放した",
+    "url": "https://www.sec.gov/Archives/edgar/data/0001124198/000112419826000078/flr-20260930.htm",
+    "src": "フルアの四半期報告書（2026年7〜9月）"
+   },
+   {
+    "date": "2026-02",
+    "side": "売った",
+    "target": "ニュースケール・パワーの7,100万株",
+    "target_id": "US_SMR",
+    "price": "13.5億ドル",
+    "deal": "前の年に結んだ予約の契約で売却",
+    "aim": "株主への還元に回す",
+    "url": "https://www.sec.gov/Archives/edgar/data/0001124198/000112419826000078/flr-20260930.htm",
+    "src": "フルアの四半期報告書（2026年7〜9月）"
+   },
+   {
+    "date": "2026",
+    "side": "売った",
+    "target": "中国の海洋設備の合弁（CFHI）の持ち分",
+    "price": "1.24億ドル",
+    "deal": "2026年の初めに売却",
+    "after": "価値をゼロにしていたので、全額が利益になった",
+    "url": "https://www.sec.gov/Archives/edgar/data/0001124198/000112419826000078/flr-20260930.htm",
+    "src": "フルアの四半期報告書（2026年7〜9月）"
+   },
+   {
+    "date": "2025-10",
+    "side": "売った",
+    "target": "ニュースケール・パワーの1,500万株",
+    "target_id": "US_SMR",
+    "stake": "約39%が残った",
+    "price": "6.05億ドル",
+    "deal": "株を売却",
+    "url": "https://ng.investing.com/news/company-news/fluor-sells-15-million-nuscale-shares-for-605-million-93CH-2138806",
+    "src": "Investing.com（2025年10月）"
+   },
+   {
+    "date": "2023-09",
+    "side": "売った",
+    "target": "ストークの欧州大陸の事業（工場の保守）",
+    "deal": "ドイツのビルフィンガーへ売ると合意",
+    "aim": "本業に集中する",
+    "after": "完了は2024年前半の予定だった。金額は非公表",
+    "url": "https://www.businesswire.com/news/home/20230906771626/en/Fluor-Sells-Stork-European-Business",
+    "src": "フルアの発表（2023年9月）"
+   },
+   {
+    "date": "2021",
+    "side": "売った",
+    "target": "AMECO（建設機械の貸し出し）",
+    "price": "0.73億ドル",
+    "deal": "投資会社ワン・エクイティ・パートナーズへ",
+    "url": "https://mergr.com/company/fluor/ma",
+    "src": "Mergr（M&Aの一覧）"
+   },
+   {
+    "date": "2016-03",
+    "side": "買った",
+    "target": "ストーク（オランダ、工場の保守）",
+    "stake": "100%",
+    "price": "7.83億ドル",
+    "deal": "投資会社アールから全株を取得",
+    "aim": "建てた後の保守まで引き受ける",
+    "after": "7年ほどで欧州大陸の事業の売却を決めた",
+    "url": "https://mergr.com/company/fluor/ma",
+    "src": "Mergr（M&Aの一覧）"
+   },
+   {
+    "date": "2011-10",
+    "side": "買った",
+    "target": "ニュースケール・パワー（小型原発）",
+    "target_id": "US_SMR",
+    "price": "3,000万ドル超（最初の約束）",
+    "deal": "過半を持つ投資家になると発表",
+    "aim": "小型の原発の市場に入る",
+    "after": "上場した後、2025年10月〜2026年4月の3回だけで約24億ドルで売れた",
+    "url": "https://newsroom.fluor.com/news-releases/news-details/2011/Fluor-Becomes-Majority-Investor-in-NuScale-Power-and-Enters-Small-Modular-Reactor-Market/default.aspx",
+    "src": "フルアの発表（2011年10月）"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2025-10",
+    "who": "スターボード・バリュー（物言う株主）",
+    "after": "約5%",
+    "note": "ニュースケールの株の価値を引き出すよう求めたと報じられた。フルアは半年ほどで売り切った。2026年9月末の持ち分は約1.0%（サイトの大株主データ）",
+    "url": "https://ng.investing.com/news/stock-market-news/fluor-shares-rise-as-starboard-value-takes-stake-to-unlock-nuscale-value-93CH-2155757",
+    "src": "Investing.com（2025年10月）"
+   }
+  ],
+  "caveat": "ニュースケールには2011年の後もお金を出しており、その合計は確かめていません。ストークの南米や英国の事業がどうなったかも、読めた資料では分かりませんでした。"
  },
  "takeaways": [
   "EBITDAを年10〜15%伸ばす目標に対し、2年目の2026年は横ばいの見通し。利益の伸びより、NuScale株の売却益を自社株買いに回すことで株主に報いている形です。",

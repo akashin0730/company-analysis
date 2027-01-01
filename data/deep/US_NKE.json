@@ -1,0 +1,229 @@
+{
+ "id": "US_NKE",
+ "name": "ナイキ",
+ "by": "hand",
+ "read": "2027-01-01",
+ "headline": "2026年9〜11月の売上は11%減、中国は約3割減。2031年5月期に営業利益率12〜14%まで戻す計画を11月に発表した",
+ "one_liner": "スポーツ用の靴と服で世界最大手。ナイキ、ジョーダン、コンバースの3つのブランドを持つ。",
+ "pillars": [
+  {
+   "name": "ナイキとジョーダン",
+   "detail": "靴、服、用具。2026年5月期の売上は452億ドル"
+  },
+  {
+   "name": "コンバース",
+   "detail": "「オールスター」などの靴。売上は11.7億ドルで、2023年の24.3億ドルから半分以下"
+  }
+ ],
+ "plan": {
+  "name": "フル・ストライド・アヘッド（2026年11月発表）",
+  "period": "2027年5月期〜2031年5月期",
+  "status": "1年目",
+  "summary": "2027年5月期を底に、2031年5月期までに売上を約50億ドル増やす計画です。安売りを減らして定価で売り、費用も年25億ドル減らします。ランニングやサッカーなど5つの競技と、普段着の靴に力を集めます。",
+  "targets": [
+   {
+    "label": "売上の上積み（2031年5月期）",
+    "target": "約50億ドル",
+    "actual": "1ケタ台後半の減少",
+    "actual_when": "2027年5月期の見通し",
+    "status": "まだ減っている",
+    "note": "2027年5月期と比べた上積み"
+   },
+   {
+    "label": "営業利益率（2031年5月期）",
+    "target": "12〜14%",
+    "actual": "約6%",
+    "actual_when": "2027年5月期の見通し",
+    "status": "約半分",
+    "note": "立て直しの費用を除く"
+   },
+   {
+    "label": "1株あたりの利益（2031年5月期）",
+    "target": "3.00〜3.50ドル",
+    "actual": "1.15〜1.35ドル",
+    "actual_when": "2027年5月期の見通し",
+    "status": "4割ほど",
+    "note": "立て直しの費用を除く"
+   },
+   {
+    "label": "費用の削減（2031年5月期）",
+    "target": "年に約25億ドル",
+    "actual": "—",
+    "actual_when": "",
+    "status": "始まったばかり",
+    "note": "効果は2029〜2030年5月期に大きくなる"
+   },
+   {
+    "label": "配当の合計（2027〜2031年5月期）",
+    "target": "約120億ドル",
+    "actual": "約24億ドル",
+    "actual_when": "2027年5月期の見通し",
+    "status": "進行中",
+    "note": ""
+   }
+  ],
+  "policies": [
+   {
+    "title": "売り方をきれいにする",
+    "detail": "安売りを減らし、売上の質を上げる。その分、卸も直販も2026年9〜11月は減った。"
+   },
+   {
+    "title": "5つの競技に集める",
+    "detail": "ランニング、トレーニング、サッカー、バスケットボール、アウトドアを優先する。"
+   },
+   {
+    "title": "中国の立て直し",
+    "detail": "安売りに頼る店を減らし、ネット販売もやり直す。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "立て直しの費用",
+    "value": "約13億ドル",
+    "note": "2031年5月期まで。税を引く前の額"
+   }
+  ],
+  "returns": "2027年5月期は約24億ドルを配当に回す。決算発表に自社株買いの記載は無かった。",
+  "src": [
+   {
+    "label": "ナイキの発表（2026年11月、投資家説明会）",
+    "url": "https://about.nike.com/newsroom/releases/nike-inc-announces-full-stride-ahead-strategy-and-2031-financial-framework-at-investor-day"
+   },
+   {
+    "label": "ナイキの決算発表（2026年9〜11月期）",
+    "url": "https://about.nike.com/newsroom/releases/nike-inc-reports-fiscal-2027-second-quarter-results"
+   },
+   {
+    "label": "説明会の書き起こし（2026年12月、The Motley Fool）",
+    "url": "https://fool.com/earnings/call-transcripts/2026/12/18/nike-nke-q2-2027-earnings-call-transcript"
+   },
+   {
+    "label": "StockAnalysis（地域ごとの売上、2026年12月）",
+    "url": "https://stockanalysis.com/news/nke-q2-fy2027-earnings-miss/"
+   }
+  ]
+ },
+ "dx": {
+  "name": "技術部門の作り直し",
+  "summary": "人を減らしながら、データとAIで商品を早く届けることを目指します。",
+  "points": [
+   {
+    "title": "約1,400人を減らす",
+    "detail": "2026年4月に発表。多くは技術部門で、拠点を米国の本社とインドの2つに集める。"
+   },
+   {
+    "title": "倉庫などの自動化",
+    "detail": "役に立つところでは、より進んだ自動化を使うと説明した。"
+   }
+  ],
+  "src": [
+   {
+    "label": "CIO Dive（2026年4月）",
+    "url": "https://www.ciodive.com/news/nike-cuts-1400-roles-reshapes-technology-team/818477/"
+   },
+   {
+    "label": "ナイキの発表（2026年11月、投資家説明会）",
+    "url": "https://about.nike.com/newsroom/releases/nike-inc-announces-full-stride-ahead-strategy-and-2031-financial-framework-at-investor-day"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2027-01-01",
+  "style": "買ったブランドのほとんどを手放してきた。残る大きな買収はコンバースだけ",
+  "want": [
+   {
+    "what": "大きな買収より、コンバースをどうするかが焦点",
+    "why": "売上が2023年の半分以下になり、売却の予想も出る。ヒルCEOは2026年3月の説明会で、売る関心は無いと答えた",
+    "url": "https://finance.yahoo.com/markets/stocks/articles/converse-continues-struggle-nike-ceo-210519430.html",
+    "src": "Yahoo Finance（2026年）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2024-12",
+    "side": "売った",
+    "target": "RTFKT（デジタルの靴を作る会社）",
+    "deal": "買い手も金額も明かさずに売却",
+    "aim": "本業のスポーツに戻る",
+    "after": "買ってから約3年。売った時期は記事の中で食い違いがある",
+    "url": "https://bravenewcoin.com/insights/nike-sells-rtfkt-nft-studio-as-converse-sales-drop-30-under-new-ceos-athletic-focus",
+    "src": "Brave New Coin"
+   },
+   {
+    "date": "2021-12",
+    "side": "買った",
+    "target": "RTFKT（デジタルの靴を作る会社）",
+    "deal": "会社を取得。金額は非公表",
+    "aim": "仮想空間で使う靴を売る",
+    "after": "事業を閉じた後に売却",
+    "url": "https://handwiki.org/wiki/Company:Nike,_Inc.",
+    "src": "HandWiki（Nike）"
+   },
+   {
+    "date": "2019-08",
+    "side": "買った",
+    "target": "セレクト（米国、売れ行きを予測するソフト）",
+    "deal": "会社を取得",
+    "aim": "どの店で何が売れるかを当てる（Claudeの読み）",
+    "url": "https://handwiki.org/wiki/Company:Nike,_Inc.",
+    "src": "HandWiki（Nike）"
+   },
+   {
+    "date": "2012-11",
+    "side": "売った",
+    "target": "コール・ハーン（革靴）",
+    "price": "5.7億ドル",
+    "deal": "投資会社エイパックスへ売ると合意",
+    "aim": "ナイキ本体に力を集める",
+    "url": "https://www.cbsnews.com/news/nike-to-sell-cole-haan-brand-for-570m",
+    "src": "CBSニュース（2012年11月）"
+   },
+   {
+    "date": "2012-10",
+    "side": "売った",
+    "target": "アンブロ（英国のサッカー用品）",
+    "price": "2.25億ドル",
+    "deal": "アイコニックスへ売ると合意",
+    "after": "5.82億ドルで買い、4年ほどで半値以下になった",
+    "url": "https://finance.yahoo.com/news/news-summary-nike-sells-umbro-141302692.html",
+    "src": "AP通信（2012年10月）"
+   },
+   {
+    "date": "2008-03",
+    "side": "買った",
+    "target": "アンブロ（英国のサッカー用品）",
+    "price": "5.82億ドル",
+    "deal": "会社を取得",
+    "aim": "サッカーを強くする（Claudeの読み）",
+    "url": "https://finance.yahoo.com/news/news-summary-nike-sells-umbro-141302692.html",
+    "src": "AP通信（2012年10月）"
+   },
+   {
+    "date": "2003",
+    "side": "買った",
+    "target": "コンバース（米国の靴）",
+    "price": "3.05億ドル",
+    "deal": "2001年に破綻した会社を取得",
+    "after": "売上は2023年に24.3億ドルまで伸びたが、2026年5月期は11.7億ドル",
+    "url": "https://fortune.com/2026/10/20/nike-turnaround-converse-chuck-taylor-sales-elliott-hill/",
+    "src": "フォーチュン（2026年10月）"
+   },
+   {
+    "date": "1988",
+    "side": "買った",
+    "target": "コール・ハーン（革靴）",
+    "deal": "ナイキで初めての買収",
+    "after": "2012年に売却で合意",
+    "url": "https://handwiki.org/wiki/Company:Nike,_Inc.",
+    "src": "HandWiki（Nike）"
+   }
+  ],
+  "caveat": "ハーレー、バウアー、スターターも買って後に手放しました。金額を確かめられなかったので、表には入れていません。コンバースの買収額は、3.09億ドルとする資料もあります。"
+ },
+ "takeaways": [
+  "2026年9〜11月は、売上が110億ドルで11%減、純利益は5.43億ドルで31%減でした。費用を減らしても、売上の減りに追いついていません。",
+  "2031年5月期の利益率12〜14%は、いまの見通しの約2倍です。費用の削減が効くのは2029年5月期からなので、しばらくは我慢の時期です（Claudeの読み）。",
+  "コンバースは3.05億ドルで買って大きく育ちましたが、直近の3か月の売上は27%減の2.18億ドルです。ナイキの次のM&Aがあるとすれば、買うより売るほうでしょう（Claudeの読み）。"
+ ],
+ "caveat": "決算の期は6月から翌年5月までです。中国の売上の減り方は、29%と32%の2つの数字があり、為替の扱いの違いとみられます。"
+}
