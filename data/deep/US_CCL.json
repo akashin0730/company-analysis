@@ -1,0 +1,233 @@
+{
+ "id": "US_CCL",
+ "name": "カーニバル",
+ "by": "hand",
+ "read": "2027-01-02",
+ "headline": "船旅の世界最大手。ライバルの会社を次々に買って大きくなったが、今は買収より借金の返済と株主への還元。2029年までに1株利益を5割増やす計画",
+ "one_liner": "クルーズ船の世界最大手。カーニバル、プリンセス、コスタ、アイーダ、キュナードなどのブランドを持つ。",
+ "pillars": [
+  {
+   "name": "北米の客が中心のブランド",
+   "detail": "カーニバル、プリンセス、ホランド・アメリカ、シーボーン"
+  },
+  {
+   "name": "欧州の客が中心のブランド",
+   "detail": "コスタ、アイーダ、P&O、キュナード。欧州には全体の船の約3分の1を置く"
+  },
+  {
+   "name": "自社の寄港地",
+   "detail": "バハマのセレブレーション・キーなど。2025年7月に開き、これまでに325万人超が訪れた"
+  }
+ ],
+ "plan": {
+  "name": "PROPEL（2026年3月発表）",
+  "period": "2026年〜2029年",
+  "status": "1年目を終えた",
+  "summary": "船をあまり増やさずに、1人あたりの稼ぎと自社の寄港地で利益を伸ばす計画です。コロナ禍で膨らんだ借金を減らしながら、4年で約140億ドルを株主に返します。",
+  "targets": [
+   {
+    "label": "調整後の1株利益（2025年からの伸び）",
+    "target": "50%超",
+    "actual": "約1%増（2.28ドル）",
+    "actual_when": "2026年11月期",
+    "status": "始まったばかり",
+    "note": "2025年は2.25ドル。2027年の見通しは約2.50ドルで、2025年より約11%多い"
+   },
+   {
+    "label": "投じたお金に対する利益の率（ROIC）",
+    "target": "16%超",
+    "actual": "約15%",
+    "actual_when": "2027年の見通し",
+    "status": "あと約1ポイント",
+    "note": "燃料の値段と為替を2025年と同じと置いた数字"
+   },
+   {
+    "label": "株主への還元（4年の合計）",
+    "target": "約140億ドル（営業で得る現金の40%超）",
+    "actual": "約22億ドル",
+    "actual_when": "2026年11月期",
+    "status": "1年目",
+    "note": "配当と自社株買いの合計"
+   },
+   {
+    "label": "借金の重さ（純有利子負債÷EBITDA）",
+    "target": "2.75倍",
+    "actual": "3.1倍",
+    "actual_when": "2026年11月末",
+    "status": "あと0.35倍",
+    "note": "1年前は3.4倍"
+   },
+   {
+    "label": "温室効果ガスの排出の率（2019年比）",
+    "target": "25%超減らす",
+    "actual": "—",
+    "actual_when": "",
+    "status": "途中",
+    "note": "今の数字は、読めた資料に無い"
+   }
+  ],
+  "policies": [
+   {
+    "title": "船を急いで増やさない",
+    "detail": "注文は13年で12隻、1年に約1隻。2027年に増える客室は0.5%だけ。"
+   },
+   {
+    "title": "自社の寄港地",
+    "detail": "セレブレーション・キーを2028年と2030年に広げ、1日に約1万9,000人を受け入れる。"
+   },
+   {
+    "title": "船をブランドの間で移す",
+    "detail": "2029年にクイーン・アンをキュナードからP&Oへ移す。新しく造るより安く済む。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "新しい船（2027年）",
+    "value": "19億ドル",
+    "note": ""
+   },
+   {
+    "label": "そのほかの投資（2027年）",
+    "value": "28億ドル",
+    "note": "今ある船や寄港地など"
+   }
+  ],
+  "returns": "2027年の初めから四半期の配当を1株0.15ドルから0.20ドルへ33%上げる。自社株買いは25億ドルの枠のうち、約13.5億ドルを使った。",
+  "src": [
+   {
+    "label": "カーニバルの決算発表（2026年3月、PROPEL）",
+    "url": "https://finviz.com/news/340560/carnival-corporation-plc-achieves-record-first-quarter-operating-results-and-record-bookings"
+   },
+   {
+    "label": "カーニバルの決算発表（2026年11月期）",
+    "url": "https://www.morningstar.com/news/pr-newswire/20261218ny23746/carnival-corporation-outperforms-guidance-delivering-best-ever-full-year-revenues-net-yields-and-adjusted-net-income"
+   },
+   {
+    "label": "決算説明会の書き起こし（2026年12月）",
+    "url": "https://www.fool.com/earnings/call-transcripts/2026/12/20/carnival-ccl-q4-2026-earnings-call-transcript/"
+   }
+  ]
+ },
+ "dx": {
+  "name": "値付けと販売にAIを使う",
+  "summary": "AIを、客に合わせたすすめ方、値付け、陸の事務に使っています。",
+  "points": [
+   {
+    "title": "乗る前に売る",
+    "detail": "船の中で使うお金の約4割は、乗る前に売れている。"
+   },
+   {
+    "title": "AIからの予約",
+    "detail": "対話AIを通じた予約が増えている。プリンセスはその仕組みを用意した。"
+   },
+   {
+    "title": "新しい会員制度",
+    "detail": "カードの新規申し込みは6割増。ただし2027年の1株利益を0.07ドル減らす。"
+   }
+  ],
+  "src": [
+   {
+    "label": "決算説明会の書き起こし（2026年12月）",
+    "url": "https://www.fool.com/earnings/call-transcripts/2026/12/20/carnival-ccl-q4-2026-earnings-call-transcript/"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2027-01-02",
+  "style": "ライバルのブランドを丸ごと買って、名前を残したまま増やしてきた会社。2003年を最後に大型の買収は無く、近ごろは古い船を売る側",
+  "want": [
+   {
+    "what": "会社の買収より、船と寄港地への投資",
+    "why": "説明会でも買収の話は出ず、船のブランド間の移動と寄港地の拡張が中心だった。すでに世界最大手で、大きな買収は当局の審査も重い（Claudeの読み）",
+    "url": "https://www.fool.com/earnings/call-transcripts/2026/12/20/carnival-ccl-q4-2026-earnings-call-transcript/",
+    "src": "決算説明会の書き起こし（2026年12月）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-05",
+    "side": "売った",
+    "target": "客船シーボーン・ソジャーン（買い手は商船三井のグループ）",
+    "deal": "船を1隻売却。売ったあとも2026年5月まで借りて運航した",
+    "aim": "良い値段が付いた（会社は帳簿の値段より高いと説明）",
+    "after": "商船三井の「三井オーシャンクルーズ」の船になる。引き渡しは2026年5月の予定だった",
+    "url": "https://www.seabourn.com/en/news/press-release/2025-press-releases/march/seabourn-announces-sale-of-seabourn-sojourn-to-mitsui",
+    "src": "シーボーンの発表（2025年3月）"
+   },
+   {
+    "date": "2026",
+    "side": "売った",
+    "target": "客船コスタ・フォルトゥナ（買い手は米マルガリータビル）",
+    "deal": "船を1隻売却。2025年に発表",
+    "aim": "古い船を、客が重ならない会社へ渡す",
+    "after": "引き渡しは2026年後半の予定。実際に済んだかは確かめられていない",
+    "url": "https://cruiseindustrynews.com/cruise-news/2025/06/carnival-executives-details-latest-ship-sales/",
+    "src": "Cruise Industry News（2025年6月、船の売却）"
+   },
+   {
+    "date": "2003",
+    "side": "買った",
+    "target": "P&Oプリンセス（英国。プリンセス、アイーダなど）",
+    "price": "約53億ドル",
+    "deal": "P&Oの1株にカーニバル0.3004株。統合前の株価に51.6%上乗せ",
+    "aim": "世界最大の船旅の会社になる",
+    "after": "ロイヤル・カリビアンとの合併が決まっていた相手を、高い値段で横から取った",
+    "url": "https://thedailyrecord.com/2003/01/08/po-princess-cruises-agrees-to-carnival8217s-53b-takeover-offer/",
+    "src": "The Daily Record（2003年1月）"
+   },
+   {
+    "date": "2000",
+    "side": "買った",
+    "target": "コスタ（イタリアの船旅）",
+    "stake": "100%",
+    "deal": "1997年に50%、約3年後に残りを取得",
+    "url": "https://www.carnivalcorp.com/our-company/our-history/",
+    "src": "カーニバルのサイト（会社の歩み）"
+   },
+   {
+    "date": "1999",
+    "side": "買った",
+    "target": "キュナード（英国の客船）",
+    "stake": "100%",
+    "deal": "1998年に68%、翌年に残りの32%を取得",
+    "url": "https://www.carnivalcorp.com/our-company/our-history/",
+    "src": "カーニバルのサイト（会社の歩み）"
+   },
+   {
+    "date": "1999",
+    "side": "買った",
+    "target": "シーボーン（高級な船旅）",
+    "stake": "100%",
+    "deal": "1992年の25%から段階的に取得",
+    "url": "https://www.carnivalcorp.com/our-company/our-history/",
+    "src": "カーニバルのサイト（会社の歩み）"
+   },
+   {
+    "date": "1989",
+    "side": "買った",
+    "target": "ホランド・アメリカ（米国の船旅）",
+    "deal": "会社を取得",
+    "url": "https://www.carnivalcorp.com/our-company/our-history/",
+    "src": "カーニバルのサイト（会社の歩み）"
+   }
+  ],
+  "holders": [
+   {
+    "date": "2020-04",
+    "who": "サウジアラビアの政府系ファンド（PIF）",
+    "after": "8.2%",
+    "note": "コロナ禍で株価が下がったときに約4,351万株を持っていると届け出た。今の上位の株主の一覧には見当たらない",
+    "url": "https://gcaptain.com/saudia-arabia-takes-8-2-percent-stake-in-carnival-corporation/",
+    "src": "gCaptain（2020年4月）"
+   }
+  ],
+  "caveat": "創業家のアリソン一族も大株主ですが、今の割合を書いた届け出を読めませんでした。船の売却額は公表されていません。"
+ },
+ "takeaways": [
+  "1株利益は、2026年は2.25ドルから2.28ドルへほぼ横ばいでした。燃料費が18.1億ドルから22.8億ドルに増えたためで、5割増やす目標は残り3年に集中しています。",
+  "2026年5月に、米国と英国に分かれていた2つの上場会社を一つにまとめ、本籍をバミューダに移しました。株価が一つになり、株式を使った買収や還元もしやすくなりました（後半はClaudeの読み）。",
+  "投資会社バイキング・グローバルは、2026年6月末に約1.2%持っていた株を、9月末までに全部手放しました（サイトの大株主データ）。",
+  "船をほとんど増やさない計画なので、値上げと自社の寄港地でどれだけ稼げるかが要になります。"
+ ],
+ "caveat": "1株利益とEBITDAは、会社が一時的な費用を除いて計算した数字です。サイトの決算データは2025年11月期までなので、2026年11月期は決算発表の数字を使いました。"
+}
