@@ -1,0 +1,213 @@
+{
+ "id": "US_PH",
+ "name": "パーカー・ハネフィン",
+ "by": "hand",
+ "read": "2027-01-02",
+ "headline": "機械を動かす部品の大手。2025年9月からの1年あまりで128億ドルの買収を3つ終えた。利益率の目標は3年早く届き、2031年に30%へ引き上げた",
+ "one_liner": "油圧や空気の力で機械を動かす部品、フィルター、飛行機の部品などを作る米国の大手。",
+ "pillars": [
+  {
+   "name": "産業向け",
+   "detail": "工場、建設機械、トラックなどの部品とフィルター。2026年6月期の売上の67%"
+  },
+  {
+   "name": "航空宇宙",
+   "detail": "飛行機とエンジンの部品、交換品。33%"
+  }
+ ],
+ "plan": {
+  "name": "2031年6月期までの目標（2026年8月に引き上げ）",
+  "period": "2026年7月〜2031年6月",
+  "status": "1年目",
+  "summary": "前の目標だった利益率27%に3年早く届いたので、30%へ上げました。買った会社に自社の「ウィン戦略」という改善のやり方を入れて、利益の率を上げていきます。",
+  "targets": [
+   {
+    "label": "事業の利益率（調整後、2031年6月期）",
+    "target": "30%",
+    "actual": "27.3%",
+    "actual_when": "2026年6月期",
+    "status": "あと2.7ポイント",
+    "note": "2026年7〜9月は28.6%。2027年6月期は27.7〜28.1%の見通し"
+   },
+   {
+    "label": "買収を除いた売上の伸び（毎年）",
+    "target": "4〜6%",
+    "actual": "6.6%",
+    "actual_when": "2026年6月期",
+    "status": "超過",
+    "note": "2026年7〜9月は11.5%"
+   },
+   {
+    "label": "調整後の1株利益の伸び（毎年）",
+    "target": "10%超",
+    "actual": "18%（32.31ドル）",
+    "actual_when": "2026年6月期",
+    "status": "超過",
+    "note": "2027年6月期は36.45〜37.25ドルの見通し"
+   },
+   {
+    "label": "売上のうち自由に使える現金の割合",
+    "target": "17%",
+    "actual": "約18%",
+    "actual_when": "2026年6月期",
+    "status": "達成水準",
+    "note": "決算データから計算（営業で得た現金−設備投資）"
+   }
+  ],
+  "policies": [
+   {
+    "title": "長く売れる交換品を増やす",
+    "detail": "買ったフィルトレーション・グループは、売上の約85%が交換品など。"
+   },
+   {
+    "title": "航空宇宙を伸ばす",
+    "detail": "7〜9月の売上は13.8%増えた。受注の残りは全社で137億ドルと過去最高。"
+   },
+   {
+    "title": "買った会社の利益率を上げる",
+    "detail": "フィルトレーション・グループでは、3年目の終わりまでに年に約2.2億ドルの費用を減らす。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "買収（2025年7月からの1年に決めた分）",
+    "value": "128億ドル",
+    "note": "カーティス、フィルトレーション、サーコアの3件"
+   },
+   {
+    "label": "設備投資（2027年6月期）",
+    "value": "約6.25億ドル",
+    "note": ""
+   }
+  ],
+  "returns": "四半期の配当は1株2.00ドル。2026年6月期は自社株買いと配当で20億ドル近くを返した。7〜9月の自社株買いは1.18億ドルに減らした。",
+  "src": [
+   {
+    "label": "パーカー・ハネフィンの決算発表（2026年6月期）",
+    "url": "https://finviz.com/news/378485/parker-reports-record-fiscal-2026-fourth-quarter-and-full-year-results"
+   },
+   {
+    "label": "パーカー・ハネフィンの決算発表（2026年7〜9月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000076334/000007633426000170/exhibit991q1fy27.htm"
+   },
+   {
+    "label": "年次報告書（2026年6月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000076334/000007633426000142/phfy26ararscompliant.pdf"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2027-01-02",
+  "style": "買うたびに利益率を上げて、借金を返したらまた買う会社。フィルターと航空宇宙で、交換品の多い会社を好む",
+  "want": [
+   {
+    "what": "しばらくは小さめの買収。次もフィルターか航空宇宙",
+    "why": "借金を、利益（EBITDA）の2倍ほどに戻すのを優先すると話していた。3件の大型買収を終えたばかりなので、次の大物は先になりそう（Claudeの読み）",
+    "url": "https://www.fool.com/earnings/call-transcripts/2026/04/30/parker-hannifin-ph-q3-2026-earnings-transcript/",
+    "src": "決算説明会の書き起こし（2026年1〜3月期）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-11",
+    "side": "買った",
+    "target": "サーコアの航空宇宙事業（米国、飛行機や軍用機の部品）",
+    "price": "25.5億ドル",
+    "deal": "投資会社KKRから事業を取得",
+    "aim": "民間と軍の航空宇宙を強くする",
+    "after": "年に約2.7億ドルの売上が加わる。半分は民間、半分は軍",
+    "url": "https://finviz.com/news/426681/parker-completes-acquisition-of-circors-commercial-and-defense-aerospace-business",
+    "src": "パーカー・ハネフィンの発表（2026年11月、サーコア）"
+   },
+   {
+    "date": "2026-08",
+    "side": "買った",
+    "target": "フィルトレーション・グループ（米国のフィルター）",
+    "stake": "100%",
+    "price": "92.5億ドル",
+    "deal": "現金で取得。借金は引き継がない",
+    "aim": "交換品の多いフィルターを広げる",
+    "after": "値段は利益（EBITDA）の19.6倍、費用を減らす効果を入れると13.4倍",
+    "url": "https://finviz.com/news/225723/parker-to-acquire-filtration-group-corporation-significantly-expanding-filtration-offering-and-aftermarket-business",
+    "src": "パーカー・ハネフィンの発表（2025年11月、フィルトレーション）"
+   },
+   {
+    "date": "2025-09",
+    "side": "買った",
+    "target": "カーティス・インスツルメンツ（米国、電動の車両の制御）",
+    "price": "10億ドル",
+    "deal": "会社を取得",
+    "aim": "電気で動く機械に備える（Claudeの読み）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0000076334/000007633426000142/phfy26ararscompliant.pdf",
+    "src": "年次報告書（2026年6月期）"
+   },
+   {
+    "date": "2024-11",
+    "side": "売った",
+    "target": "北米の複合材と燃料タンクの事業",
+    "deal": "投資会社SKキャピタルへ売却。7月に発表し、11月に完了を発表",
+    "after": "年の売上は約3.5億ドル。値段は公表していない",
+    "url": "https://www.inddist.com/mergers-acquisitions/news/22925423/parker-hannifin-sells-composites-business",
+    "src": "Industrial Distribution（2024年11月）"
+   },
+   {
+    "date": "2022-09",
+    "side": "買った",
+    "target": "メギット（英国の航空部品）",
+    "stake": "100%",
+    "price": "63億ポンド",
+    "deal": "1株800ペンスの現金",
+    "aim": "航空宇宙を大きくする",
+    "after": "英国政府に、本社や研究の維持を約束した",
+    "url": "https://www.flightglobal.com/?p=255613",
+    "src": "FlightGlobal（2022年9月）"
+   },
+   {
+    "date": "2022-05",
+    "side": "売った",
+    "target": "飛行機の車輪とブレーキの事業",
+    "price": "4.4億ドル",
+    "deal": "カマンへ売ると発表。メギットの買収で独占を防ぐため",
+    "url": "https://www.janes.com/defence-intelligence-insights/defence-news/industry/kaman-to-buy-parker-hannifins-aircraft-wheel-brake-division",
+    "src": "ジェーンズ（2022年5月）"
+   },
+   {
+    "date": "2019-10",
+    "side": "買った",
+    "target": "ロード（米国の接着剤と振動を抑える部品）",
+    "stake": "100%",
+    "price": "約36.75億ドル",
+    "deal": "現金で取得",
+    "url": "https://www.globenewswire.com/news-release/2019/10/29/1937226/0/en/Parker-Hannifin-Completes-LORD-Acquisition.html?print=1",
+    "src": "パーカー・ハネフィンの発表（2019年10月）"
+   },
+   {
+    "date": "2019-09",
+    "side": "買った",
+    "target": "エキゾチック・メタルズ（米国、高温に耐える航空部品）",
+    "price": "17.25億ドル",
+    "deal": "会社を取得",
+    "url": "https://vectorshift.ai/research/companies/parker-hannifin/acquisition-history.html",
+    "src": "VectorShift（買収の一覧）"
+   },
+   {
+    "date": "2017-02",
+    "side": "買った",
+    "target": "クラーコア（米国のフィルター）",
+    "price": "43億ドル",
+    "deal": "会社を取得",
+    "aim": "フィルターを大きな柱にする（Claudeの読み）",
+    "url": "https://vectorshift.ai/research/companies/parker-hannifin/acquisition-history.html",
+    "src": "VectorShift（買収の一覧）"
+   }
+  ],
+  "caveat": "2019年9月と2017年の金額は、買収をまとめたサイトの数字です。このほかにも小さな買収が数多くあります。"
+ },
+ "takeaways": [
+  "買収のために借金が増えました。借入金と社債は、2026年6月末の85億ドルから9月末に175億ドルへ、3か月で2倍になりました。そのあとサーコアの分も払っています。",
+  "フィルトレーション・グループの値段は、利益の19.6倍と安くありません。年に2.2億ドルの費用を減らせて、ようやく13.4倍です。",
+  "投資会社フィデリティ（FMR）は、2026年9月末までの3か月で持ち株を約3.1%から約4.1%に増やしました（サイトの大株主データ）。",
+  "データセンター向けの冷却部品が注目されますが、会社は2026年4月に「売上の約1%」と説明しました。"
+ ],
+ "caveat": "事業の利益率と1株利益は、買収の費用などを除いた数字です。デジタルやAIの具体的な取り組みは、読めた資料に無かったので書いていません。"
+}

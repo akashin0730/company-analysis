@@ -1,0 +1,214 @@
+{
+ "id": "US_SW",
+ "name": "スマーフィット・ウェストロック",
+ "by": "hand",
+ "read": "2027-01-02",
+ "headline": "2024年に欧州の段ボール大手が米ウェストロックを約115億ドルで取り込んだ会社。2030年に利益を4割増やす計画だが、1年目の2026年は見通しを2度下げた",
+ "one_liner": "段ボールや紙の箱を作る世界最大級の会社。アイルランドのスマーフィット・カッパと米国のウェストロックが一つになって生まれた。",
+ "pillars": [
+  {
+   "name": "北米",
+   "detail": "段ボール、紙器、その原紙。2026年1〜9月の調整後EBITDAは20.61億ドル、率は14.6%で、立て直しの途中"
+  },
+  {
+   "name": "欧州・中東・アフリカ・アジア太平洋",
+   "detail": "同じ時期に11.80億ドル、率は14.0%"
+  },
+  {
+   "name": "中南米",
+   "detail": "同じ時期に3.59億ドル。小さいが、率は21.3%で一番高い"
+  }
+ ],
+ "plan": {
+  "name": "2030年までの計画（2026年2月発表）",
+  "period": "2026年〜2030年",
+  "status": "1年目、出だしは遅れ",
+  "summary": "利息、税、設備の償却などを引く前の利益（調整後EBITDA）を、2030年に約70億ドルへ増やす計画です。北米の立て直しが中心で、新しい大型買収には頼らず、数多くの小さな設備投資で伸ばします。",
+  "targets": [
+   {
+    "label": "調整後EBITDA（2030年）",
+    "target": "約70億ドル",
+    "actual": "約47億ドル",
+    "actual_when": "2026年の見通し",
+    "status": "あと約23億ドル",
+    "note": "2025年は49.39億ドル。2026年は前の年を下回る見通し"
+   },
+   {
+    "label": "調整後EBITDAの率（2026〜2030年）",
+    "target": "約3ポイント上げる",
+    "actual": "14.3%",
+    "actual_when": "2026年1〜9月",
+    "status": "下がっている",
+    "note": "前の年の同じ時期は16.0%"
+   },
+   {
+    "label": "成長投資を除く、自由に使える現金（5年の合計）",
+    "target": "約140億ドル",
+    "actual": "—",
+    "actual_when": "",
+    "status": "始まったばかり",
+    "note": "成長のための投資40億ドルを引く前の数字"
+   },
+   {
+    "label": "借金の重さ（純有利子負債÷EBITDA）",
+    "target": "長い目で2.0倍未満",
+    "actual": "—",
+    "actual_when": "",
+    "status": "途中",
+    "note": "今の倍率は、読めた資料に無い"
+   },
+   {
+    "label": "調整後EBITDA（2026年）",
+    "target": "50億〜53億ドル",
+    "actual": "約47億ドル",
+    "actual_when": "2026年10月の見通し",
+    "status": "引き下げ",
+    "note": "7月に49億〜51億ドル、10月に約47億ドルへ下げた"
+   }
+  ],
+  "policies": [
+   {
+    "title": "北米の立て直し",
+    "detail": "赤字の仕事を減らし、古い工場を閉じる。統合してから北米で4,600人超を減らした。"
+   },
+   {
+    "title": "小さな設備投資を積み重ねる",
+    "detail": "1件の平均は400万ドル未満。2億ドルを超えるものは無い。"
+   },
+   {
+    "title": "費用の高い工場を閉じる",
+    "detail": "2026年はカナダのラ・テュークの機械1台と、英国バーミンガムの製紙工場などの閉鎖を決めた。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "設備投資（毎年）",
+    "value": "24億〜28億ドル",
+    "note": "2026年は24億〜25億ドルの計画"
+   }
+  ],
+  "returns": "2026〜2030年に約50億ドルを配当にあてる。自社株買いは2027年から余力があるとしている。四半期の配当は1株0.4523ドル。",
+  "src": [
+   {
+    "label": "スマーフィット・ウェストロックの発表（2026年2月、2030年までの計画）",
+    "url": "https://markets.financialcontent.com/winslow/article/bizwire-2026-2-11-smurfit-westrock-medium-term-investor-update"
+   },
+   {
+    "label": "Packaging Dive（2026年2月、決算と計画）",
+    "url": "https://www.packagingdive.com/news/smurfit-westrock-q4-full-year-2025-earnings/811878/"
+   },
+   {
+    "label": "スマーフィット・ウェストロックの決算発表（2026年7〜9月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/0002005951/000110465926119345/tm2628367d1_ex99-1.htm"
+   },
+   {
+    "label": "決算説明資料（2025年10〜12月期）",
+    "url": "https://www.sec.gov/Archives/edgar/data/2005951/000110465926012986/tm265780d1_ex99-3.htm"
+   },
+   {
+    "label": "アイリッシュ・タイムズ（2026年7月、見通しの引き下げ）",
+    "url": "https://www.irishtimes.com/business/2026/07/29/smurfit-westrock-lowers-full-year-earnings-forecast-amid-spike-in-fuel-costs/"
+   }
+  ]
+ },
+ "dx": {
+  "name": "箱の設計にデータとAIを使う",
+  "summary": "工場の自動化より、客の箱を良くする道具に特徴があります。20を超えるデジタルの道具を、1日に900回以上使うとしています。",
+  "points": [
+   {
+    "title": "箱の材料を選ぶ",
+    "detail": "「Paper2Box」は5,000万件を超えるデータとAIで、むだの少ない紙の組み合わせを選ぶ。"
+   },
+   {
+    "title": "店頭での見え方を予測",
+    "detail": "「ShelfSmart」は、箱のデザインを決める前に買い物客の反応を予測する。"
+   },
+   {
+    "title": "運び方の分析",
+    "detail": "16万件の物流の例をもとに、箱を変えたときの費用と環境への効果を見せる。"
+   }
+  ],
+  "src": [
+   {
+    "label": "同社サイト（設計と分析の道具）",
+    "url": "https://www.smurfitwestrock.com/innovation/innovation-tools"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2027-01-02",
+  "style": "買収と合併で大きくなった会社。2024年の大きな統合のあとは立て直しを優先し、買うなら中南米の中くらいの会社",
+  "want": [
+   {
+    "what": "中南米の段ボール会社",
+    "why": "利益の率が一番高い地域で、2026年9月にもチリの事業を買うと決めた。北米は工場を閉じる段階なので、大型の買収は考えにくい（Claudeの読み）",
+    "url": "https://finviz.com/news/394936/smurfit-westrock-announces-agreement-to-acquire-cmpcs-chilean-containerboard-and-corrugated-business",
+    "src": "スマーフィット・ウェストロックの発表（2026年9月、CMPC）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-09",
+    "side": "買った",
+    "target": "CMPCのチリの段ボール事業",
+    "price": "4.2億ドル",
+    "deal": "会社ではなく事業を取得すると合意",
+    "aim": "中南米を広げる。古紙から作る原紙の工場1つと段ボール工場3つなどが入る",
+    "after": "手続き中。2027年前半に完了の予定。値段は、統合の効果も入れたEBITDAの6倍未満",
+    "url": "https://finviz.com/news/394936/smurfit-westrock-announces-agreement-to-acquire-cmpcs-chilean-containerboard-and-corrugated-business",
+    "src": "スマーフィット・ウェストロックの発表（2026年9月、CMPC）"
+   },
+   {
+    "date": "2024-07",
+    "side": "買った",
+    "target": "米国の同業の大手（段ボールと紙器、WestRock）",
+    "stake": "100%",
+    "price": "約115億ドル",
+    "deal": "ウェストロック1株につき、新しい会社の株1株と現金5ドル",
+    "aim": "欧州と米国の大手を一つにする",
+    "after": "社名を今の名前に変え、ニューヨークを主な上場先にした。ロンドンの上場は2026年にやめた",
+    "url": "https://www.marketscreener.com/quote/stock/SMURFIT-WESTROCK-PLC-40311477/news/Smurfit-Kappa-Group-Plc-completed-the-acquisition-of-WestRock-Company-from-The-Vanguard-Group-Inc--47323409/",
+    "src": "MarketScreener（2024年7月、統合の条件）"
+   },
+   {
+    "date": "2022-12",
+    "side": "買った",
+    "target": "グルポ・ゴンディ（メキシコの段ボール）",
+    "price": "9.7億ドルと借金の引き受け",
+    "deal": "ウェストロックが、統合の前に残りの持ち分を取得",
+    "aim": "中南米を強くする",
+    "url": "https://www.businesswire.com/news/home/20221201005957/en/WestRock-Acquisition-of-Grupo-Gondi-Complete",
+    "src": "ウェストロックの発表（2022年12月）"
+   },
+   {
+    "date": "2021-10",
+    "side": "買った",
+    "target": "イタリアのベルズオーロの製紙工場",
+    "price": "3.6億ユーロ",
+    "deal": "スマーフィット・カッパが、統合の前に取得",
+    "aim": "段ボールの原紙を自前で確保する",
+    "after": "年60万トンを作れる",
+    "url": "https://www.smurfitwestrock.com/about/company-archive/smurfit-kappa/press-releases/2021/smurfit-kappa-completes-verzuolo-acquisition?original_path=%2Fnewsroom%2F2021%2Fsmurfit-kappa-completes-verzuolo-acquisition&redirect_source=www.smurfitkappa.com",
+    "src": "スマーフィット・カッパの発表（2021年10月）"
+   },
+   {
+    "date": "2018-05",
+    "side": "買った",
+    "target": "レパレンコ（オランダの製紙と古紙）",
+    "price": "約4.6億ユーロ",
+    "deal": "スマーフィット・カッパが現金で取得すると発表",
+    "aim": "欧州で足りない古紙の原紙を補う",
+    "after": "同じころ、米インターナショナル・ペーパーからの買収の申し出を2度断っている",
+    "url": "https://www.packaginginsights.com/news/Smurfit-Kappa-acquires-Dutch-paper-and-recycling-business-in-US-%E2%82%AC460-million-deal.html",
+    "src": "Packaging Insights（2018年5月）"
+   }
+  ],
+  "caveat": "ウェストロックが統合の前に行った大型の買収は、金額を確かめられなかったので入れていません。大株主の動きも、確かな資料を読めていません。"
+ },
+ "takeaways": [
+  "2030年の約70億ドルに届くには、2026年の見通しの約47億ドルから毎年10%ほど伸ばす計算です。会社が2月に示した「年に約7%」より、坂が急になりました（Claudeの計算）。",
+  "見通しを下げた主な理由は燃料と運賃です。2026年は運賃とエネルギーの費用が、前の年より約7億ドル増えると見ています。",
+  "ライバルの買収の申し出を断った会社が、6年後に自分より大きな売上の米国企業を取り込みました。今は、その北米の立て直しが計画の成否を決めます。"
+ ],
+ "caveat": "調整後EBITDAは会社が一時的な費用を除いて計算した数字です。2030年の計画で、地域ごとの目標額は公表されていません。"
+}

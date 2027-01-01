@@ -1,0 +1,211 @@
+{
+ "id": "US_AMCR",
+ "name": "アムコア",
+ "by": "hand",
+ "read": "2027-01-02",
+ "headline": "2025年に米ベリーを約84億ドルで統合した、食品や薬の包装の大手。今は本業でない事業を売って借金を返す段階で、米国の飲料容器の事業も売るか検討中",
+ "one_liner": "食品、飲料、薬などの袋や容器を作る包装の世界大手。オーストラリア生まれで、本社はスイス。",
+ "pillars": [
+  {
+   "name": "やわらかい包装",
+   "detail": "菓子や肉の袋、薬の包装など。売上の約6割"
+  },
+  {
+   "name": "固い容器とふた",
+   "detail": "飲料や日用品のボトル、ふたなど。約4割。ベリーとの統合で大きくなった"
+  }
+ ],
+ "plan": {
+  "name": "ベリーとの統合の計画（2025年4月から）",
+  "period": "2025年7月〜2028年6月（3年）",
+  "status": "2年目、費用の効果は順調",
+  "summary": "ベリーと一つになった効果を3年で6.5億ドル出す計画です。あわせて、本業に合わない事業を売って借金を減らします。",
+  "targets": [
+   {
+    "label": "統合の効果（3年、税引き前）",
+    "target": "6.5億ドル",
+    "actual": "2.85億ドル",
+    "actual_when": "1年目（2026年6月期）",
+    "status": "1年目は計画超え",
+    "note": "1年目の目標は2.6億ドルだった。2026年7〜9月にも約0.5億ドル"
+   },
+   {
+    "label": "統合による新しい売上（3年）",
+    "target": "2.8億ドル",
+    "actual": "1.1億ドル超",
+    "actual_when": "2026年3月時点、1年あたりに直した額",
+    "status": "途中",
+    "note": ""
+   },
+   {
+    "label": "借金の重さ（純有利子負債÷EBITDA、2027年末）",
+    "target": "約3倍",
+    "actual": "3.5倍",
+    "actual_when": "2026年6月末",
+    "status": "あと約0.5倍",
+    "note": "2026年12月末は約3.6倍に上がる見通し"
+   },
+   {
+    "label": "調整後の1株利益（2026年7〜12月）",
+    "target": "1.80〜1.90ドル",
+    "actual": "1.70〜1.80ドル",
+    "actual_when": "2026年11月の見通し",
+    "status": "引き下げ",
+    "note": "燃料や運賃の値上がりを、売値に移すのが遅れた"
+   },
+   {
+    "label": "調整後の1株利益の伸び（2027年）",
+    "target": "10%以上",
+    "actual": "—",
+    "actual_when": "",
+    "status": "これから",
+    "note": ""
+   }
+  ],
+  "policies": [
+   {
+    "title": "本業に絞る",
+    "detail": "2026年6月期の後半に5つの事業を売った。利益の率が低いものが中心。"
+   },
+   {
+    "title": "伸びる分野に集める",
+    "detail": "薬や肉の包装など、力を入れる分野の販売量は7〜9月に3%増えた。全体では1%増。"
+   },
+   {
+    "title": "決算の区切りを変える",
+    "detail": "6月締めを12月締めに変える。2026年7〜12月は6か月だけの決算になる。"
+   }
+  ],
+  "invest": [
+   {
+    "label": "設備投資（2026年6月期）",
+    "value": "約9.2億ドル",
+    "note": "決算データの実績"
+   }
+  ],
+  "returns": "四半期の配当は1株0.66ドル。現金はまず借金の返済に回す。",
+  "src": [
+   {
+    "label": "アムコアの決算発表（2026年7〜9月期）",
+    "url": "https://finviz.com/news/415940/amcor-reports-solid-results-for-quarter-ended-september-30-2026"
+   },
+   {
+    "label": "Quartr（2026年7〜9月期の要約）",
+    "url": "https://quartr.com/events/amcor-plc-amcr-q1-2027_3YCdp1D0"
+   },
+   {
+    "label": "ナスダックの記事（2026年6月期の説明会）",
+    "url": "https://www.nasdaq.com/articles/amcor-q4-earnings-call-highlights"
+   },
+   {
+    "label": "決算説明会の書き起こし（2026年1〜3月期）",
+    "url": "https://ca.marketscreener.com/news/amcor-3q26-transcript-ce7f5bdbd98aff26"
+   }
+  ]
+ },
+ "dx": {
+  "name": "新しい会社に出資して技術を取り込む",
+  "summary": "自社のAI活用の数字は見つかりませんでした。外の会社と組む「リフトオフ」という取り組みが中心です。",
+  "points": [
+   {
+    "title": "リフトオフ",
+    "detail": "2022年に始めた。選んだ会社に最大50万ドルを出し、研究の部門が一緒に開発する。"
+   },
+   {
+    "title": "AIでごみを見分ける",
+    "detail": "出資先に、AIで捨てられた包装を見分ける英グレイパロットがある。"
+   }
+  ],
+  "src": [
+   {
+    "label": "アムコアの発表（リフトオフ）",
+    "url": "https://amcor.com/media/news/amcor-lift-off-innovation-sustainability-verdantix-2026-transform-awards"
+   }
+  ]
+ },
+ "ma": {
+  "read": "2027-01-02",
+  "style": "同業の大手を株で取り込み、重なる工場や合わない事業を売って借金を返す。数年おきに大きく動く会社",
+  "want": [
+   {
+    "what": "今は買うより売る側。北米の飲料容器の事業の行き先",
+    "why": "会社は共同事業も含めて幅広く検討していて、「前向きな話し合い」があると説明した。売れれば借金の目標に近づく（後半はClaudeの読み）",
+    "url": "https://ca.marketscreener.com/news/amcor-3q26-transcript-ce7f5bdbd98aff26",
+    "src": "決算説明会の書き起こし（2026年1〜3月期）"
+   }
+  ],
+  "deals": [
+   {
+    "date": "2026-06",
+    "side": "売った",
+    "target": "ESEワールド（欧州のごみ容器）",
+    "deal": "投資会社パシフィック・アベニューの関連会社へ",
+    "aim": "包装でない事業を手放す",
+    "after": "売上は約3億ユーロ。売った値段は公表されていない",
+    "url": "https://www.accessnewswire.com/newsroom/en/banking-and-financial-services/affiliate-of-pacific-avenue-capital-partners-completes-acquisition-o-1183847",
+    "src": "買い手の発表（2026年6月、ESE）"
+   },
+   {
+    "date": "2026",
+    "side": "売った",
+    "target": "本業でない6つの事業（ESEを含むとみられる）",
+    "price": "合わせて約5億ドル",
+    "deal": "2025年秋から2026年春までに売却か合意",
+    "aim": "入った現金は全部、借金の返済に使う",
+    "after": "売上も合わせて約5億ドル。値段は利益（EBITDA）の約6倍",
+    "url": "https://ca.marketscreener.com/news/amcor-3q26-transcript-ce7f5bdbd98aff26",
+    "src": "決算説明会の書き起こし（2026年1〜3月期）"
+   },
+   {
+    "date": "2025-04",
+    "side": "買った",
+    "target": "ベリー・グローバル（米国のプラスチック包装）",
+    "stake": "100%",
+    "price": "約84億ドル",
+    "deal": "現金を使わず、全部株で統合",
+    "aim": "固い容器とふたに広げ、費用を減らす",
+    "after": "売上は150億ドルから235億ドルに増えた。1年目の効果は計画を約1割上回った",
+    "url": "https://finance.yahoo.com/news/amcor-completes-acquisition-berry-global-165732111.html",
+    "src": "Yahooファイナンス（2025年4月）"
+   },
+   {
+    "date": "2022-12",
+    "side": "売った",
+    "target": "ロシアの3工場",
+    "price": "3.7億ユーロ",
+    "deal": "ロシアの投資家HSインベストメンツへ",
+    "aim": "ロシアからの撤退",
+    "url": "https://www.amcor.com/media/news/amcor-sells-factories-in-russia",
+    "src": "アムコアの発表（2022年12月）"
+   },
+   {
+    "date": "2019-08",
+    "side": "売った",
+    "target": "欧州と米国の包装工場",
+    "price": "税引き後で約5.5億ドル",
+    "deal": "ベミスの買収で、独占を防ぐために当局が求めた売却",
+    "url": "https://www.sec.gov/Archives/edgar/data/1748790/000110465919046660/a19-17395_1ex99d1.htm",
+    "src": "アムコアの発表（2019年8月）"
+   },
+   {
+    "date": "2019-06",
+    "side": "買った",
+    "target": "ベミス（米国のやわらかい包装）",
+    "stake": "100%",
+    "price": "約68億ドル",
+    "deal": "ベミス1株にアムコア5.1株。発表前の株価に25%上乗せ",
+    "aim": "米国を強くする（Claudeの読み）",
+    "after": "このときニューヨークにも上場した",
+    "url": "https://www.packagingeurope.com/amcor-and-bemis-to-combine-in-68-billion-deal.md",
+    "src": "Packaging Europe（2018年8月）"
+   }
+  ],
+  "caveat": "2026年に売ったほかの5つの事業は、名前と個別の金額がはっきりしません。大株主の動きは、確かな資料を読めていません。"
+ },
+ "takeaways": [
+  "統合の効果は計画より早く出ていますが、調整後のEBITDAは2026年7〜9月に3%減りました。費用を削っても、原料や運賃の値上がりに追いつかれています。",
+  "合わない事業を利益の約6倍で売っています。北米の飲料容器は大きいので、ここが売れるかどうかで借金の減り方が変わります。",
+  "アムコア自身も、2019年と2025年に同じ型の買収をしました。どちらも現金でなく株で払い、そのあと工場や事業を売っています。"
+ ],
+ "caveat": "調整後の利益は、統合の費用などを除いた数字です。普通の決算の純利益は2026年7〜9月に2.42億ドルで、前の年より減りました。"
+}
